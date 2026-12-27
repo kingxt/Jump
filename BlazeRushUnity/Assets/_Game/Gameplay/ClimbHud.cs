@@ -178,6 +178,8 @@ namespace BlazeRush.Gameplay
             string hint=null;
             if(danger && _engine.InFurnace) hint=Copy.rising;
             else if(practice) hint=string.Format(catches==0?Copy.swipe:Copy.aim,catches);
+            else if(_engine.WallRunning) hint=Copy.wallJump;
+            else if(_engine.ShowWallApproach) hint=Copy.wallApproach;
             else if(danger) hint=Copy.jaws;
             else if(_engine.BoostReady && sceneClock-readyAt<1.65f) hint=Copy.nitroFull;
             else if(_bannerTimer>0) hint=_bannerPopup;

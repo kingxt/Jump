@@ -91,6 +91,7 @@ namespace BlazeRush.Gameplay
                     case RunnerActionEvent.BounceGood: characterAnimator.SetTrigger(HashFlipGood); break;
                     case RunnerActionEvent.BouncePerfect: characterAnimator.SetTrigger(HashSpinPerfect); break;
                     case RunnerActionEvent.WallKickLeft:
+                    case RunnerActionEvent.WallRunEnded:
                     case RunnerActionEvent.WallKickRight: characterAnimator.SetTrigger(HashWallKick); break;
                 }
             }
@@ -101,7 +102,8 @@ namespace BlazeRush.Gameplay
         public void ResetPose() => motion?.Reset();
         public void CaptureCoinBody(CoinContact body) => motion?.CaptureCoinBody(body, transform);
 
-        public void SyncFrame(Vector3 worldPos, Vector2 velU, bool isArmorPiercing, bool isInvincibleRush, float dt, bool showcase = false, bool onCord = false, float load = 0)
+        public void SyncFrame(Vector3 worldPos, Vector2 velU, bool isArmorPiercing, bool isInvincibleRush, float dt,
+            bool showcase = false, bool onCord = false, float load = 0, int wallInward = 0, float wallDistance = 0)
         {
             transform.position = worldPos;
 
@@ -112,7 +114,7 @@ namespace BlazeRush.Gameplay
                 characterAnimator.SetBool(HashIsJetWing, isInvincibleRush);
             }
 
-            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load);
+            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load,wallInward,wallDistance);
         }
     }
 }

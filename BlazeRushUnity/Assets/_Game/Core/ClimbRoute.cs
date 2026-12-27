@@ -5,7 +5,7 @@ namespace BlazeRush.Core
     // All distances inside the simulation are in u. An 800 m cycle is exactly 8000 u.
     public static class ClimbRoute
     {
-        public const int Version = 4;
+        public const int Version = 5;
         public const int StartY = 260;
         public const int CycleU = 8000;
         public const int CliffStep = 10;
@@ -108,6 +108,16 @@ namespace BlazeRush.Core
             left = center - half;
             right = center + half;
             ShapeCliffs(y, ref left, ref right);
+            // Ease only the runnable side into a continuous obsidian surface.
+            // Rendering, shoe contact, coins and collision use the same profile.
+            var zone = WallRunZone.At(y);
+            if (zone.Inward == 0) return;
+            float distance = Mathf.Min(y-zone.Start,zone.End-y);
+            if (distance <= -70) return;
+            float blend = Mathf.SmoothStep(0,1,1+distance/70);
+            float inset = 9+3*Mathf.Sin((y-zone.Start)*.016f);
+            if (zone.Inward>0) left = Mathf.Lerp(left,center-half+inset,blend);
+            else right = Mathf.Lerp(right,center+half-inset,blend);
         }
 
         private static float Window(float x, float start, float end) =>

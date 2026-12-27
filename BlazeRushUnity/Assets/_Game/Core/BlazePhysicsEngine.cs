@@ -29,7 +29,10 @@ namespace BlazeRush.Core
         CaughtByChaser,
         CordLoaded,
         LavaImpact,
-        CoinsCollected
+        CoinsCollected,
+        WallRunStarted,
+        WallFootstep,
+        WallRunEnded
     }
 
     public class BrittleRockPlate
@@ -185,6 +188,8 @@ namespace BlazeRush.Core
             chargedTarget = null;
 
             contact = default;
+            WallInward = lastWallMeters = 0;
+            WallDistance = wallEnd = 0;
             OnCord = false;
             CordLoad = 0;
             BuildTrackEntities(level);
@@ -279,7 +284,7 @@ namespace BlazeRush.Core
 
         public PlasmaCordSegment SetOrUpdateCord(Vector2 rawStartU, Vector2 rawEndU)
         {
-            if (OnCord || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
+            if (OnCord || WallRunning || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
             Vector2 p1 = rawStartU;
             Vector2 p2 = rawEndU;
             if (p1.x > p2.x)
@@ -371,7 +376,11 @@ namespace BlazeRush.Core
             if (ArmorPierceTimer > 0f) ArmorPierceTimer = Mathf.Max(0f, ArmorPierceTimer - FIXED_DT);
 
             Vector2 candidatePos = PosU;
-            if (OnCord)
+            if (WallRunning)
+            {
+                StepWall(ref candidatePos);
+            }
+            else if (OnCord)
             {
                 StepCord(FIXED_DT, ref candidatePos);
             }
@@ -423,6 +432,7 @@ namespace BlazeRush.Core
                 if (PosU.x < 200) rightWall = 178;
                 else leftWall = 222;
             }
+            TryEnterWall(ref candidatePos,leftWall,rightWall);
             if (candidatePos.x - RUNNER_RADIUS_U < leftWall)
                 ResolveWall(ref candidatePos, leftWall, 1);
             else if (candidatePos.x + RUNNER_RADIUS_U > rightWall)
@@ -515,6 +525,7 @@ namespace BlazeRush.Core
 
             if (FloorClearance <= 0)
             {
+                WallInward = 0;
                 State = InFurnace ? RunState.FellIntoLava : RunState.DefeatedByChaser;
                 if (InFurnace) ActiveCord = default;
                 OnActionEvent?.Invoke(InFurnace ? RunnerActionEvent.LavaImpact :

@@ -227,6 +227,7 @@ namespace BlazeRush.Gameplay
             if(game.InFurnace)
             {
                 if(!home && game.ChaserYU+132>lo) DrawLava(game,lo,lavaAge);
+                DrawFootfalls(time);
                 DrawStrike(time);
             }
             else DrawGuardian(game.ChaserYU,lo);

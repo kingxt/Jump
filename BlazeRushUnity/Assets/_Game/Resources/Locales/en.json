@@ -76,6 +76,8 @@
   "offline": "Offline · Local best saved",
   "stage": "STAGE  {0}",
   "rising": "LAVA RISING!",
+  "wallApproach": "Aim left to run up the wall",
+  "wallJump": "Tap to jump off the wall",
   "swipe": "Swipe below your feet  {0} / 3",
   "aim": "Aim for the gold  {0} / 3",
   "jaws": "WATCH THE JAWS",

@@ -144,6 +144,10 @@ namespace BlazeRush.Gameplay
             if(weight<=0) return;
             furnaceMaterial.SetFloat("_Clock",clock);
             furnaceMaterial.SetFloat("_Fade",weight);
+            var zone=WallRunZone.At(camera);
+            if(zone.End<camera-half-60) zone=WallRunZone.At(camera+half+60);
+            furnaceMaterial.SetVector("_WallFace",new Vector4(zone.Start,zone.End,
+                game.Endless ? zone.Inward : 0,game.WallRunning ? 1 : 0));
             furnaceMaterial.SetVector("_Strike",new Vector4(strike.y,inward,
                 Mathf.Clamp01(1-(clock-strikeTime)/.32f),0));
             rock.Clear(); stoneUV.Clear(); faces.Clear();
@@ -189,7 +193,59 @@ namespace BlazeRush.Gameplay
             stoneUV.Add(new Vector4(sign*(1+distance),y,x,sign*(marker-x)));
         }
 
-        public void ClearStrike() => inward=0;
+        struct Footfall
+        {
+            public Vector2 point;
+            public float start;
+            public int inward;
+        }
+        readonly Footfall[] steps=new Footfall[4];
+        int nextStep;
+
+        public void ClearStrike()
+        {
+            inward=0;
+            System.Array.Clear(steps,0,steps.Length);
+        }
+
+        public void StepOnWall(Vector2 pos,int direction,float clock)
+        {
+            steps[nextStep]=new Footfall {
+                point=pos-Vector2.right*(direction*WallRunZone.HipInset),
+                inward=direction,start=clock
+            };
+            nextStep=(nextStep+1)%steps.Length;
+        }
+
+        void DrawFootfalls(float clock)
+        {
+            z=42;
+            foreach(var foot in steps)
+            {
+                float t=(clock-foot.start)/.34f;
+                if(foot.inward==0 || t<0 || t>=1) continue;
+                float x=foot.point.x,y=foot.point.y;
+                float fade=1-t;
+                float r=3+31*(1-fade*fade);
+                int dir=foot.inward;
+                for(int i=0;i<12;i++)
+                {
+                    float a=(i-6)*Mathf.PI/12,b=(i-5)*Mathf.PI/12;
+                    float u=x+dir*Mathf.Cos(a)*r,v=x+dir*Mathf.Cos(b)*r;
+                    Face(u,u+dir*3*fade,v,v+dir*3*fade,y+Mathf.Sin(a)*r,
+                        (Mathf.Sin(b)-Mathf.Sin(a))*r,0x42fbff,0xd6ffff,(byte)(210*fade));
+                }
+                for(int i=0;i<10;i++)
+                {
+                    float dx=dir*(10+Seed(i+83)*60);
+                    float dy=(Seed(i+40)-.65f)*105;
+                    float px=x+dx*t,py=y+t*(dy-75*t);
+                    if(i%3==0) Diamond(px,py,2.7f*fade,0x211932,0x685375,0xe68748,(byte)(255*fade));
+                    else Face(px,px+1.7f*fade,px-dx*.09f*fade,px-dx*.09f*fade+1,
+                        py,(10-dy*.08f)*fade,0xff7632,0xffec84,(byte)(255*fade));
+                }
+            }
+        }
 
         public void Strike(Vector2 center,int direction,float clock)
         {

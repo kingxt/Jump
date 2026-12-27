@@ -31,6 +31,7 @@ namespace BlazeRush.Gameplay
         private float nextWeekCheck;
         private float _accumulator, _hitstopTimer, _shakeTimer, _shakeIntensity, _heartbeatCooldown;
         private float countdown, cameraY, sceneClock;
+        private float wallZoom;
         private const float SplashDuration = .83f;
         private float lavaAge;
         private bool InLava => _engine.State == RunState.FellIntoLava;
@@ -47,6 +48,8 @@ namespace BlazeRush.Gameplay
         private AudioSource _sfxSource;
         private AudioSource _buttonSource;
         private AudioClip _baseToneClip;
+        private AudioSource wallAudio;
+        private AudioClip wallStep,wallLeap;
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
@@ -64,11 +67,12 @@ namespace BlazeRush.Gameplay
             _engine.ResetEndless();
             records = new HeightRecords();
             if(PlayerPrefs.HasKey(SaveKey)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(SaveKey), records);
-            else if(PlayerPrefs.HasKey("Blaze.Climb.v3"))
+            else
             {
-                // Retain preferences, runner and adventure progress. Leave v3 scores
-                // in their original slot so different routes never share a record.
-                JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString("Blaze.Climb.v3"), records);
+                // Keep each course's scores in its own slot. Carry over the
+                // runner, tutorial and preferences from the newest prior save.
+                string previous=PlayerPrefs.HasKey("Blaze.Climb.v4") ? "Blaze.Climb.v4" : "Blaze.Climb.v3";
+                if(PlayerPrefs.HasKey(previous)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(previous), records);
                 records.best=records.weekly=records.confirmed=0;
             }
             records.opened = Mathf.Clamp(records.opened,1,_config.levels.Count);
@@ -86,6 +90,8 @@ namespace BlazeRush.Gameplay
         {
             Application.deepLinkActivated -= Receive;
             if (_baseToneClip) Destroy(_baseToneClip);
+            if(wallStep) Destroy(wallStep);
+            if(wallLeap) Destroy(wallLeap);
             ReleasePortrait();
 
         }
@@ -119,10 +125,37 @@ namespace BlazeRush.Gameplay
             RenderSettings.ambientLight = new Color(.36f,.39f,.5f);
         }
 
+        // Short sole impact and a longer air release. Build once, independently
+        // of the pickup source so coins cannot pitch-shift the footsteps.
+        static AudioClip WallSound(bool leap)
+        {
+            const int rate=44100;
+            var data=new float[leap ? 11907 : 3969];
+            var noise=new System.Random(139);
+            float low=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=i/(float)rate,u=i/(float)data.Length;
+                float n=(float)noise.NextDouble()*2-1;
+                low+=.23f*(n-low);
+                float hit=Mathf.Sin(2*Mathf.PI*(195-530*t)*t)*Mathf.Exp(-49*t);
+                float grit=(n-low)*Mathf.Exp(-83*t);
+                float air=leap ? 1.25f*low*Mathf.Sin(u*Mathf.PI) : .45f*low;
+                data[i]=Mathf.Clamp((.67f*hit+.26f*grit+air)*(1-u)*Mathf.Min(1,t*1400),-.9f,.9f);
+            }
+            var clip=AudioClip.Create(leap?"Wall leap":"Stone step",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
         private void SetupSynthAudio()
         {
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
+            wallAudio=gameObject.AddComponent<AudioSource>();
+            wallAudio.playOnAwake=false;
+            wallStep=WallSound(false);
+            wallLeap=WallSound(true);
 
             // UI taps keep a fixed pitch, including while the music or a rush is paused.
             _buttonSource=gameObject.AddComponent<AudioSource>();
@@ -193,6 +226,7 @@ namespace BlazeRush.Gameplay
 
         private void Home()
         {
+            wallZoom=0;
             page=Page.Home;
             arena.ClearStrike();
             ResetNitro();
@@ -217,6 +251,7 @@ namespace BlazeRush.Gameplay
 
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
+            wallZoom=0;
             startWeek=Today;
             records.Refresh(startWeek);
             if (invite.Week != startWeek) invite=default;
@@ -344,7 +379,8 @@ namespace BlazeRush.Gameplay
             _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
             // Reveal the outer rock faces without altering the logical track or input rays.
             float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
-            float half=Mathf.Max(320,180/(w*aspect))*framing;
+            if(moving) wallZoom=Mathf.Lerp(wallZoom,_engine.WallRunning?1:0,1-Mathf.Exp(-9*dt));
+            float half=Mathf.Max(320,180/(w*aspect))*framing*(1+.065f*wallZoom);
             _mainCam.orthographicSize=half*.02f;
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
             if(moving)
@@ -383,7 +419,8 @@ namespace BlazeRush.Gameplay
                 if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
                 _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
                 _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
-                    _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
+                    _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,
+                    _engine.CordLoad,_engine.WallInward,_engine.WallDistance);
             }
             UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
@@ -418,6 +455,7 @@ namespace BlazeRush.Gameplay
             else if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame)
             {
                 screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+                pressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
                 released = true;
             }
             else if (Mouse.current != null)
@@ -443,6 +481,9 @@ namespace BlazeRush.Gameplay
                     boostTap=default;
                     return;
                 }
+                // Only a fresh press can leave the wall. Finishing the stroke
+                // that launched us must never count as a jump or a nitro tap.
+                if(_engine.TryWallJump()) return;
                 if(!practice && _engine.CanBoost) boostTap.Begin(screenPos/U,Time.unscaledTime,OnBoostMeter(gui));
                 _isDragging=true;
                 dragStart=dragTip=screenPos;
@@ -518,6 +559,26 @@ namespace BlazeRush.Gameplay
 
             switch (evt)
             {
+                case RunnerActionEvent.WallRunStarted:
+                case RunnerActionEvent.WallFootstep:
+                    if(evt==RunnerActionEvent.WallRunStarted)
+                    {
+                        _isDragging=false;
+                        boostTap=default;
+                        iOSHapticsBridge.Play(HapticPreset.CordCompression);
+                    }
+                    arena.StepOnWall(posU,param,sceneClock);
+                    wallAudio.PlayOneShot(wallStep,evt==RunnerActionEvent.WallRunStarted?.8f:.48f);
+                    break;
+
+                case RunnerActionEvent.WallRunEnded:
+                    arena.Strike(posU-Vector2.right*(param*(WallRunZone.HipInset-BlazePhysicsEngine.RUNNER_RADIUS_U)),param,sceneClock);
+                    wallAudio.PlayOneShot(wallLeap,.8f);
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    _shakeTimer=.09f;
+                    _shakeIntensity=.08f;
+                    break;
+
                 case RunnerActionEvent.CordLoaded:
                     _isDragging=false;
                     iOSHapticsBridge.Play(HapticPreset.CordCompression);

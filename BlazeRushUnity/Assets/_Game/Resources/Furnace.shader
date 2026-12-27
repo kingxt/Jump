@@ -20,6 +20,7 @@ Shader "BlazeRush/Furnace"
             sampler2D _Noise;
             float _Clock, _Fade;
             float4 _Strike; // contact Y, inward direction, remaining intensity
+            float4 _WallFace; // bottom, top, inward sign, running
             struct V { float4 pos:POSITION; float4 uv:TEXCOORD0; };
             struct P { float4 pos:SV_POSITION; float4 uv:TEXCOORD0; };
             P vert(V v)
@@ -68,6 +69,28 @@ Shader "BlazeRush/Furnace"
                 stone+=half3(.04,.15,.13)*plate;
                 float chevron=(1-smoothstep(1.05,1.82,mark))*(1-smoothstep(6,7,dx));
                 stone=lerp(stone,half3(.47,.94,.91),chevron);
+                // Smooth obsidian with upward-flowing turquoise seams. Use the
+                // same height interval and side as the playable wall.
+                float d=i.uv.y-_WallFace.x;
+                float edge=min(d,_WallFace.y-i.uv.y);
+                if(side*_WallFace.z>.5 && edge>-12 && x<58)
+                {
+                    half mask=smoothstep(-12,6,edge)*(1-smoothstep(28,58,x));
+                    float2 streamUV=float2(x*.044,(d-_Clock*192)*.007);
+                    half veins=tex2D(_Noise,streamUV).r;
+                    half tracer=tex2D(_Noise,streamUV*float2(1.9,1.35)).g;
+                    half rim=1-smoothstep(1.2,4.2,abs(x-3.5-2*mass));
+                    half seamLight=(1-smoothstep(.04,.18,tracer))*smoothstep(.28,.63,veins);
+                    half ripple=pow(saturate(.5+.5*cos(d*.062-_Clock*11+mass*3)),5);
+                    half ends=1-smoothstep(2,11,abs(edge-6-x*.42));
+                    half3 obsidian=half3(.018,.054,.105)+half3(.08,.28,.34)*light*smoothstep(.0,.18,slab.g);
+                    half energy=(.12+veins*.25+ripple*.25+_WallFace.w*.16)*(1-smoothstep(2,26,x));
+                    float trail=abs(x-13-7*(mass-.5));
+                    energy+=.8*(1-smoothstep(.4,2.2,trail))*smoothstep(.07,.93,ripple);
+                    obsidian+=half3(.025,.56,.66)*(energy+seamLight*.95);
+                    obsidian+=half3(.33,.96,.89)*(rim*(.68+.38*ripple)+ends);
+                    stone=lerp(stone,obsidian,mask);
+                }
                 stone+=half3(.28,.60,.56)*hit*saturate(1-x/24);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     stone=GammaToLinearSpace(stone);

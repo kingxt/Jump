@@ -13,6 +13,7 @@ namespace BlazeRush.Gameplay
         readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
         static readonly int Charge = Shader.PropertyToID("_Charge");
         RunnerActionEvent trick;
+        Quaternion wallTransition;
         float time, elapsed, duration, heading, sail, descent, air, offset;
         bool fresh, lastShowcase, previewing;
 
@@ -86,6 +87,11 @@ namespace BlazeRush.Gameplay
         {
             switch(action)
             {
+                case RunnerActionEvent.WallRunStarted:
+                case RunnerActionEvent.WallRunEnded:
+                    wallTransition=hips.localRotation;
+                    duration=.38f;
+                    break;
                 case RunnerActionEvent.CordLoaded: duration=0; break;
                 case RunnerActionEvent.BounceGood: duration=.53f; break;
                 case RunnerActionEvent.BouncePerfect: duration=.61f; break;
@@ -139,7 +145,56 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load)
+        // Run in the wall's tangent plane. During stance lock the sole to a
+        // world-space foothold. During recovery fold the shin under the thigh.
+        void RunAlongWall(int inward,float distance,float follow)
+        {
+            float cycle=distance/(2*BlazePhysicsEngine.WallStride);
+            float bob=Mathf.Cos(cycle*4*Mathf.PI);
+            float unitsPerLocal=skin.transform.lossyScale.x*Configs.ConfigLoader.WORLD_TO_U;
+            float depth=WallRunZone.HipInset/unitsPerLocal-.072f;
+            offset=0;
+            heading=inward;
+            descent=sail=0;
+            hips.localPosition=Vector3.zero;
+            var run=Quaternion.AngleAxis(-90*inward,Vector3.forward)*Quaternion.Euler(0,84*inward,0);
+            hips.localRotation=Quaternion.Slerp(wallTransition,run,Ease(0,.085f,elapsed));
+            Rotate(chest,-23-4*bob,12*Mathf.Sin(cycle*2*Mathf.PI),0,follow);
+            Rotate(head,-10+3*bob,-12*inward,0,follow);
+            for(int i=0;i<2;i++)
+            {
+                Side limb=sides[i];
+                float phase=Mathf.Repeat(cycle+i*.5f+.075f,1);
+                float recover=Mathf.Clamp01((phase-.15f)/.85f);
+                float reach=BlazePhysicsEngine.WallStride*.15f/unitsPerLocal;
+                float forward=phase<=.15f ? reach*(1-2*phase/.15f) :
+                    reach*(-Mathf.Cos(recover*Mathf.PI)-.84f*Mathf.Sin(recover*Mathf.PI*2));
+                float drop=depth-.18f*Mathf.Sin(recover*Mathf.PI)-.016f*bob;
+                float bend=Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(drop*drop+forward*forward)/.438f))*Mathf.Rad2Deg;
+                float thigh=Mathf.Atan2(forward,drop)*Mathf.Rad2Deg+bend;
+                int s=i*2-1;
+                limb.thigh.localRotation=Quaternion.Euler(thigh,0,s*3);
+                limb.knee.localRotation=Quaternion.Euler(-2*bend,0,0);
+                limb.foot.localRotation=Quaternion.Euler(2*bend-thigh-40*Mathf.Sin(recover*Mathf.PI),0,0);
+                float swing=Mathf.Sin((phase+.08f)*Mathf.PI*2);
+                Rotate(limb.arm,-5+64*swing,0,s*13,follow);
+                Rotate(limb.elbow,78+16*swing,0,-s*8,follow);
+                Rotate(limb.wrist,7,0,0,follow);
+                limb.wing.localScale=Vector3.one*.001f;
+                for(int j=0;j<6;j++)
+                {
+                    float wave=Mathf.Sin(time*21-j*1.14f+i)*7;
+                    Rotate(tails[i,j],0,j==0 ? -90+s*13 : 0,j==0 ? -29+i*14 : wave,follow);
+                }
+            }
+            compass.localScale=Vector3.one*(1.08f+.08f*bob);
+            properties.SetFloat(Charge,.62f+.25f*bob);
+            skin.SetPropertyBlock(properties);
+            fresh=false;
+        }
+
+        public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load,
+            int wallInward=0,float wallDistance=0)
         {
             if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
@@ -147,10 +202,16 @@ namespace BlazeRush.Gameplay
             float follow=fresh?1:1-Mathf.Exp(-21*dt);
             time+=dt;
             elapsed+=dt;
+            if(wallInward!=0)
+            {
+                RunAlongWall(wallInward,wallDistance,follow);
+                return;
+            }
             float t=duration>0 ? Mathf.Clamp01(elapsed/duration) : 1;
             bool flip=trick==RunnerActionEvent.BounceGood;
             bool spin=trick==RunnerActionEvent.BouncePerfect;
-            bool wall=trick==RunnerActionEvent.WallKickLeft || trick==RunnerActionEvent.WallKickRight;
+            bool exit=trick==RunnerActionEvent.WallRunEnded;
+            bool wall=exit || trick==RunnerActionEvent.WallKickLeft || trick==RunnerActionEvent.WallKickRight;
             float press=onCord ? load : 0;
             float tuck=Ease(.09f,.29f,t)*(1-Ease(.70f,.96f,t));
             float turn=Ease(.12f,.94f,t)*360;
@@ -158,7 +219,7 @@ namespace BlazeRush.Gameplay
             float stretch=Ease(.06f,.46f,t);
             float wave=Mathf.Sin(time*4.6f);
             float face=showcase ? 1 : Mathf.Abs(velocity.x)>35 ? Mathf.Sign(velocity.x) : Mathf.Sign(heading);
-            if(wall && t<1) face=trick==RunnerActionEvent.WallKickLeft ? 1 : -1;
+            if(wall && !exit && t<1) face=trick==RunnerActionEvent.WallKickLeft ? 1 : -1;
             heading=Mathf.Lerp(heading,face,fresh ? 1 : 1-Mathf.Exp(-15*dt));
             sail=Mathf.Lerp(sail, flying && !showcase ? 1:0,follow);
             descent=onCord ? 1 : Mathf.Lerp(descent,showcase?0:Ease(75,-185,velocity.y),follow);
@@ -171,6 +232,7 @@ namespace BlazeRush.Gameplay
             offset=Mathf.Lerp(offset,showcase?0:.45f*descent+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
             hips.localPosition=new Vector3(0,offset,0);
             hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
+            if(exit && t<1) hips.localRotation=Quaternion.Slerp(wallTransition,hips.localRotation,Ease(0,.36f,t));
             float twist=(1-descent)*heading;
             Rotate(chest,-9-10*descent-23*press+12*sail,-6*twist+24*tuck,5*twist+wave*2,follow);
             Rotate(head,showcase?18:23-15*descent+10*sail-26*tuck,heading*(showcase?36:19),-4*heading,follow);

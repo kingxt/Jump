@@ -12,7 +12,7 @@ namespace BlazeRush.Core
         // Keep the full meter lit while the spring is compressing.
         public bool BoostReady => State == RunState.Playing && !IsInvincibleRush &&
             OverdriveGauge >= 100 && !_requiresCatch;
-        public bool CanBoost => BoostReady && !OnCord;
+        public bool CanBoost => BoostReady && !OnCord && !WallRunning;
         public bool CheckpointReached { get; private set; }
         private bool _requiresCatch;
         private const int FirstGateU = 3500, GateSpacingU = 1000;
@@ -38,6 +38,10 @@ namespace BlazeRush.Core
         {
             int i = _nextCluster++;
             int h = 300 + i * 400;
+            var zone = WallRunZone.At(ClimbRoute.StartY+h);
+            // Reposition one existing five-coin trail per face. No extra fuel.
+            float entry = ClimbRoute.StartY+h-zone.Start;
+            bool alongWall = zone.Inward!=0 && entry>=0 && entry<400;
             // Keep the lowest crystal clear of the fracture and the stone lip.
             if (h >= FirstGateU && (h-FirstGateU) % GateSpacingU == 0) h += 40;
             // Keep the last coin of a trail below the two sockets and their guide.
@@ -49,17 +53,29 @@ namespace BlazeRush.Core
             {
                 var c = _pickups[(i*CoinsPerTrail+k) % _pickups.Length];
                 float y = ClimbRoute.StartY+h+k*38;
+                if (alongWall) y = Mathf.Lerp(zone.Start+280,zone.End-80,k/(float)(CoinsPerTrail-1));
                 GetCorridorBounds(y,out float l,out float r);
                 float bend = 13*Mathf.Sin(k*Mathf.PI/(CoinsPerTrail-1)) * (i%2==0 ? 1 : -1);
                 float x = (l+r)*.5f + lane*((r-l)*.5f-30) + bend;
                 if (IsFork(y)) x=264;
+                if (alongWall) x=zone.Lane(l,r);
+                else if(zone.Contains(y))
+                {
+                    // Keep the regular route distinct from the five wall coins.
+                    float laneX=zone.Lane(l,r);
+                    x=laneX+zone.Inward*Mathf.Max((x-laneX)*zone.Inward,65);
+                }
                 c.PosU = new Vector2(Mathf.Clamp(x,l+20,r-20),y);
                 c.Collected = false;
             }
         }
 
-        private bool OmitShelf(int height) => IsFork(ClimbRoute.StartY+height) ||
-            (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
+        private bool OmitShelf(int height)
+        {
+            float y=ClimbRoute.StartY+height;
+            return IsFork(y) || WallRunZone.At(y).Contains(y) ||
+                (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
+        }
 
         private bool IsRivetShelf(int height)
         {
@@ -74,7 +90,7 @@ namespace BlazeRush.Core
             int height = FirstGateU + GateSpacingU * i;
             p.Y = ClimbRoute.StartY + height;
             p.ResetDamage(OmitShelf(height));
-            p.Moving = i >= 5 && i % 2 == 1;
+            p.Moving = (i >= 5 && i % 2 == 1) || (height>=16000 && height%ClimbRoute.CycleU==3500);
             p.Side = i % 2 == 0 ? -1 : 1;
             // Every other shelf is stationary. Skip omitted shelves and forks where
             // the divider would sit between the anchors. Eight shelves per rebase.
