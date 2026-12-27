@@ -2,6 +2,7 @@ Shader "BlazeRush/FireSwallow"
 {
     Properties
     {
+        _FaceMap ("Face paint", 2D) = "white" {}
         _Charge ("Compass charge", Range(0,1)) = 0
     }
     SubShader
@@ -14,14 +15,16 @@ Shader "BlazeRush/FireSwallow"
             #pragma fragment frag
             #include "UnityCG.cginc"
             half _Charge;
-            struct Attributes { float4 vertex:POSITION; float3 normal:NORMAL; half4 color:COLOR; };
-            struct Pixel { float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half4 color:COLOR; };
+            sampler2D _FaceMap;
+            struct Attributes { float4 vertex:POSITION; float3 normal:NORMAL; half4 color:COLOR; float3 face:TEXCOORD0; };
+            struct Pixel { float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half4 color:COLOR; float3 face:TEXCOORD1; };
             Pixel vert(Attributes v)
             {
                 Pixel o;
                 o.pos=UnityObjectToClipPos(v.vertex);
                 o.normal=mul((float3x3)UNITY_MATRIX_V,UnityObjectToWorldNormal(v.normal));
                 o.color=v.color;
+                o.face=v.face;
                 #ifndef UNITY_COLORSPACE_GAMMA
                     o.color.rgb=GammaToLinearSpace(o.color.rgb);
                 #endif
@@ -40,6 +43,12 @@ Shader "BlazeRush/FireSwallow"
                 half shine=pow(saturate(dot(n,normalize(key+half3(0,0,1)))),28);
                 lit+=shine*(.052h+base*.095h);
                 lit+=base*i.color.a*(.68h+_Charge*.75h);
+                // Keep the painted facial values stable as the head turns.
+                // Fine lines and corneal highlights filter together at game size.
+                half3 paint=tex2Dbias(_FaceMap,float4(i.face.xy,0,-.3)).rgb;
+                half wrap=saturate(dot(n,half3(-.29h,.29h,.91h)));
+                paint*=.83h+.20h*wrap;
+                lit=lerp(lit,paint,saturate(i.face.z));
                 return half4(lit,1);
             }
             ENDCG

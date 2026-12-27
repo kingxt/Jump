@@ -54,6 +54,10 @@ namespace BlazeRush.Gameplay
             motion = external ? null : new FireSwallowMotion(model.GetComponent<SkinnedMeshRenderer>());
         }
 
+        // The bundled skins have one renderer on the root. External FBX rigs
+        // keep their original layers and use the main camera as before.
+        internal GameObject PreviewModel => motion != null ? model : null;
+
         public void Preview(Vector3 worldPos, float dt)
         {
             transform.position = worldPos;

@@ -33,21 +33,45 @@ public static class BakeEchoBat
                 if(w>.5f) { int tmp=a; a=b; b=tmp; w=1f-w; }
                 weights[i]=new BoneWeight{boneIndex0=a,boneIndex1=b,weight0=1-w,weight1=w};
             }
+            var uv=new List<Vector3>(n);
+            for(int i=0;i<n;i++) uv.Add(V(r));
             for(int j=0;j<length;j++)indices[j]=r.ReadInt32();
             var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(Dir+"EchoBat.asset");
             bool fresh=!mesh;
             if(fresh)mesh=new Mesh();
             else mesh.Clear();
             mesh.name="EchoBat"; mesh.vertices=verts; mesh.normals=normals; mesh.colors32=colors;
+            mesh.SetUVs(0,uv);
             mesh.triangles=indices;mesh.bindposes=bind;mesh.boneWeights=weights; mesh.RecalculateBounds();
             if(fresh)AssetDatabase.CreateAsset(mesh,Dir+"EchoBat.asset");
             else EditorUtility.SetDirty(mesh);
-            var mat=AssetDatabase.LoadAssetAtPath<Material>(Dir+"FireSwallow.mat");
+            // Only pack the face region of the original concept sheet.
+            // Its UV origin and extent match face_uv() in sculpt.py.
+            var sheet=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            if(!sheet.LoadImage(File.ReadAllBytes("MioConcept.png")) || sheet.width!=1536 || sheet.height!=1024)
+                throw new InvalidDataException("Expected 1536x1024 Mio v2 sheet");
+            var face=AssetDatabase.LoadAssetAtPath<Texture2D>(Dir+"EchoBatFace.asset");
+            bool createFace=!face;
+            if(createFace) face=new Texture2D(128,128,TextureFormat.RGBA32,true);
+            face.name="EchoBatFace";
+            face.wrapMode=TextureWrapMode.Clamp;
+            face.filterMode=FilterMode.Trilinear;
+            face.SetPixels(sheet.GetPixels(819,sheet.height-92-128,128,128));
+            face.Apply(true);
+            Object.DestroyImmediate(sheet);
+            if(createFace) AssetDatabase.CreateAsset(face,Dir+"EchoBatFace.asset");
+            else EditorUtility.SetDirty(face);
+            var mat=AssetDatabase.LoadAssetAtPath<Material>(Dir+"EchoBat.mat");
             if(!mat)
             {
                 mat=new Material(Shader.Find("BlazeRush/FireSwallow"));
-                AssetDatabase.CreateAsset(mat,Dir+"FireSwallow.mat");
+                AssetDatabase.CreateAsset(mat,Dir+"EchoBat.mat");
             }
+            AssetDatabase.SaveAssets();
+            face=AssetDatabase.LoadAssetAtPath<Texture2D>(Dir+"EchoBatFace.asset");
+            if(!face) throw new InvalidDataException("Missing baked face texture");
+            mat.SetTexture("_FaceMap",face);
+            EditorUtility.SetDirty(mat);
             var skin=root.AddComponent<SkinnedMeshRenderer>();
             skin.rootBone=bones[0];skin.bones=bones;skin.sharedMesh=mesh;skin.sharedMaterial=mat;
             skin.localBounds=new Bounds(Vector3.zero,Vector3.one*1.6f);

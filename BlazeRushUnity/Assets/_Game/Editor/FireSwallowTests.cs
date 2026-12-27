@@ -7,6 +7,31 @@ namespace BlazeRush.Tests
 {
     public class FireSwallowTests
     {
+        [TestCase("MioEchoBat","EchoBatFace")]
+        [TestCase("KaneFireSwallow","FireSwallowFace")]
+        public void PortraitLayerAndFaceMapAreBundled(string model,string face)
+        {
+            Assert.GreaterOrEqual(LayerMask.NameToLayer("RunnerPreview"),8);
+            var skin=Resources.Load<GameObject>(model).GetComponent<SkinnedMeshRenderer>();
+            var texture=(Texture2D)skin.sharedMaterial.GetTexture("_FaceMap");
+            Assert.IsNotNull(texture);
+            Assert.AreEqual(face,texture.name);
+            Assert.Greater(texture.mipmapCount,1);
+            var uv=new System.Collections.Generic.List<Vector3>();
+            skin.sharedMesh.GetUVs(0,uv);
+            Assert.AreEqual(skin.sharedMesh.vertexCount,uv.Count);
+            Assert.IsTrue(uv.Exists(p=>p.z>.99f));
+            var weights=skin.sharedMesh.boneWeights;
+            var bones=skin.bones;
+            for(int i=0;i<uv.Count;i++)
+            {
+                if(uv[i].z<=0) continue;
+                Assert.AreEqual("Head",bones[weights[i].boneIndex0].name);
+                Assert.That(uv[i].x,Is.InRange(0f,1f));
+                Assert.That(uv[i].y,Is.InRange(0f,1f));
+            }
+        }
+
         [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
         public void CoinContactFollowsTheVisiblePose(RunnerId id)

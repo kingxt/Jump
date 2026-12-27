@@ -18,13 +18,13 @@
 
 [设定图与两版模型正面对照](08_Mio_Reference_Comparison.png)
 
-三栏图从左到右为第二版设定图、调整前的游戏模型和当前模型。以瞳距为单位对齐，眼睛到下巴的距离从约 1.22 倍瞳距增加到 1.39 倍。新版从颧骨下方开始收窄，嘴角以下的下颌线向内倾斜，下巴尖端保留小圆弧。两张双栏对比图均为左旧右新，使用相同的 Unity 相机和材质。
+三栏图从左到右为第二版设定图、上一版模型和当前模型。两版模型都沿用瓜子脸的轮廓。新版把设定图中的眉眼、腮红和唇色映射到眼窝、鼻梁和嘴唇的曲面。角色转头时，皮肤明暗随角度变化。两张双栏对比图均为左旧右新，使用相同的 Unity 相机。
 
 ## 游戏内选角
 
-[中文选角](03_Mio_Selection.png) · [正面站姿](03_Mio_Selection_Front.png) · [英文选角](03_Mio_Selection_en.png) · [首页](04_Mio_Home.png) · [局内](05_Mio_Run.png)
+[中文选角](03_Mio_Selection.png) · [正面近景](03_Mio_Selection_Front.png) · [全身](03_Mio_Selection_Full.png) · [英文选角](03_Mio_Selection_en.png) · [首页](04_Mio_Home.png) · [局内](05_Mio_Run.png)
 
-在首页点「角色选择」，再点凯恩或弥音的头像。亮框和「已选择」标记显示当前角色。点选时保存，可以直接开始攀登或返回首页。两人共用攀登、练习和挑战规则。
+在首页点「角色选择」，再点凯恩或弥音的头像。镜头从全身推近到半身，点角色或右上角的放大镜切换远近。亮框和「已选择」标记显示当前角色。点选时保存，可以直接开始攀登或返回首页。两人共用攀登、练习和挑战规则。
 
 ## 造型对照
 
@@ -55,13 +55,14 @@
 
 ## 游戏资源
 
-- [弥音预制体](../BlazeRushUnity/Assets/_Game/Resources/MioEchoBat.prefab) 使用 [EchoBat 蒙皮网格](../BlazeRushUnity/Assets/_Game/Resources/EchoBat.asset)，共 30 根骨骼，27,623 个顶点。与凯恩共用材质、[动作与金币拾取采样](../BlazeRushUnity/Assets/_Game/Gameplay/FireSwallowMotion.cs)。
+- [弥音预制体](../BlazeRushUnity/Assets/_Game/Resources/MioEchoBat.prefab) 使用 [EchoBat 蒙皮网格](../BlazeRushUnity/Assets/_Game/Resources/EchoBat.asset)，共 30 根骨骼，25,427 个顶点。弥音使用[独立材质](../BlazeRushUnity/Assets/_Game/Resources/EchoBat.mat)和[面部贴图](../BlazeRushUnity/Assets/_Game/Resources/EchoBatFace.asset)，与凯恩共用[动作与金币拾取采样](../BlazeRushUnity/Assets/_Game/Gameplay/FireSwallowMotion.cs)。
+- [菜单镜头](../BlazeRushUnity/Assets/_Game/Gameplay/ClimbPortrait.cs) 通过 RunnerPreview 层单独渲染角色，在设备支持的范围内使用最高 4 倍多重采样。离开菜单会恢复模型的原有层并销毁预览相机和渲染纹理。游戏截图来自本地 Unity 运行版，画质设为 iPhone 默认的 Medium。
 - 耳机跟随 `Head`，背部声环绑在 `Core`。收拢的小翼固定在 `Chest`，展开的翼面由 `WingL` 和 `WingR` 驱动。两条短带使用 `Scarf0_0…5` 和 `Scarf1_0…5`。耳机、飘带和翼尖不参与拾取判定。
 - [角色视图](../BlazeRushUnity/Assets/_Game/Gameplay/KaneRunnerView.cs) 负责切换预制体，选角卡和入口在 [ClimbPanels.cs](../BlazeRushUnity/Assets/_Game/Gameplay/ClimbPanels.cs)。存档字段为 `HeightRecords.runner`。保留 `RunnerId` 的编号，凯恩为 0，弥音为 1。旧存档和未知编号默认使用凯恩。
 - 角色名和称号在 [简体中文](../BlazeRushUnity/Assets/_Game/Resources/Locales/zh-Hans.json) 与 [英文](../BlazeRushUnity/Assets/_Game/Resources/Locales/en.json) 中维护，头像、图标和面板不含文字。
 
 ## 重新烘焙
 
-用安装了 NumPy 的 Python 3 运行 `python3 CharacterDesign_02_Mio/EchoBat/sculpt.py /path/to/UnityProject`，在临时 Unity 工程根目录生成 `echo.bin`。工程需包含现有游戏资源。将 [BakeEchoBat.cs](EchoBat/BakeEchoBat.cs) 放入该工程的 `Assets/_Game/Editor`，用 Unity 6 执行 `-executeMethod BakeEchoBat.Bake`。复制更新后的网格和预制体时保留原有的 .meta 标识。游戏运行时只依赖烘焙后的资源。
+用安装了 NumPy 的 Python 3 运行 `python3 CharacterDesign_02_Mio/EchoBat/sculpt.py /path/to/UnityProject`，在临时 Unity 工程根目录生成 `echo.bin`。工程需包含现有游戏资源。将 [第二版设定图](01_Mio_EchoBat_Concept_v2.png) 复制到临时工程根目录并命名为 `MioConcept.png`，保持原始的 1536 × 1024 尺寸。将 [BakeEchoBat.cs](EchoBat/BakeEchoBat.cs) 放入该工程的 `Assets/_Game/Editor`，用 Unity 6 执行 `-executeMethod BakeEchoBat.Bake`。复制更新后的网格、材质、面部贴图和预制体时保留原有的 .meta 标识。游戏运行时只依赖烘焙后的资源。
 
 [图像生成记录](Prompt.md)

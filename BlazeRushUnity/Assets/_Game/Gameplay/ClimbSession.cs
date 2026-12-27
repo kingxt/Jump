@@ -86,6 +86,7 @@ namespace BlazeRush.Gameplay
         {
             Application.deepLinkActivated -= Receive;
             if (_baseToneClip) Destroy(_baseToneClip);
+            ReleasePortrait();
 
         }
 
@@ -384,6 +385,7 @@ namespace BlazeRush.Gameplay
                 _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                     _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
             }
+            UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
             // Keep both drag points under the fingers as the camera scrolls.
             if (_isDragging && moving) UpdateStroke();

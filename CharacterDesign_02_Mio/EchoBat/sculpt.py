@@ -80,6 +80,8 @@ def fade(x,y,rx,ry):
 def sculpt(x,y):
     x=abs(x)
     return ( .46*fade(x-4.2,y-68.3,3.2,1.54)        # orbit
+            -.76*fade(x-4.38,y-68.12,2.25,1.42)     # cornea and lids
+            -.19*fade(x-4.3,y-69.24,2.39,.34)
             -.23*fade(x-5.35,y-65.9,2.07,1.57)     # cheek
             -.21*fade(x-4.4,y-70.9,3.3,.94)
             -.86*fade(x,y-66.37,1.06,2.48)         # bridge
@@ -87,6 +89,8 @@ def sculpt(x,y):
             -.88*fade(x-1.21,y-64.26,.67,.59)
             -.26*fade(x,y-64.03,.37,.46)
             -.19*fade(x,y-62.11,2.65,1.23)
+            -.39*fade(x,y-61.32,2.11,.53)           # lower lip
+            -.32*fade(x-.61,y-62.09,1.86,.38)
             +.19*fade(x-3.44,y-62.18,.57,.53))
 def surface(x,y):
     w,z,d=profile(y)
@@ -126,75 +130,26 @@ for y in np.unique(np.round(np.r_[section[:,0],np.arange(58,63,.5),np.arange(63,
 for i in range(1,n-1):
     F.append((face_begin,face_begin+i,face_begin+i+1))
 
-# Ribbons parameterized from the lower to upper contour, with a shallow
-# curved relief. Keep the linework visible at the scale of the selection card.
-ink_begin=len(V)
-def patch(xs,limits,depth,pigment,side=1,steps=3):
-    lower=len(V)
-    for x in xs:
-        lo,hi=limits(x)
-        for i in range(steps+1):
-            t=i/steps
-            y=lo+(hi-lo)*t
-            z=surface(x,y)-depth(x,y,t)
-            k=len(V)
-            emit((side*x,y,z),pigment(x,y,t) if callable(pigment) else pigment,head)
-            if i and k>lower+steps:
-                j=k-steps-1
-                F.extend([(j-1,j,k),(j-1,k,k-1)] if side>0 else [(j-1,k,j),(j-1,k-1,k)])
-def stroke(points,pigment,side=1,offset=.09,base=None):
-    xx,yy,rr=np.array(points).T
-    def limits(x):
-        y=np.interp(x,xx,yy); r=np.interp(x,xx,rr)
-        return y-r,y+r
-    patch(np.linspace(xx[0],xx[-1],22),limits,
-          lambda x,y,t:offset+(base(x,y) if base else 0),pigment,side,1)
-def eye_edges(x):
-    t=min(1,max(0,(x-1.94)/5.62))
-    mid=67.20+1.04*t
-    return mid-1.05*math.sin(math.pi*t)**.94,mid+1.43*math.sin(math.pi*t)**.89
-def cornea(x,y):
-    return .11+.42*fade(x-4.56,y-68,2.17,1.53)
-def disc(x,y,rx,ry,c,h,s):
-    def limits(u):
-        d=ry*math.sqrt(max(0,1-((u-x)/rx)**2))
-        bottom,top=eye_edges(u)
-        return max(bottom,y-d),min(top,y+d)
-    patch(np.linspace(x-rx,x+rx,17 if rx>.5 else 9),limits,lambda u,v,t:h+cornea(u,v),c,s,4 if rx>.5 else 2)
-for s in [-1,1]:
-    patch(np.linspace(1.94,7.56,24),eye_edges,lambda x,y,t:cornea(x,y),
-          lambda x,y,t:blend('f3e8df','764955',min(.88,t**2*.68+.40*abs(x-4.55)/2.8)),s,5)
-    disc(4.33,68.06,1.43,1.57,'15132b',.052,s)
-    disc(4.33,68.02,1.24,1.39,lambda x,y,t:blend('75f0e8','183758',t**1.07),.099,s)
-    disc(4.33,68.15,.81,.92,'0e0b22',.147,s)
-    disc(4.33-.48*s,68.54,.32,.31,white,.20,s)
-    disc(4.33+.57*s,67.37,.145,.135,mint,.20,s)
-    stroke([(1.86,67.21,.05),(2.55,67.98,.15),(3.38,68.67,.24),(4.56,69.13,.29),
-            (5.46,69.18,.36),(6.44,68.94,.41),(7.32,68.78,.39),(8.43,69.37,.014)],'170d1e',s,.245,cornea)
-    stroke([(5.91,68.86,.11),(6.76,68.33,.33),(7.37,68.31,.26),(8.22,68.66,.01)],'210e21',s,.22,cornea)
-    stroke([(1.94,67.20,.034),(3.57,66.67,.062),(4.98,66.72,.085),
-            (6.13,67.21,.089),(7.16,67.99,.16),(7.58,68.37,.16)],'5e2c3b',s,.14,cornea)
-    stroke([(1.49,70.16,.29),(1.77,70.28,.46),(3.07,70.79,.49),(4.91,71.42,.42),
-            (5.77,71.5,.38),(6.51,71.48,.28),(7.24,71.14,.21),(7.97,70.44,.01)],'33162b',s,.145)
-    stroke([(.50,64.02,.012),(.71,64.13,.131),(.96,64.17,.17),(1.22,64.14,.148),(1.39,64.02,.01)],'8b443e',s,.044)
-    for i in range(3):
-        x=6.53-i*1.19; y=65.45+.17*i; r=.34-.061*i
-        ball(cyan,s*x,y,surface(x,y)-.077,r,r*1.08,.18,8,5)
-# Cupid's bow, warm coral lip and curved smile line.
-def smile(x):
-    return 61.77+.54*(abs(x)/3.57)**2.58
-def lip(x,upper):
-    w=max(0,1-(x/3.57)**2)
-    return smile(x)+w*(.56+.20*fade(abs(x)-.82,0,.64,1) if upper else -1.23*w**1.29)
-for upper in [True,False]:
-    def limits(x):
-        return (smile(x),lip(x,True)) if upper else (lip(x,False),smile(x))
-    patch(np.linspace(-3.57,3.57,41),limits,lambda x,y,t:.065+(.27+.26*math.sin(math.pi*t))*(1-(x/3.57)**2),
-          (lambda x,y,t:blend('94192c','da5553',t)) if upper else
-          (lambda x,y,t:blend('ad263d','fc776c',math.sin(math.pi*t))),steps=5)
-patch(np.linspace(-3.63,3.63,35),lambda x:(smile(x)-.134,smile(x)+.104),
-      lambda x,y,t:.153+.40*(1-(x/3.63)**2),'731e32',steps=1)
-ink_end=len(V)
+face_end=len(V)
+
+# UVs are bound to the sculpt, independent of camera direction. Use the
+# unobstructed side of the original portrait for both eyelids (the other
+# brow is partly under the fringe). Blend into vertex colour at the temples.
+def face_uv(pos):
+    uv=np.zeros((len(pos),3),dtype=np.float32)
+    for k in range(face_begin,face_end):
+        x,y,z=V[k]
+        width,center,_=profile(y)
+        if z>=center: continue
+        h=pos[k,1]/.006
+        sx=883.30-abs(x)*4.57
+        sy=154.55+(68.06-h)*4.61
+        weight=min(1,(width-abs(x))*1.34,(sx-844.9)*.55,(h-56.06)*1.1,(76.4-h)*.60)
+        if h>70:
+            weight=min(weight,(8.54-abs(x)-.81*(h-70))*.8)
+        uv[k]=((sx-819)/128,1-(sy-92)/128,max(0,weight))
+    return uv
+
 # Sculpt each hair section along a smooth guide. Height, width and depth
 # vary independently at each knot so the tips can lift away from the bob.
 def strand(points,base,glint,subdiv=4,n=16):
@@ -406,7 +361,7 @@ def face_height(y):
 
 def geometry():
     pos=np.array(V,dtype=float)
-    face=pos[face_begin:ink_end]
+    face=pos[face_begin:face_end]
     face[:,1]=face_height(face[:,1])
     pos*=.006
     idx=np.array(F)
@@ -418,7 +373,7 @@ def geometry():
     normals/=np.maximum(np.linalg.norm(normals,axis=1)[:,None],1e-10)
     # Reconstruct a smooth normal across the nonuniform contour samples.
     # The tiny rings at the nose should not create bands on the cheeks.
-    for k in range(face_begin,ink_begin):
+    for k in range(face_begin,face_end):
         x,y,z=V[k]
         if z>profile(y)[1] or y>78 or y<57.6: continue
         w=profile(y)[0]
@@ -430,12 +385,6 @@ def geometry():
         underside=fade(x,y-58.2,5.2,1.56)
         curve=fade(abs(x)-6.8,y-62.18,2.61,3.41)
         normals[k]=unit(smooth+[0,-.1*underside,-.55*underside-.39*curve])
-    # Blend facial linework into the surrounding skin normals to avoid
-    # specular edges on fine lashes at oblique camera angles.
-    paint=normals[ink_begin:ink_end]
-    paint[:]=paint*.22+np.array([0,0,-.78])
-    paint[:,0]+=pos[ink_begin:ink_end,0]*9
-    paint/=np.linalg.norm(paint,axis=1)[:,None]
     return pos,normals,idx
 def bake_shading(pos,normals):
     # Approximate local ambient occlusion from cosine-weighted directional depth maps.
@@ -458,20 +407,19 @@ def bake_shading(pos,normals):
         shaded+=cosine*(far>.67)*np.exp(-np.maximum(far,0)*.108)
         total+=cosine
     ao=1-.62*shaded/np.maximum(total,.01)
-    # Average nearby samples on the skin rings only. The eye and lip
-    # graphics are separate surfaces and must keep their sharp edges.
-    skin_ao=ao[face_begin:ink_begin].reshape(-1,len(angles))
+    # Smooth occlusion across adjacent skin samples.
+    skin_ao=ao[face_begin:face_end].reshape(-1,len(angles))
     for _ in range(3):
         rows=np.pad(skin_ao,((1,1),(0,0)),mode='edge')
         skin_ao[:]=(2*skin_ao+rows[2:]+rows[:-2]+np.roll(skin_ao,1,1)+np.roll(skin_ao,-1,1))/6
     skin_ao[:]=.52+.48*skin_ao
-    ao[ink_begin:ink_end]=.72+.28*ao[ink_begin:ink_end]
     for i in range(len(pos)):
         if allowed[i] and not C[i][3]:C[i]=shade(C[i],ao[i])
 
 if __name__=='__main__':
     vs,normals,idx=geometry()
     bake_shading(vs,normals)
+    assert np.isfinite(face_uv(vs)).all()
     print(len(bones),'bones',len(V),'vertices',len(F),'triangles')
     assert np.isfinite(vs).all() and np.isfinite(normals).all()
     with (Path(sys.argv[1])/'echo.bin').open('wb') as out:
@@ -481,4 +429,5 @@ if __name__=='__main__':
             pack('B',len(name));out.write(name.encode());pack('i3f',parent,*(np.array(xyz)*.006))
         for v,n,c,w in zip(vs,normals,C,W):
             pack('6f4B2Bf',*v,*n,*c,*w)
+        out.write(face_uv(vs).astype("<f4").tobytes())
         out.write(idx.astype('<i4').tobytes())

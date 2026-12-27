@@ -173,7 +173,7 @@ namespace BlazeRush.Gameplay
             hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
             float twist=(1-descent)*heading;
             Rotate(chest,-9-10*descent-23*press+12*sail,-6*twist+24*tuck,5*twist+wave*2,follow);
-            Rotate(head,showcase?27:23-15*descent+10*sail-26*tuck,heading*(showcase?28:19),-4*heading,follow);
+            Rotate(head,showcase?18:23-15*descent+10*sail-26*tuck,heading*(showcase?36:19),-4*heading,follow);
 
             for(int i=0;i<2;i++)
             {

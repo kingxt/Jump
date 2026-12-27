@@ -71,62 +71,126 @@ cyan=(45,255,220,195); jewel=(255,192,47,160)
 hips=bone('Hips',-1,0,0,0)
 spine=bone('Chest',hips,0,14,0)
 head=bone('Head',spine,0,57,0)
-# Sculpted planes of cheeks, jaw, forehead and ears.
-body(light,[(57.7,2,2,-5),(58.1,4.1,4,-4),(59.3,6,6,-2.8),(61,7.9,7.15,-2),
- (64,9.8,8.7,-1),(66.8,10.15,9.45,-.45),(70,10.25,9.9,-.35),
- (74,10.6,10.1),(78,10,9.5),(81,7,6),(82,3,3)],32)
+# A broad jaw, defined brow, high cheek planes and a sculpted bridge.
+# Place the pupils and chin at the proportions of the frontal concept.
+section=np.array([
+    (57.5,1.37,-6.07,1.94),(57.76,2.58,-5.04,3.80),(58.52,3.94,-4.30,5.02),
+    (59.68,5.78,-3.23,6.12),(60.75,6.89,-2.53,6.98),(62.3,7.69,-1.73,8.12),
+    (64.2,8.34,-1.09,8.91),(66.45,8.89,-.69,9.38),(68.54,9.39,-.54,9.47),
+    (70.4,9.87,-.28,10.13),(73,10.18,-.1,10.52),(76,10.33,0,10.46),
+    (79,9.51,0,9.66),(82,6,0,6.53),(83,2,0,2)])
+def profile(y):
+    return [np.interp(y,section[:,0],col) for col in section.T[1:]]
+def fade(x,y,rx,ry):
+    return math.exp(-((x/rx)**2+(y/ry)**2))
+def blend(a,b,f):
+    return tuple(round(u+(v-u)*f) for u,v in zip(color(a),color(b)))
+def sculpt(x,y):
+    x=abs(x)
+    return ( .48*fade(x-4.2,y-68.45,3.11,1.5)       # orbit
+            -.81*fade(x-4.21,y-68.38,2.4,1.47)
+            -.38*fade(x-4.8,y-66.04,2.76,1.8)
+            -.46*fade(x-4.5,y-70.7,3.32,1.07)       # brow
+            -.97*fade(x,y-66.94,1.24,2.33)          # bridge
+            -1.52*fade(x,y-65.0,1.4,.95)
+            -.79*fade(x-1.47,y-64.54,.72,.72)
+            -.37*fade(x,y-64.04,.57,.57)
+            -.29*fade(x,y-62.68,3.03,1.33)
+            -.31*fade(x,y-61.34,2.66,.65)
+            +.22*fade(x-4.04,y-62.63,.63,.81)
+            -.18*fade(x,y-59.07,2.65,.75))
+def surface(x,y):
+    w,z,d=profile(y)
+    return z-d*math.sqrt(max(0,1-(x/w)**2))+sculpt(x,y)
+def complexion(x,y):
+    x=abs(x)
+    c=blend('ec9056','973e22',.59*fade(x-8.7,y-65.12,2.33,7.24))
+    c=blend(c,'8e331c',.76*fade(x,y-57.6,4.6,1.03))
+    return blend(c,'7e301d',.70*fade(x-5.3,y-72.2,4.7,1.93))
+
+face_begin=len(V)
+angles=np.r_[np.linspace(-1.57,-.39,17,endpoint=False),np.linspace(-.39,.39,24,endpoint=False),
+             np.linspace(.39,1.57,17,endpoint=False),np.linspace(1.57,math.tau-1.57,14,endpoint=False)]
+n=len(angles)
+for y in np.unique(np.round(np.r_[section[:,0],np.arange(58,63,.39),np.arange(63,66,.19),np.arange(66,73,.42)],3)):
+    w,z,d=profile(y)
+    for a in angles:
+        k=len(V)
+        x=w*math.sin(a)
+        front=math.cos(a)>0
+        emit((x,y,z-d*math.cos(a)+(sculpt(x,y) if front else 0)),complexion(x,y) if front else light,head)
+        if k>=face_begin+n:
+            j=k-1 if (k-face_begin)%n else k+n-1
+            F.extend([(j-n,j,k),(j-n,k,k-n)])
+for i in range(1,n-1):
+    F.append((face_begin,face_begin+i,face_begin+i+1))
+face_end=len(V)
+
+def face_uv():
+    # Use both sides of the face, including the uneven ends of the grin.
+    # Fade back to the skin tone just inside the hair and goggles.
+    uv=np.zeros((len(V),3),dtype=np.float32)
+    for k in range(face_begin,face_end):
+        x,y,z=V[k]
+        w,center,_=profile(y)
+        if z>=center: continue
+        sx=881.42+x*4.02
+        sy=154.12+(68.55-y)*4.13
+        weight=min(1,(w-abs(x))*1.25,(y-57.53)*1.18,(75.13-y)*.76)
+        if y>68:
+            weight=min(weight,(8.81-abs(x)-.35*(y-68))*1.24)
+        uv[k]=((sx-817)/128,1-(sy-94)/128,max(0,weight))
+    return uv
+
 for s in [-1,1]:
-    ball(light,s*10.05,65.2,.05,2.35,3.36,1.65)
-    ball(skin,s*10.7,65.25,-1,1.4,2.12,.89)
-    ball(light,s*10,64,-1.6,.8,1.14,.54)
-    # Tapered almond eye, eyelid, amber iris and glints.
-    def eye(x,y,z):
-        return (s*x,y,-10.1+.047*x*x+z)
-    for col,expand,z in [('532123',.22,.03),('fff4de',0,-.08)]:
-        tube(col,[(*eye(x,y,z),h+expand,.36+expand*.15) for x,y,h in
-            [(1.35,66,.06),(2.3,66.14,.88),(3.6,66.32,1.32),(4.95,66.54,1.4),(6.3,66.65,.94),(7.2,66.67,.04)]],12)
-    for col,r,z in [('51241b',1.38,-.33),('ad4e15',1.16,-.44),('281320',.78,-.61)]:
-        ball(col,*eye(3.99,66.6,z),r,r*1.02,.49,14,8)
-    ball(white,*eye(3.72,67.06,-1.09),.32,.32,.16,9,5)
-    ball('ffbc37',*eye(4.22,65.7,-.89),.32,.22,.13,8,5)
-    tube(coffee,[(*eye(x,y,-.47),r,.38) for x,y,r in [(1.05,68,.19),(2.1,68.32,.71),(4.8,69.8,.87),(6.6,70.2,.52),(8.15,69.6,.05)]])
-    tube(shadow,[(*eye(x,y,-.09),r,.15) for x,y,r in [(5.3,64,.04),(6.3,64.2,.15),(7,64.4,.02)]],6)
-body(light,[(63,1.12,.44,-9.58),(63.8,1.52,1.42,-10.12),(64.6,1.02,1.26,-10.04),(67,.48,.46,-9.85)],12)
-tube('ffd29b',[(-1.88,64.2,-9.75,.28,.12),(-1.18,64.38,-10.72,.49,.15),(0,64.59,-11.32,.51,.12),(1.42,64.88,-10.36,.44,.14),(1.9,64.95,-9.8,.24,.1)],8)
-# Smirk
-tube('62201c',[(-3.55,61.64,-8.57,.07,.18),(-2,61.43,-9.05,.34,.22),(0,61.35,-9.29,.58,.23),(2,61.62,-9.11,.69,.21),(3.45,62.05,-8.69,.38,.18),(4.45,62.65,-8.18,.035,.15)])
-tube('fff6dc',[(-2.62,61.63,-8.99,.055,.13),(0,61.51,-9.48,.36,.12),(2,61.81,-9.28,.41,.15),(3.74,62.35,-8.77,.05,.13)])
+    ball(light,s*9.56,65.74,.03,2.38,3.44,1.75,16)
+    ball('993818',s*10.08,65.72,-1.06,1.49,2.44,.97)
+    ball(skin,s*9.42,64.2,-1.64,.87,1.17,.58)
 # Sculpted silhouette with swept locks and contrasting flame fringe.
-body(hair,[(62,5.3,4.25,5.65),(66,10,7,4),(71,11.05,9.5,2.2),(75,11.95,11.5,.6),(80,11.9,11.6,0),(84,9.3,8.6,1),(86,4.3,4.1,1)],24)
+body(hair,[(62,5.3,4.25,5.65),(66,10,7,4),(71,11.05,9.5,2.2),(75,11.95,10.45,1.4),(77.8,11.95,10.6,.78),(80,11.9,11.6,0),(84,9.3,8.6,1),(86,4.3,4.1,1)],24)
 for s in [-1,1]:
-    lock(coffee,[(s*9,76,-3),(s*10,71,-4),(s*10,67,-4),(s*9.4,64,-4)],1.75,1.62)
+    lock(coffee,[(s*9,76,-3),(s*10,71,-4),(s*9.8,69,-4),(s*8.9,65.5,-4)],1.34,1.38)
     for j in range(3):
-        y=66+j*5.4
-        lock([coffee,hair,'4c2524'][j],[(s*6,y,4),(s*13,y+1,6),(s*11,y-3,10),(s*(14+j*2.45),y+3,12)],3.1+j*.55,4.25)
-    lock(hair,[(s*5,78,1),(s*13,78,3),(s*12,82,6),(s*14,87,9)],4.5,5)
+        y=69+j*4.5
+        lock([coffee,hair,'4c2524'][j],[(s*6,y,4),(s*10,y+1,6),(s*12,y-3,10),(s*(14+j*1.15),y+1,12)],2.65+j*.48,3.7)
+    lock(hair,[(s*5,78,1),(s*13,78,3),(s*12,82,6),(s*12.2,85.5,9)],4.5,5)
 for k,(col,p,w,d) in enumerate([
-    ('512623',[(-1,79,-2),(-4,89,-3),(-15,78,1),(-19,89,4)],5.7,6.3),
-    ('442223',[(6,81,3),(2,90,4),(-5,82,13),(-11,94,14)],5.7,5.5),
-    ('522922',[(3,80,-5),(3,95,-3),(-7,90,1),(-9.6,99,3)],5.55,5.1),
-    ('5d2a22',[(2,79,-8),(-4,86,-9),(-11,78,-6),(-16.4,87,-6)],3.9,3.5),
-    ('522424',[(6,77,-6),(12,80,-5),(14,85,-1),(10,90,1)],4.6,5.5),
-    ('ff6d0a',[(5,77,-11),(3,81,-10),(10,83,-10),(7,88,-7)],2.18,2),
-    ('ff8b10',[(5,77,-11),(10,80,-12),(13,76,-10),(14,70,-7)],2.15,2.38),
-    ('ff5909',[(5,77,-11),(6,74,-13),(9,74,-11),(9.8,69,-8)],1.6,1.54)]):
-    lock(col,p,w,d)
-# Curved aviator goggles
-for s in [-1,1]:
-    line(belt,[(s*7.5,74,-8),(s*11,73.9,-4),(s*11.3,73,2),(s*8.5,72,8),(0,72,11.6)],1.53)
-    ball(gold,s*10.5,74,-5.7,1.52,2.07,1.59)
-    for col,w,h,d,z in [(dark,6,3.9,1.95,-9.28),(gold,5.65,3.5,1.76,-9.92),('124854',5.23,3.22,1.8,-10.25),('17c7d2',4.92,2.92,1.82,-10.49)]:
-        start=len(V)
-        ball(col,s*4.93,75.06,z,w,h,d,20,10)
-        for j in range(start,len(V)):
-            x,y,zz=V[j]; V[j]=[x,y+(abs(x)-5)*.17,zz+(abs(x)-5)*.36]
-    tube('b9fffe',[(s*2.7,76.5,-12.84,.04),(s*4.1,77,-12.19,.26),(s*6.65,77.22,-10.97,.08)],7)
-tube(gold,[(-1.18,75,-12.23,.72),(0,74.6,-12.1,.55),(1.18,75,-12.23,.72)])
+    ('402022',[(-1,79,-2),(-4,88,-3),(-18,73,1),(-19,82,4)],5.25,6.3),
+    ('3f1d1e',[(6,81,3),(2,88,4),(-6,81,13),(-10,89,14)],5.7,5.5),
+    ('4d2522',[(5.8,81,-5),(6,91,-6),(-11,101,0),(1.6,99.5,3)],4.54,4.85),
+    ('462121',[(-2,79,-4),(-11,80,-3),(-17,86,3),(-12,90,3)],3.8,4.1),
+    ('522724',[(3,80,-8),(-2,93,-9),(-12,78,-6),(-15.2,85,-6)],4.18,3.8),
+    ('462121',[(6,78,-6),(12,79,-5),(15,82,-1),(11.8,86,1)],4,5.5),
+    ('ff6908',[(1.72,79.4,-13.6),(4,82,-13.6),(11,82,-11.2),(7.7,88.6,-8.2)],1.85,1.82),
+    ('ff8b10',[(1.72,79.4,-13.6),(7.3,81,-14.3),(10.6,74,-11.1),(7.7,70.9,-10.09)],1.86,2.2),
+    ('ff5707',[(1.72,79.4,-13.6),(5,78,-15),(8.45,76,-12.5),(7.09,69.85,-9.9)],1.43,1.34)]):
+    lock(col,p,w,d,n=14,steps=16)
+# Joined wraparound flight goggles with a raised bridge. Colour follows
+# the curvature of the glass and a cool diagonal reflection.
+for s in (-1,1):
+    line(belt,[(s*8.6,75,-7.5),(s*11,74,-4),(s*11.3,73,2),(s*8.5,72,8),(0,72,11.6)],1.61)
+    tube(gold,[(s*10.6,72.1,-5.61,.77,.95),(s*10.53,75.5,-6.02,.87,1.02)],10)
+lens=np.array([(0,82,78.49),(1.08,82,77.75),(2.06,81.94,75.62),(3.72,81.71,74.43),
+               (6.11,81.11,73.93),(8.22,80.17,73.68),(9.32,79.15,74.05),(10,77.4,74.81),(10.14,76.16,75.92)])
+def glass(p,j,i):
+    x,y,z=p
+    c=blend('093746','1ccfc8',.95*fade(x-1,y-75.8,8,4.3))
+    return blend(c,'81fbeb',.84*fade(x-.68*(y-77)+2.18,y-77.49,1.79,3.18))
+for col,shift,shrink,r in [(dark,0,0,1.04),('df9f55',-.67,.23,.99),('082f38',-1.01,.71,.92),(glass,-1.23,.84,.92)]:
+    rings=[]
+    for u in np.linspace(-10.14,10.14,39):
+        x=u*(1-shrink*.071)
+        top,base=[np.interp(abs(u),lens[:,0],v) for v in lens.T[1:]]
+        y=(top+base)*.5
+        h=max(.05,(top-base)*.5-shrink)
+        z=shift-11.35+.046*x*x
+        rings.append((np.array([x,y,z]),np.array([0,-h,0]),np.array([0,0,r])))
+    loft(rings,col,18)
+for s in (-1,1):
+    tube('9af2e7',[(s*3.55,80.1,-12.48,.04),(s*6.1,79.55,-11.37,.18),(s*8.03,78.51,-10.22,.04)],8)
 B=spine
-body(skin,[(48,6.3,5.4),(55,4.9,5),(61,4.7,4.6)],16)
+body(lambda p,j,i:[skin,'bc5b31','723320','692817'][j],
+     [(48,6.3,5.4),(55,4.9,5),(57.8,4.76,4.78),(61,4.7,4.6)],16)
 def waist(p,j):return (hips,spine,np.clip((p[1]-9)/17,0,1))
 body(coat,[(11.5,12,7.6),(13,14.05,9),(14,14.9,9.8),(16,16.15,10.25),(20,15.7,10.33),(26,14.7,9.5),(33,15.2,10.1),(41,17.2,10.8),(45,17.4,10.35),(49,15.3,8.8),(52,10,7.2),(53,6,6.4)],26,waist)
 body(orange,[(9,13.4,9.1),(9.8,14.3,9.67),(13,14.74,9.6),(13.6,14.4,9.37)],26,waist)
@@ -243,6 +307,16 @@ def geometry():
     normals=np.zeros_like(pos)
     for i in range(3):np.add.at(normals,idx[:,i],normal)
     normals/=np.maximum(np.linalg.norm(normals,axis=1)[:,None],1e-10)
+    # Smooth facial lighting across the uneven cross sections of the jaw.
+    for k in range(face_begin,face_end):
+        x,y,z=V[k]
+        w,center,_=profile(y)
+        if z>center or y<57.71 or y>78: continue
+        normal=unit(np.array([surface(x+.31,y)-surface(x-.31,y),
+                              surface(x,y+.31)-surface(x,y-.31),-.62]))
+        weight=min(1,max(0,(w-abs(x)-.39)*.78))
+        smooth=unit(weight*normal+(1-weight)*normals[k])
+        normals[k]=unit(smooth+[0,0,-.45*fade(x,y-59,8.5,2.67)])
     return pos,normals,idx
 def bake_shading(pos,normals):
     # Approximate local ambient occlusion from cosine-weighted directional depth maps.
@@ -265,6 +339,11 @@ def bake_shading(pos,normals):
         shaded+=cosine*(far>.67)*np.exp(-np.maximum(far,0)*.108)
         total+=cosine
     ao=1-.62*shaded/np.maximum(total,.01)
+    face=ao[face_begin:face_end].reshape(-1,len(angles))
+    for _ in range(3):
+        rows=np.pad(face,((1,1),(0,0)),mode='edge')
+        face[:]=(2*face+rows[2:]+rows[:-2]+np.roll(face,1,1)+np.roll(face,-1,1))/6
+    face[:]=.44+.56*face
     for i in range(len(pos)):
         if allowed[i] and not C[i][3]:C[i]=shade(C[i],ao[i])
 
@@ -280,4 +359,5 @@ if __name__=='__main__':
             pack('B',len(name));out.write(name.encode());pack('i3f',parent,*(np.array(xyz)*.006))
         for v,n,c,w in zip(vs,normals,C,W):
             pack('6f4B2Bf',*v,*n,*c,*w)
+        out.write(face_uv().astype("<f4").tobytes())
         out.write(idx.astype('<i4').tobytes())

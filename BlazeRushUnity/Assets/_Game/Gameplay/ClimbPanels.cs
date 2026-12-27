@@ -98,6 +98,7 @@ namespace BlazeRush.Gameplay
         private void DrawHome()
         {
             PanelArt.Draw("Fade",new Rect(0,0,Screen.width,Screen.height));
+            DrawPortrait(false);
             float half=(Bottom-Top)/U*.5f;
             float logo=Mathf.Max(-243,89-half);
             PanelArt.Draw("LogoWings",At(0,logo+10,360,172));
@@ -149,6 +150,7 @@ namespace BlazeRush.Gameplay
         private void DrawCharacters()
         {
             PanelArt.Draw("Fade",new Rect(0,0,Screen.width,Screen.height));
+            DrawPortrait(true);
             float logo=CharacterTitleY;
             PanelArt.Draw("LogoWings",At(0,logo+5,300,124));
             DisplayText(At(0,logo,198,61),Copy.characters,36,Ivory,true);
