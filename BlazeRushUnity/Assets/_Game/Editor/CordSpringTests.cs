@@ -30,6 +30,44 @@ namespace BlazeRush.Tests
             return steps;
         }
 
+        [TestCase(44,5)]
+        [TestCase(100,8)]
+        [TestCase(180,10)]
+        public void OnlyTheGoldSpanBuildsWingCombo(float length,float half)
+        {
+            var config=ConfigLoader.LoadFromStreamingAssets().physicsConstants;
+            Assert.AreEqual(half,Mathf.Clamp(length*config.sweetSpotRatio,
+                config.sweetSpotMinHalfWidthU,config.sweetSpotMaxHalfWidthU),.001f);
+            var center=Catch(length,half-.2f);
+            Assert.AreEqual(half,center.ActiveCord.SweetHalfWidthU,.001f);
+            Release(center);
+            Assert.AreEqual(1,center.RocketStack);
+            var outside=Catch(length,-half-.2f);
+            Release(outside);
+            Assert.AreEqual(0,outside.RocketStack);
+        }
+
+        [Test]
+        public void ThirdLandingOutsideGoldBreaksTheWingStreak()
+        {
+            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            game.ResetEndless();
+            for(int hit=0;hit<3;hit++)
+            {
+                for(int i=0;i<300 && game.VelU.y>-100;i++) game.StepFixed();
+                // A 15u error on a 120u cord used to be inside the perfect zone.
+                var center=game.PosU+new Vector2(hit==2?15:0,-15);
+                var span=Vector2.right*60;
+                game.SetOrUpdateCord(center-span,center+span);
+                for(int i=0;i<48 && !game.OnCord;i++) game.StepFixed();
+                Assert.IsTrue(game.OnCord);
+                Release(game);
+                Assert.AreEqual(hit==2?0:hit+1,game.RocketStack);
+            }
+            Assert.AreEqual(2,game.MaxComboInRun);
+            Assert.AreEqual(0,game.JetWingTimer);
+        }
+
         [Test]
         public void CompressionLocksAnchorsThenLaunchesOnce()
         {
@@ -87,7 +125,7 @@ namespace BlazeRush.Tests
             Assert.IsFalse(reset.OnCord || reset.ActiveCord.IsActive);
             Assert.AreEqual(0,reset.CordLoad);
             Assert.IsFalse(SweptSegmentCCD.TrySweepCord(Vector2.zero,Vector2.up*2,Vector2.up*20,
-                reset.SetOrUpdateCord(new Vector2(-50,1),new Vector2(50,1)),.18f,12,out _));
+                reset.SetOrUpdateCord(new Vector2(-50,1),new Vector2(50,1)),out _));
         }
     }
 }

@@ -10,7 +10,8 @@ Shader "BlazeRush/Furnace"
         Pass
         {
             Cull Off
-            ZWrite Off
+            // Occlude the buried ends of rock shelves and detached debris.
+            ZWrite On
             Blend SrcAlpha OneMinusSrcAlpha
             CGPROGRAM
             #pragma vertex vert

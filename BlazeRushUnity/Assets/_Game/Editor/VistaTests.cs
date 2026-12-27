@@ -9,6 +9,21 @@ namespace BlazeRush.Tests
 {
     public class VistaTests
     {
+        [TestCase("NitroCrest",64,184)]
+        [TestCase("NitroCells",28,100)]
+        [TestCase("NitroGlow",80,80)]
+        [TestCase("ClimbPlate",128,38)]
+        public void HudArtworkKeepsItsAspectRatioAndAlpha(string key,int width,int height)
+        {
+            var image=Resources.Load<Texture2D>(key);
+            Assert.IsNotNull(image);
+            Assert.AreEqual(width*4,image.width);
+            Assert.AreEqual(height*4,image.height);
+            var importer=(TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(image));
+            Assert.AreEqual(TextureImporterNPOTScale.None,importer.npotScale);
+            Assert.IsTrue(importer.alphaIsTransparency);
+        }
+
         [TestCase(1)]
         [TestCase(-1)]
         public void SlopedCordLeadsToOneKickAndARealSecondAscent(int direction)
@@ -38,7 +53,7 @@ namespace BlazeRush.Tests
             Assert.AreEqual(1,hits);
             Assert.AreEqual(1,game.RocketStack);
             for(int i=0;i<1200 && game.State==RunState.Playing;i++) game.StepFixed();
-            Assert.AreEqual(RunState.DefeatedByChaser,game.State);
+            Assert.AreEqual(RunState.FellIntoLava,game.State);
         }
 
         [Test]
@@ -52,6 +67,19 @@ namespace BlazeRush.Tests
                 Assert.AreEqual(level.chapter==1,game.InFurnace);
                 Assert.AreEqual(level.chapter==1?1:0,ClimbArena.FurnaceWeight(game));
             }
+        }
+
+        [TestCase(1,RunState.FellIntoLava)]
+        [TestCase(9,RunState.DefeatedByChaser)]
+        [TestCase(17,RunState.DefeatedByChaser)]
+        public void MissedCatchUsesTheCurrentChapterHazard(int level,RunState outcome)
+        {
+            var config=ConfigLoader.LoadFromStreamingAssets();
+            var game=new BlazePhysicsEngine(config.physicsConstants);
+            game.ResetForLevel(config.levels[level-1]);
+            for(int i=0;i<500 && game.State==RunState.Playing;i++) game.StepFixed();
+            Assert.AreEqual(outcome,game.State);
+            Assert.LessOrEqual(game.FloorClearance,0);
         }
 
         [Test]
@@ -98,7 +126,7 @@ namespace BlazeRush.Tests
                 Assert.IsFalse(tex.isReadable);
                 Debug.Log($"{name} {tex.width}x{tex.height} {tex.format}");
             }
-            foreach (string name in new[]{"ClimbVista","ClimbStone","Furnace"})
+            foreach (string name in new[]{"ClimbVista","ClimbStone","Furnace","BlazeHeat","ClimbCoin"})
             {
                 var shader=Resources.Load<Shader>(name);
                 Assert.IsNotNull(shader,name);

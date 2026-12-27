@@ -36,8 +36,9 @@ namespace BlazeRush.Configs
         public float minCordLengthU = 44f;
         public float defaultMaxCordLengthU = 180f;
         public float maxTiltDeg = 35f;
-        public float sweetSpotRatio = 0.18f;
-        public float sweetSpotMinHalfWidthU = 12f;
+        public float sweetSpotRatio = 0.08f; // Per side, measured along the cord.
+        public float sweetSpotMinHalfWidthU = 5f;
+        public float sweetSpotMaxHalfWidthU = 10f;
         public float perfectSpeedMultiplier = 1.30f;
         public float shortLineMaxBonus = 0.25f;
         public float wallKickRestitution = 0.65f;

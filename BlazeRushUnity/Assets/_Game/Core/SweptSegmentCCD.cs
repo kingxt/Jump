@@ -8,6 +8,7 @@ namespace BlazeRush.Core
         public Vector2 PointA;     // Left endpoint in logical u (PointA.x <= PointB.x)
         public Vector2 PointB;     // Right endpoint in logical u
         public float LengthU;      // Clamped [44, L_max]
+        public float SweetHalfWidthU; // Same span for rendering and perfect contact.
         public float TiltDeg;      // Positive when right end is lower -> bounces rightward
     }
 
@@ -33,8 +34,6 @@ namespace BlazeRush.Core
             Vector2 nextPosU,
             Vector2 velocityU,
             PlasmaCordSegment cord,
-            float sweetSpotRatio,
-            float sweetSpotMinHalfU,
             out CordHitResult result)
         {
             result = default;
@@ -59,7 +58,6 @@ namespace BlazeRush.Core
 
             Vector2 mid = (cord.PointA + cord.PointB) * 0.5f;
             float distFromMid = Vector2.Distance(hitPt, mid);
-            float sweetHalf = Mathf.Max(sweetSpotMinHalfU, sweetSpotRatio * cord.LengthU);
 
             result = new CordHitResult
             {
@@ -67,7 +65,7 @@ namespace BlazeRush.Core
                 HitPointU = hitPt,
                 TimeFraction = t,
                 DistFromMidU = distFromMid,
-                IsPerfect = distFromMid <= sweetHalf
+                IsPerfect = distFromMid <= cord.SweetHalfWidthU
             };
             return true;
         }

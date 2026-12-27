@@ -93,13 +93,24 @@ namespace BlazeRush.Gameplay
             Ring(p,0,.31f*size,0xfff6e0);
         }
 
-        void Stroke(int lo,int hi,float radius,float lift,int lower,int upper,float alpha=1,bool fade=false)
+        void Stroke(float lo,float hi,float radius,float lift,int lower,int upper,float alpha=1,bool fade=false)
         {
-            for(int i=lo;i<=hi;i++)
+            int first=Mathf.FloorToInt(lo),last=Mathf.CeilToInt(hi);
+            for(int i=first;i<=last;i++)
             {
-                if(i!=lo) Join(vertices.Count);
-                Point(path[i]+normal[i]*(lift-radius),lower,alpha);
-                Point(path[i]+normal[i]*(lift+radius),upper,fade?0:alpha);
+                if(i!=first) Join(vertices.Count);
+                var p=path[i];
+                var n=normal[i];
+                // Clip the painted edges between samples instead of rounding to a mesh step.
+                if(i<lo || i>hi)
+                {
+                    int next=i<lo?i+1:i-1;
+                    float t=i<lo?lo-i:i-hi;
+                    p=Vector2.Lerp(p,path[next],t);
+                    n=Vector2.Lerp(n,normal[next],t).normalized;
+                }
+                Point(p+n*(lift-radius),lower,alpha);
+                Point(p+n*(lift+radius),upper,fade?0:alpha);
             }
         }
 
@@ -132,8 +143,10 @@ namespace BlazeRush.Gameplay
             Stroke(0,Steps,r*.24f,r*.51f,0x70fff0,0xe3fff5);
             if(!preview)
             {
-                int half=Mathf.RoundToInt(Steps*sweet);
-                int lo=Steps/2-half, hi=Steps/2+half;
+                // Invert the split at the contact so the gold stays fixed on the rubber.
+                float IndexAt(float x) => x<=along ? joint*x/along :
+                    Steps-(Steps-joint)*(1-x)/(1-along);
+                float lo=IndexAt(.5f-sweet), hi=IndexAt(.5f+sweet);
                 Stroke(lo,hi,r+.5f,0,0xff750e,0xffe36e);
                 Stroke(lo,hi,.66f,r*.54f,0xffd367,0xffffce);
                 if(load>0)
@@ -156,7 +169,7 @@ namespace BlazeRush.Gameplay
                 opacity=1-Mathf.SmoothStep(0,1,age/.32f);
                 var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
                 float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
-                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,Sweet(game,released),false);
+                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false);
                 float ring=7+age*110;
                 Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect?0xffd95e:0x8affea,.84f);
                 if(age>=.32f) released=default;
@@ -167,7 +180,7 @@ namespace BlazeRush.Gameplay
                 opacity=1;
                 var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
                 float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
-                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,Sweet(game,c),false);
+                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false);
             }
             if(dragging && (tip-start).magnitude<game.Consts.minCordLengthU)
             {
@@ -179,7 +192,5 @@ namespace BlazeRush.Gameplay
             mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetTriangles(triangles,0);
         }
 
-        static float Sweet(BlazePhysicsEngine game,PlasmaCordSegment c) =>
-            Mathf.Max(game.Consts.sweetSpotRatio,game.Consts.sweetSpotMinHalfWidthU/c.LengthU);
     }
 }

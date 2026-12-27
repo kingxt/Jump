@@ -10,7 +10,8 @@ namespace BlazeRush.Core
         ReadyToLaunch, // Brief 0.25x slow-mo / ready state on first drop
         Playing,
         DefeatedByChaser,
-        StageCleared
+        StageCleared,
+        FellIntoLava
     }
 
     public enum RunnerActionEvent
@@ -26,7 +27,9 @@ namespace BlazeRush.Core
         BrittleRockBlocked,
         DomeSmashedClear,
         CaughtByChaser,
-        CordLoaded
+        CordLoaded,
+        LavaImpact,
+        CoinsCollected
     }
 
     public class BrittleRockPlate
@@ -35,6 +38,30 @@ namespace BlazeRush.Core
         public float GapCenterX; // Narrow safe gap for non-perfect bounces; rest of width is brittle rock
         public float GapHalfWidth;
         public bool IsSmashed, Moving;
+        // The shelf is centred at Y. Contact is between the crown of the
+        // runner (32u) and the underside of the stone (14u below Y).
+        public const float ContactOffset = 46f;
+        public bool IsCracked { get; private set; }
+        public float ImpactTime { get; private set; } = -1;
+        public float ImpactX { get; private set; }
+
+        public void ResetDamage(bool omitted)
+        {
+            IsSmashed = omitted;
+            IsCracked = false;
+            ImpactTime = -1;
+            ImpactX = 0;
+        }
+
+        public void Hit(float x, float time, bool rushing)
+        {
+            if (IsSmashed) return;
+            ImpactX = x;
+            ImpactTime = time;
+            // Fractures stay on the detached chunks through the hit stop and fall.
+            if (rushing || IsCracked) IsSmashed = true;
+            else IsCracked = true;
+        }
         public int Side;
     }
 
@@ -68,10 +95,16 @@ namespace BlazeRush.Core
         public float ArmorPierceTimer { get; private set; }   // 0.85s after PERFECT
         public float JetWingTimer { get; private set; }       // 1.80s Supernova Jet-Wing
         public float OverdriveTimer { get; private set; }     // 2.50s Active Overdrive
+        // A five-coin trail or a broken slab fills 10% outside a rush.
+        public const int NitroPerCoin = 2;
         public float OverdriveGauge { get; private set; }     // 0..100
         public int CrystalsCollected { get; private set; }
 
-        // Guardian Chaser & Run status
+        // The same rising floor drives the lava in the furnace and the guardian
+        // elsewhere. Feet are below the lateral collision radius of the runner.
+        public const float LavaFootOffset = 32f;
+        public float FloorClearance => PosU.y - (InFurnace ? LavaFootOffset : RUNNER_RADIUS_U) - ChaserYU;
+
         public float ChaserYU { get; private set; }
         public float ElapsedSec { get; private set; }
         public RunState State { get; private set; }
@@ -87,7 +120,6 @@ namespace BlazeRush.Core
         public event Action<RunnerActionEvent, Vector2, int> OnActionEvent;
 
         public bool IsInvincibleRush => JetWingTimer > 0f || OverdriveTimer > 0f;
-        public bool CanSmashBrittle => IsInvincibleRush || ArmorPierceTimer > 0f;
 
         public BlazePhysicsEngine(PhysicsConstants consts)
         {
@@ -140,8 +172,7 @@ namespace BlazeRush.Core
                 for (int i = 0; i < level.brittleRockLayersY.Count; i++)
                 {
                     float ry = level.brittleRockLayersY[i];
-                    // Alternating side narrow gap (width 76u) so non-perfect bounces get blocked in center,
-                    // strongly rewarding PERFECT center hits that smash right through the rock plate!
+                    // Alternate the side of the safe passage between shelves.
                     GetCorridorBounds(ry, out float l, out float r);
                     float gapX = (i % 2 == 0) ? l + 42 : r - 42;
                     RockPlates.Add(new BrittleRockPlate
@@ -159,11 +190,15 @@ namespace BlazeRush.Core
             {
                 int idx = Mathf.RoundToInt(cy / 360f);
                 float cx = 180f + Mathf.Sin(idx * 0.85f) * 92f;
-                for (int k = 0; k < 3; k++)
+                for (int k = 0; k < CoinsPerTrail; k++)
                 {
+                    float y=cy+k*38f;
+                    GetCorridorBounds(y,out float left,out float right);
+                    float x=Mathf.Clamp(cx+12*Mathf.Sin(k*.78f),left+20,right-20);
+                    if (IsFork(y)) x=x<200 ? 118 : 264;
                     Crystals.Add(new FlameCrystalItem
                     {
-                        PosU = new Vector2(cx, cy + k * 56f),
+                        PosU = new Vector2(x,y),
                         Collected = false
                     });
                 }
@@ -243,6 +278,8 @@ namespace BlazeRush.Core
                 PointA = p1,
                 PointB = p2,
                 LengthU = rawLen,
+                SweetHalfWidthU = Mathf.Clamp(rawLen * Consts.sweetSpotRatio,
+                    Consts.sweetSpotMinHalfWidthU, Consts.sweetSpotMaxHalfWidthU),
                 TiltDeg = tiltDeg
             };
             return ActiveCord;
@@ -311,7 +348,6 @@ namespace BlazeRush.Core
                 // 2. Swept Segment CCD against Active Plasma Cord
                 if (!IsInvincibleRush && SweptSegmentCCD.TrySweepCord(
                         PosU, candidatePos, VelU, ActiveCord,
-                        Consts.sweetSpotRatio, Consts.sweetSpotMinHalfWidthU,
                         out CordHitResult hit))
                 {
                     CatchCord(hit, ref candidatePos);
@@ -338,28 +374,29 @@ namespace BlazeRush.Core
                 if (plate.IsSmashed) continue;
                 if (plate.Moving) SetGap(plate);
 
-                // Crossing upward through rock plate Y
-                if (PosU.y < plate.Y && candidatePos.y >= plate.Y)
-                {
-                    bool inOpenGap = Mathf.Abs(candidatePos.x - plate.GapCenterX) <= plate.GapHalfWidth;
-                    if (inOpenGap) continue;
+                // Only an upward crossing counts. The first deflection must
+                // leave the surface before another launch can remove the shelf.
+                float contactY = plate.Y - BrittleRockPlate.ContactOffset;
+                if (PosU.y >= contactY || candidatePos.y < contactY) continue;
+                float t = (contactY - PosU.y) / (candidatePos.y - PosU.y);
+                float hitX = Mathf.Lerp(PosU.x, candidatePos.x, t);
+                if (Mathf.Abs(hitX - plate.GapCenterX) <= plate.GapHalfWidth) continue;
 
-                    if (CanSmashBrittle)
-                    {
-                        plate.IsSmashed = true;
-                        AddOverdrive(10f);
-                        CrystalsCollected += 5;
-                        OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockSmashed, new Vector2(candidatePos.x, plate.Y), TotalPerfectCombo);
-                    }
-                    else
-                    {
-                        // Non-armored hit against brittle rock deflects downward & resets 3-stack!
-                        candidatePos.y = plate.Y - RUNNER_RADIUS_U;
-                        VelU = new Vector2(VelU.x * 0.55f, -260f);
-                        RocketStack = 0;
-                        TotalPerfectCombo = 0;
-                        OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockBlocked, candidatePos, 0);
-                    }
+                plate.Hit(hitX, ElapsedSec, IsInvincibleRush);
+                var impact = new Vector2(hitX,plate.Y - 14);
+                if (plate.IsSmashed)
+                {
+                    CollectCoins(impact,5);
+                    OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockSmashed, impact, TotalPerfectCombo);
+                }
+                else
+                {
+                    candidatePos = new Vector2(hitX,contactY);
+                    VelU = new Vector2(VelU.x * .55f,-260f);
+                    RocketStack = 0;
+                    TotalPerfectCombo = 0;
+                    OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockBlocked, impact, 0);
+                    break;
                 }
             }
 
@@ -369,22 +406,21 @@ namespace BlazeRush.Core
                 CheckpointReached = true;
 
             // 5. Collect Flame Crystals (140u magnetic pull radius during Supernova/Overdrive!)
-            float pickupRadius = IsInvincibleRush ? 140f : 34f;
+            float pickupRadius = IsInvincibleRush ? 140f : 62f;
             for (int i = 0; i < Crystals.Count; i++)
             {
                 FlameCrystalItem c = Crystals[i];
                 if (c.Collected) continue;
                 float dist = Vector2.Distance(PosU, c.PosU);
-                if (IsInvincibleRush && dist <= pickupRadius)
+                if (dist > 34f && dist <= pickupRadius)
                 {
-                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, 1800f * FIXED_DT);
+                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, (IsInvincibleRush ? 2800f : 950f) * FIXED_DT);
                     dist = Vector2.Distance(PosU, c.PosU);
                 }
                 if (dist <= 34f)
                 {
                     c.Collected = true;
-                    CrystalsCollected++;
-                    AddOverdrive(4f);
+                    CollectCoins(c.PosU,1);
                 }
             }
 
@@ -411,15 +447,17 @@ namespace BlazeRush.Core
                 return;
             }
 
-            // 7. Step Guardian Chaser with 1,100u Rubber-band floor
+            // 7. Advance the rising hazard, including the rubber-band floor.
             float chaseSpeed = Endless ? ClimbRoute.ChaseSpeed(PeakMeters) : Level.chaserBaseSpeedU;
             if (!Endless && PosU.y > Level.targetHeightU * 0.75f) chaseSpeed *= 1.12f; // Final 25% frenzy roar
             ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
 
-            if (PosU.y - RUNNER_RADIUS_U <= ChaserYU)
+            if (FloorClearance <= 0)
             {
-                State = RunState.DefeatedByChaser;
-                OnActionEvent?.Invoke(RunnerActionEvent.CaughtByChaser, PosU, 0);
+                State = InFurnace ? RunState.FellIntoLava : RunState.DefeatedByChaser;
+                if (InFurnace) ActiveCord = default;
+                OnActionEvent?.Invoke(InFurnace ? RunnerActionEvent.LavaImpact :
+                    RunnerActionEvent.CaughtByChaser, PosU, 0);
             }
         }
 
@@ -474,7 +512,6 @@ namespace BlazeRush.Core
                 if (TotalPerfectCombo > MaxComboInRun) MaxComboInRun = TotalPerfectCombo;
 
                 ArmorPierceTimer = 0.85f;
-                AddOverdrive(15f);
 
                 vyOut = Consts.baseBounceSpeedU * Consts.perfectSpeedMultiplier * kLen * (1f + 0.08f * RocketStack);
                 OnActionEvent?.Invoke(RunnerActionEvent.BouncePerfect, hit.HitPointU, RocketStack);
@@ -503,10 +540,13 @@ namespace BlazeRush.Core
             candidatePos = hit.HitPointU + VelU * remaining;
         }
 
-        private void AddOverdrive(float amount)
+        private void CollectCoins(Vector2 position,int count)
         {
-            if (Endless && IsInvincibleRush) return;
-            OverdriveGauge = Mathf.Clamp(OverdriveGauge + amount, 0f, 100f);
+            CrystalsCollected += count;
+            // A rush attracts more coins, but cannot pay for the next rush.
+            if (!IsInvincibleRush)
+                OverdriveGauge = Mathf.Min(100,OverdriveGauge + count*NitroPerCoin);
+            OnActionEvent?.Invoke(RunnerActionEvent.CoinsCollected,position,count);
         }
     }
 }

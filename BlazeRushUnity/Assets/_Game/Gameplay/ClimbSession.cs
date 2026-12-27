@@ -31,6 +31,10 @@ namespace BlazeRush.Gameplay
         private float nextWeekCheck;
         private float _accumulator, _hitstopTimer, _shakeTimer, _shakeIntensity, _heartbeatCooldown;
         private float countdown, cameraY, sceneClock;
+        private const float SplashDuration = .83f;
+        private float lavaAge;
+        private bool InLava => _engine.State == RunState.FellIntoLava;
+        private bool Splashing => InLava && lavaAge < SplashDuration;
         private string _bannerPopup = "";
         private float _bannerTimer;
         private const string SaveKey = "Blaze.Climb.v3";
@@ -167,6 +171,7 @@ namespace BlazeRush.Gameplay
         {
             page=Page.Home;
             arena.ClearStrike();
+            ResetNitro();
             band.Clear();
             invite=default;
             rival=null;
@@ -193,6 +198,7 @@ namespace BlazeRush.Gameplay
             if (invite.Week != startWeek) invite=default;
             if (!invite.Active && level==null && !tutorial) SelectNearestRival();
             arena.ClearStrike();
+            ResetNitro();
             _kaneView.ResetPose();
             practice=tutorial;
             catches=0;
@@ -213,7 +219,10 @@ namespace BlazeRush.Gameplay
 
         private void Finish()
         {
+            // Record the result immediately. Only presentation waits for the splash.
             page=Page.Results;
+            lavaAge=0;
+            if (InLava) band.Clear();
             _isDragging=false;
             _bannerTimer=0;
             if(practice) return;
@@ -236,6 +245,7 @@ namespace BlazeRush.Gameplay
         {
             if (paused && (page==Page.Running || page==Page.Countdown))
             {
+                boostTap=default;
                 page=Page.Paused;
                 _isDragging=false;
             }
@@ -259,6 +269,7 @@ namespace BlazeRush.Gameplay
                     Notice(L("邀请已过期","Invitation expired"));
                 }
             }
+            if (Splashing) lavaAge=Mathf.Min(SplashDuration,lavaAge+dt);
             PollBoard();
             _bannerTimer-=dt;
             if (page==Page.Countdown && (countdown-=dt)<=0) page=Page.Running;
@@ -278,6 +289,7 @@ namespace BlazeRush.Gameplay
                     }
                 }
                 cameraY-=(_engine.OffsetMeters-previousOffset)*10;
+                UpdateNitro(dt);
                 if(_engine.Endless && !practice && !exceeded && _engine.PeakMeters>goal && goal>0)
                 {
                     exceeded=true;
@@ -285,7 +297,7 @@ namespace BlazeRush.Gameplay
                     PlayChordTone(12,.85f);
                 }
                 if(_engine.State!=RunState.Playing || (practice && catches>=3)) Finish();
-                else if(_engine.PosU.y-_engine.ChaserYU<220 && (_heartbeatCooldown-=dt)<=0)
+                else if(_engine.FloorClearance<240 && (_heartbeatCooldown-=dt)<=0)
                 {
                     _heartbeatCooldown=.65f;
                     iOSHapticsBridge.Play(HapticPreset.GuardianHeartbeat);
@@ -297,7 +309,7 @@ namespace BlazeRush.Gameplay
         private void RenderFrame(float dt)
         {
             bool moving=page==Page.Running;
-            if(moving || page==Page.Home) sceneClock+=dt;
+            if(moving || page==Page.Home || Splashing) sceneClock+=dt;
             float aspect=(float)Screen.width/Mathf.Max(1,Screen.height);
             float w=Mathf.Min(1,.68f/aspect);
             _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
@@ -312,20 +324,31 @@ namespace BlazeRush.Gameplay
                 cameraY=Mathf.Lerp(cameraY,wanted,1-Mathf.Exp(-13*dt));
                 cameraY=Mathf.Clamp(cameraY,pos.y-half*.28f,pos.y+half*.5f);
             }
+            if(InLava)
+            {
+                // Fixed physics is stopped. Continue the plunge behind the molten
+                // surface while the camera settles on the point of impact.
+                float t=Mathf.Min(.48f,lavaAge);
+                float speed=Mathf.Clamp(-_engine.VelU.y*.18f,152,212);
+                pos=new Vector2(_engine.PosU.x+_engine.VelU.x*.13f*t,
+                    _engine.ChaserYU+BlazePhysicsEngine.LavaFootOffset-speed*t-148*t*t);
+                if(Splashing)
+                    cameraY=Mathf.Lerp(cameraY,_engine.ChaserYU+half*.22f,1-Mathf.Exp(-7*dt));
+            }
             var cam=new Vector3(0,cameraY*.02f,-13);
-            if(moving && (_shakeTimer-=dt)>0) cam+=(Vector3)Random.insideUnitCircle*(_shakeIntensity*.39f);
+            if((moving || Splashing) && (_shakeTimer-=dt)>0) cam+=(Vector3)Random.insideUnitCircle*(_shakeIntensity*.39f);
             _mainCam.transform.position=cam;
             bool home=page==Page.Home;
             if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
             _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
             _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
-                _engine.IsInvincibleRush,moving||home?dt:0,home,_engine.OnCord,_engine.CordLoad);
+                _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
             // Keep both drag points under the fingers as the camera scrolls.
             if (_isDragging && moving) UpdateStroke();
-            band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
+            if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
                 _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
                 _isDragging?ScreenToLogicalU(dragTip):default);
-            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,band.VisibleSpan);
+            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,band.VisibleSpan,InLava ? lavaAge : -1);
         }
 
         private void HandlePointerInput()
@@ -371,8 +394,12 @@ namespace BlazeRush.Gameplay
             Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
             if (pressed)
             {
-                if ((practice && R(-142,223,284,46).Contains(gui)) || PauseRect.Contains(gui) || BoostRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
+                if ((practice && R(-142,223,284,46).Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
+                {
+                    boostTap=default;
                     return;
+                }
+                if(!practice && _engine.CanBoost) boostTap.Begin(screenPos/U,Time.unscaledTime,BoostRect.Contains(gui));
                 _isDragging=true;
                 dragStart=dragTip=screenPos;
                 drewValid=limitTick=false;
@@ -380,6 +407,11 @@ namespace BlazeRush.Gameplay
             if (_isDragging && (held || released))
             {
                 dragTip=screenPos;
+                if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,BoostRect.Contains(gui)) && _engine.TryTriggerOverdrive())
+                {
+                    _isDragging=false;
+                    return;
+                }
                 UpdateStroke();
             }
             if (released || !held) _isDragging=false;
@@ -417,6 +449,11 @@ namespace BlazeRush.Gameplay
 
         private void HandlePhysicsActionEvent(RunnerActionEvent evt, Vector2 posU, int param)
         {
+            if(evt==RunnerActionEvent.CoinsCollected)
+            {
+                Pickup(posU,param);
+                return;
+            }
             _kaneView.TriggerAction(evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
@@ -458,6 +495,9 @@ namespace BlazeRush.Gameplay
                     break;
 
                 case RunnerActionEvent.OverdriveTriggered:
+                    _isDragging=false;
+                    boostTap=default;
+                    displayedFuel=0;
                     _shakeTimer = 0.35f;
                     _shakeIntensity = 0.20f;
                     PlayChordTone(12, 1.0f);
@@ -466,12 +506,23 @@ namespace BlazeRush.Gameplay
                     _bannerTimer = 2.0f;
                     break;
 
+                case RunnerActionEvent.BrittleRockBlocked:
+                    _hitstopTimer=.06f;
+                    _shakeTimer=.12f;
+                    _shakeIntensity=.12f;
+                    PlayChordTone(-9,.68f);
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    _bannerPopup=L("岩石裂开了，再顶一次！","CRACKED  /  HIT AGAIN");
+                    _bannerTimer=1.2f;
+                    break;
+
                 case RunnerActionEvent.BrittleRockSmashed:
+                    iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
                     _hitstopTimer = 0.045f;
                     _shakeTimer = 0.18f;
                     _shakeIntensity = 0.18f;
                     PlayChordTone(7, 0.9f);
-                    _bannerPopup = L("破甲碎岩  +5","SHATTER  +5");
+                    _bannerPopup = L("碎岩  +5","SHATTER  +5");
                     _bannerTimer = 0.9f;
                     break;
 
@@ -485,6 +536,13 @@ namespace BlazeRush.Gameplay
                     }
                     PlayChordTone(2, 0.5f);
                     iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    break;
+
+                case RunnerActionEvent.LavaImpact:
+                    _shakeTimer=.16f;
+                    _shakeIntensity=.14f;
+                    iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
+                    PlayChordTone(-22,.82f);
                     break;
 
                 case RunnerActionEvent.DomeSmashedClear:

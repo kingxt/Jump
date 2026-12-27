@@ -9,12 +9,16 @@ namespace BlazeRush.Core
         public int PeakMeters { get; private set; }
         public int OffsetMeters { get; private set; }
         public int CordLimit => Endless ? ClimbRoute.CordLimit(PeakMeters) : (int)Level.maxCordLengthU;
-        public bool CanBoost => State == RunState.Playing && !OnCord && !IsInvincibleRush &&
+        // Keep the full meter lit while the spring is compressing.
+        public bool BoostReady => State == RunState.Playing && !IsInvincibleRush &&
             OverdriveGauge >= 100 && !_requiresCatch;
+        public bool CanBoost => BoostReady && !OnCord;
         public bool CheckpointReached { get; private set; }
         private bool _requiresCatch;
+        private const int FirstGateU = 3500, GateSpacingU = 1000;
         private int _nextCluster, _nextPlate;
-        private readonly FlameCrystalItem[] _pickups = new FlameCrystalItem[30];
+        public const int CoinsPerTrail = 5;
+        private readonly FlameCrystalItem[] _pickups = new FlameCrystalItem[10 * CoinsPerTrail];
         private readonly BrittleRockPlate[] _gates = new BrittleRockPlate[4];
 
         public void ResetEndless() => ResetForLevel(null);
@@ -26,21 +30,28 @@ namespace BlazeRush.Core
             for (int i = 0; i < _gates.Length; i++)
                 RockPlates.Add(_gates[i] ??= new BrittleRockPlate());
             _nextCluster = _nextPlate = 0;
-            for (int i = 0; i < _pickups.Length; i += 3) SpawnCluster();
+            for (int i = 0; i < _pickups.Length; i += CoinsPerTrail) SpawnCluster();
             for (int i = 0; i < _gates.Length; i++) SpawnGate();
         }
 
         private void SpawnCluster()
         {
             int i = _nextCluster++;
-            float y = ClimbRoute.StartY + 300 + i * 400;
-            GetCorridorBounds(y, out float l, out float r);
-            float x = Mathf.Lerp(l + 28, r - 28, .5f + .45f * Mathf.Sin(i % 20 * Mathf.PI * .3f));
-            if (IsFork(y)) x = 264;
-            for (int k = 0; k < 3; k++)
+            int h = 300 + i * 400;
+            // Keep the lowest crystal clear of the fracture and the stone lip.
+            if (h >= FirstGateU && (h-FirstGateU) % GateSpacingU == 0) h += 40;
+            // An arc of five coins leads the eye up the lane. Use the local
+            // bounds at each height so a bend never buries a coin in rock.
+            float lane=Mathf.Sin(i%20 * Mathf.PI * .3f) * (i<4 ? .25f : .82f);
+            for (int k=0;k<CoinsPerTrail;k++)
             {
-                var c = _pickups[(i * 3 + k) % _pickups.Length];
-                c.PosU = new Vector2(x, y + k * 56);
+                var c = _pickups[(i*CoinsPerTrail+k) % _pickups.Length];
+                float y = ClimbRoute.StartY+h+k*38;
+                GetCorridorBounds(y,out float l,out float r);
+                float bend = 13*Mathf.Sin(k*Mathf.PI/(CoinsPerTrail-1)) * (i%2==0 ? 1 : -1);
+                float x = (l+r)*.5f + lane*((r-l)*.5f-30) + bend;
+                if (IsFork(y)) x=264;
+                c.PosU = new Vector2(Mathf.Clamp(x,l+20,r-20),y);
                 c.Collected = false;
             }
         }
@@ -49,8 +60,8 @@ namespace BlazeRush.Core
         {
             int i = _nextPlate++;
             var p = _gates[i % _gates.Length];
-            p.Y = ClimbRoute.StartY + 3500 + 1000 * i;
-            p.IsSmashed = IsFork(p.Y) || (i >= 21 && (p.Y - ClimbRoute.StartY) % 8000 >= 6000);
+            p.Y = ClimbRoute.StartY + FirstGateU + GateSpacingU * i;
+            p.ResetDamage(IsFork(p.Y) || (i >= 21 && (p.Y - ClimbRoute.StartY) % 8000 >= 6000));
             p.Moving = i >= 5 && i % 2 == 1;
             p.Side = i % 2 == 0 ? -1 : 1;
             p.GapHalfWidth = 46;
@@ -83,7 +94,7 @@ namespace BlazeRush.Core
                 _nextCluster -= 20;
                 _nextPlate -= 8;
             }
-            if (_pickups[(_nextCluster * 3) % _pickups.Length].PosU.y < ChaserYU - 250)
+            if (_pickups[(_nextCluster * CoinsPerTrail) % _pickups.Length].PosU.y < ChaserYU - 250)
                 SpawnCluster();
             if (_gates[_nextPlate % _gates.Length].Y < ChaserYU - 150)
                 SpawnGate();
@@ -116,7 +127,8 @@ namespace BlazeRush.Core
 
         public bool RestartCheckpoint()
         {
-            if (Endless || !CheckpointReached || State != RunState.DefeatedByChaser) return false;
+            if (Endless || !CheckpointReached ||
+                (State != RunState.DefeatedByChaser && State != RunState.FellIntoLava)) return false;
             ResetForLevel(Level);
             float y = Level.midCheckpointY;
             GetCorridorBounds(y, out float l, out float r);

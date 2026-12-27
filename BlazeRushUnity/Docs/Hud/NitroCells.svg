@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="100">
+<defs>
+<linearGradient id="amber" x2="0" y2="1"><stop stop-color="#fff584"/><stop offset=".52" stop-color="#ffb815"/><stop offset="1" stop-color="#ff5910"/></linearGradient>
+<linearGradient id="boost" x2="0" y2="1"><stop stop-color="#dfffff"/><stop offset=".52" stop-color="#4cffe6"/><stop offset="1" stop-color="#02aecc"/></linearGradient>
+</defs>
+<path fill="url(#amber)" d="M0 0H14V100H0Z"/><path fill="url(#boost)" d="M14 0H28V100H14Z"/>
+<path fill="#430624" opacity=".24" d="M0 0H1V100H0Z M12 0H15V100H12Z M26 0H28V100H26Z"/>
+<path fill="white" opacity=".45" d="M2 0H4V100H2Z M16 0H18V100H16Z"/>
+<path d="M0 5h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 10h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 15h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 20h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
+<path d="M0 25h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 30h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 35h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 40h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
+<path d="M0 45h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 50h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 55h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 60h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
+<path d="M0 65h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 70h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 75h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 80h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
+<path d="M0 85h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 90h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<path d="M0 95h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+</svg>

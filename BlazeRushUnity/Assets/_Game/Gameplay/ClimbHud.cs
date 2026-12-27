@@ -33,8 +33,7 @@ namespace BlazeRush.Gameplay
         private float Bottom => Screen.height-Screen.safeArea.yMin;
         private float Center => (Top+Bottom)*.5f;
         private Rect R(float x,float y,float w,float h) => new Rect(Mid+x*U,Center+y*U,w*U,h*U);
-        private Rect PauseRect => new Rect(Mid+115*U,Top+9*U,48*U,46*U);
-        private Rect BoostRect => new Rect(Mid+56*U,Bottom-72*U,107*U,56*U);
+        private Rect PauseRect => HudRect(124,9,46,44);
         private GUIStyle textStyle;
 
         private void Label(Rect rect,string value,int size,Color color,bool bold=false, TextAnchor align=TextAnchor.MiddleCenter)
@@ -72,7 +71,7 @@ namespace BlazeRush.Gameplay
 
         private void OnGUI()
         {
-            if (_engine==null || U<=0) return;
+            if (_engine==null || U<=0 || Splashing) return;
             if(textStyle==null)
             {
                 textStyle=new GUIStyle(GUI.skin.label) {
@@ -131,20 +130,37 @@ namespace BlazeRush.Gameplay
 
         private void DrawGame()
         {
-            var box=new Rect(Mid-163*U,Top+9*U,270*U,46*U);
-            Panel(box,Ink);
             int meters=_engine.Endless?_engine.PeakMeters:Mathf.Max(0,(int)(_engine.PosU.y/10));
-            string suffix=_engine.Endless?" m":" / "+_engine.Level.targetHeightMeters;
-            Label(new Rect(box.x,box.y,155*U,box.height),meters+suffix,_engine.Endless?25:18,Color.white,true);
+            string score=meters+(_engine.Endless?" m":" / "+_engine.Level.targetHeightMeters);
+            GUI.DrawTexture(HudRect(-7,9,126,39),scorePlate);
+            Label(HudRect(6,8,104,39),score,score.Length<=7?22:16,Color.white,true,TextAnchor.MiddleRight);
+            if(!practice)
+            {
+                GUI.DrawTexture(HudRect(23,48,96,30),scorePlate);
+                float pop=Mathf.Clamp01(1-Mathf.Abs(sceneClock-lastPickup-.34f)*8);
+                CoinIcon(CoinTarget,(26+5*pop)*U);
+                Label(HudRect(63,48,47,29),_engine.CrystalsCollected.ToString(),
+                    _engine.CrystalsCollected<10000?16:12,Gold,true,TextAnchor.MiddleRight);
+                if(!_engine.Endless)
+                    Label(HudRect(-108,12,97,28),L("冒险  ","STAGE  ")+_engine.Level.id+
+                        (_engine.CheckpointReached?"   ½":""),13,Gold,true);
+            }
+            if(GUI.Button(PauseRect,GUIContent.none,GUIStyle.none))
+            {boostTap=default;page=Page.Paused;_isDragging=false;return;}
+            Panel(PauseRect,new Color32(149,91,51,255),22);
+            Panel(HudRect(125.5f,10.5f,43,41),Ink,21);
+            Panel(HudRect(140,22,5,18),Gold,2);
+            Panel(HudRect(149,22,5,18),Gold,2);
+            Panel(HudRect(124,56,46,16),Ink,8);
             for(int i=0;i<3;i++)
-                Panel(new Rect(box.x+(163+i*32)*U,box.y+18*U,27*U,10*U),i<_engine.RocketStack?Gold:Tile);
-            if(Button(PauseRect,"II")) {page=Page.Paused;_isDragging=false;return;}
-            var note=new Rect(Mid-142*U,Top+62*U,284*U,29*U);
-            bool danger=_engine.PosU.y-_engine.ChaserYU<220;
+                Panel(HudRect(129+i*13,60,10,8),i<_engine.RocketStack?Gold:Tile,4);
+            bool danger=_engine.FloorClearance<(_engine.InFurnace?320:206);
             string hint=null;
-            if(practice) hint=(catches==0 ? L("在脚下横划拉出弹索  ","Swipe below your feet  ") :
+            if(danger && _engine.InFurnace) hint=L("熔岩逼近！","LAVA RISING!");
+            else if(practice) hint=(catches==0 ? L("在脚下横划拉出弹索  ","Swipe below your feet  ") :
                 L("踩中金色区域弹得更高  ","Aim for the gold  "))+catches+" / 3";
             else if(danger) hint=L("巨兽逼近！","WATCH THE JAWS");
+            else if(_engine.BoostReady && sceneClock-readyAt<1.65f) hint=L("氮气满！双击屏幕冲刺","NITRO FULL! DOUBLE TAP");
             else if(_bannerTimer>0) hint=_bannerPopup;
             else if(_engine.Endless && records.markers && !exceeded)
             {
@@ -157,25 +173,26 @@ namespace BlazeRush.Gameplay
                     if(need<=101)
                     {
                         float y=ClimbRoute.StartY+(goal-_engine.OffsetMeters)*10;
-                        var line=new Rect(Mid-162*U,Mathf.Max(Top+98*U,Screen.height-_mainCam.WorldToScreenPoint(new Vector3(0,y*.02f,0)).y),65*U,22*U);
+                        var line=new Rect(Mid+103*U,Mathf.Max(Top+118*U,Screen.height-_mainCam.WorldToScreenPoint(new Vector3(0,y*.02f,0)).y),65*U,22*U);
                         Panel(line,Mint);Label(line,goal+" m",12,Ink,true);
                     }
                 }
             }
-            if(hint!=null){ Panel(note,Ink);Label(note,hint,13,danger?Red:Gold,true); }
+            if(hint!=null)
+            {
+                int size=practice?13:12;
+                textStyle.font=HudFonts.Get(true);
+                textStyle.fontSize=Mathf.RoundToInt(size*U);
+                float width=Mathf.Min(practice?334:270,24+textStyle.CalcSize(new GUIContent(hint)).x/U);
+                var note=HudRect(practice?-width/2:169-width,84,width,26);
+                Panel(note,Ink,12);
+                Label(note,hint,size,danger?Red:Gold,true);
+            }
             if(practice)
             {
                 if(Button(R(-142,223,284,46),L("跳过练习，正式开局","Start ranked climb"),true)) StartRun();
             }
-            else
-            {
-                Label(new Rect(Mid-158*U,Bottom-57*U,186*U,28*U),
-                    _engine.Endless?L("炎晶  ","SHARDS  ")+_engine.CrystalsCollected:
-                    L("冒险  ","STAGE  ")+_engine.Level.id+(_engine.CheckpointReached?"   ½":""),
-                    14,Gold,true,TextAnchor.MiddleLeft);
-                if(Button(BoostRect,_engine.CanBoost?L("氮气冲刺","BOOST"):
-                    L("氮气 ","Fuel ")+(int)_engine.OverdriveGauge+"%",_engine.CanBoost)) _engine.TryTriggerOverdrive();
-            }
+            else DrawNitro();
         }
 
         private void DrawResults()
@@ -186,8 +203,8 @@ namespace BlazeRush.Gameplay
             bool next=won && _engine.Level.id<_config.levels.Count;
             int score=_engine.PeakMeters;
             bool passed=goal>0 && score>goal;
-            Header(practice?"PRACTICE":endless?"ENDLESS   /   RUN":"ADVENTURE",
-                practice?L("练习结束","Practice complete"):won?L("冲顶成功","Summit reached"):
+            Header(InLava?L("坠入熔岩","FELL INTO LAVA"):practice?"PRACTICE":endless?"ENDLESS   /   RUN":"ADVENTURE",
+                practice?L("练习结束","Practice over"):won?L("冲顶成功","Summit reached"):
                 friendGoal && passed?L("挑战成功","Rival passed"):newBest?L("个人新高","New record"):L("本局结束","Run complete"));
             Label(R(-150,-146,300,69),won?_engine.ClearRank:score+" m",45,Gold,true);
             string result=practice?L("练习不计入排行榜","Practice is unranked"):
@@ -195,8 +212,15 @@ namespace BlazeRush.Gameplay
                 L("再爬 ","Climb ")+(goal+1-score)+L(" 米就能超越"," m more to beat the target")):
                 L("最高连击  ","Best streak  ")+_engine.MaxComboInRun;
             Label(R(-150,-71,300,32),result,15,Mint,true);
-            Label(R(-150,-34,300,28),endless?L("个人最佳  ","Best  ")+records.best+" m    /    "+
-                L("本周  ","Week  ")+records.weekly+" m":L("炎晶  ","Shards  ")+_engine.CrystalsCollected,14,Fog);
+            if(endless)
+                Label(R(-150,-37,300,25),L("个人最佳  ","Best  ")+records.best+" m    /    "+
+                    L("本周  ","Week  ")+records.weekly+" m",14,Fog);
+            if(!practice)
+            {
+                float row=endless?2:-16;
+                CoinIcon(new Vector2(Mid-19*U,Center+row*U),25*U);
+                Label(R(-4,row-12,68,24),_engine.CrystalsCollected.ToString(),14,Gold,true,TextAnchor.MiddleLeft);
+            }
             if(Button(R(-140,21,280,53),practice?L("正式开局","Start climb"):next?L("下一关","Next stage"):
                 checkpoint?L("从中继点继续","From checkpoint"):L("再来一次","Try again"),true))
                 StartRun(next?_config.levels[_engine.Level.id]:_engine.Level,false,checkpoint);

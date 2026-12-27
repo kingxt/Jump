@@ -12,7 +12,10 @@ namespace BlazeRush.Gameplay
         readonly List<Color32> colors = new List<Color32>(8192);
         readonly List<int> indices = new List<int>(12288);
         Mesh mesh;
-        Material material, vista;
+        Material material, vista, heat, coins;
+        public Texture2D CoinIcon { get; private set; }
+        readonly List<int> coinIndices=new List<int>(120);
+        readonly List<int> heatIndices = new List<int>(12);
         static readonly int[] Horizon = {0,1,2,0,2,3};
         int current = -1;
         float z;
@@ -26,12 +29,17 @@ namespace BlazeRush.Gameplay
             material = new Material(Resources.Load<Shader>("ClimbStone"));
             vista = new Material(Resources.Load<Shader>("ClimbVista"));
             CreateFurnace();
-            gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { vista, material };
+            heat = new Material(Resources.Load<Shader>("BlazeHeat"));
+            heat.SetTexture("_Noise",grain);
+            CoinIcon=MakeCoin();
+            coins=new Material(Resources.Load<Shader>("ClimbCoin"));
+            coins.mainTexture=CoinIcon;
+            gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { vista, material, heat, coins };
             transform.localScale = Vector3.one * .02f;
             transform.position = new Vector3(-3.6f, 0, 0);
         }
 
-        void OnDestroy() { Destroy(mesh); Destroy(material); Destroy(vista); DestroyFurnace(); }
+        void OnDestroy() { Destroy(mesh); Destroy(material); Destroy(vista); Destroy(heat); Destroy(coins); Destroy(CoinIcon); DestroyFurnace(); }
 
         void V(float x, float y, int color, byte alpha=255)
         {
@@ -79,16 +87,57 @@ namespace BlazeRush.Gameplay
             Face(x-r,x+r,x,x,y,r*1.5f,mid,high,alpha);
         }
 
-        void Gem(float x,float y,float time)
+        // The same struck gold token is used on the track, in flight and on the HUD.
+        static Texture2D MakeCoin()
         {
-            float r=5.8f+.55f*Mathf.Sin(time*3.8f+y);
-            Diamond(x,y,11,0xff4c0a,0xffb11c,0xffbe29,42);
-            Diamond(x,y,8,0x65162b,0x521c1b,0xffc842,255);
-            Diamond(x,y,6.8f,0xff7713,0xffe550,0xfffed2,255);
-            Diamond(x,y,r,0xff3500,0xffad18,0xffffde,255);
-            Face(x,x,x,x+r,y-1.5f*r,1.5f*r,0xff520c,0xff7900);
-            Face(x-r,x,x,x,y,r*1.5f,0xffde47,0xffffff);
-            Diamond(x-1,y+1,2,0xffc937,0xfffff5,0xfffcb0,255);
+            const int size=128;
+            var texture=new Texture2D(size,size,TextureFormat.RGBA32,true);
+            texture.wrapMode=TextureWrapMode.Clamp;
+            var pixels=new Color32[size*size];
+            Color gold=new Color32(255,172,12,255), light=new Color32(255,249,141,255);
+            Color orange=new Color32(228,83,0,255), dark=new Color32(141,47,0,255);
+            bool Bolt(float x,float y) => y<=.55f && y>=-.55f &&
+                ((y>-.08f && x>-.34f+.60f*(y+.08f) && x<.02f+.47f*(y+.08f)) ||
+                 (y<.08f && x<.34f+.60f*(y-.08f) && x>-.02f+.47f*(y-.08f)));
+            for(int j=0;j<size;j++)
+            for(int i=0;i<size;i++)
+            {
+                float x=(i+.5f-size*.5f)/44f,y=(j+.5f-size*.5f)/44f;
+                float radius=Mathf.Sqrt(x*x+y*y);
+                float sun=Mathf.Clamp01(.53f+.55f*y-.32f*x);
+                float shine=Mathf.Clamp01(1-Mathf.Abs(x-y+.75f)*3.7f);
+                Color c;
+                if(radius>1)
+                {
+                    float edge=Mathf.Clamp01(1-(radius-1)*2.25f);
+                    c=new Color(1,.53f,.02f,.46f*edge*edge);
+                    if(x*x+(y+.064f)*(y+.064f)<1) c=dark;
+                }
+                else if(radius>.93f) c=Color.Lerp(dark,light,sun);
+                else if(radius>.78f) c=Color.Lerp(gold,Color.white,sun*.73f+shine*.65f);
+                else if(radius>.70f) c=Color.Lerp(gold,dark,sun);
+                else
+                {
+                    c=Color.Lerp(orange,gold,sun+.19f);
+                    if(Bolt(x,y+.055f)) c=dark;
+                    if(Bolt(x,y)) c=Color.Lerp(light,Color.white,sun);
+                }
+                pixels[j*size+i]=c;
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true,true);
+            return texture;
+        }
+
+        void Coin(Vector2 pos,float time)
+        {
+            float phase=time*3.2f+pos.y*(Mathf.PI/200);
+            float w=17*(.76f+.24f*Mathf.Cos(phase));
+            int i=points.Count;
+            // Pack texture coordinates into red/green on this submesh.
+            V(pos.x-w,pos.y-17,0x000000); V(pos.x+w,pos.y-17,0xff0000);
+            V(pos.x+w,pos.y+17,0xffff00); V(pos.x-w,pos.y+17,0x00ff00);
+            foreach(int index in Horizon) coinIndices.Add(i+index);
         }
 
         void Wall(float x, float next, float y, int side, int tint)
@@ -108,16 +157,8 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        void Shelf(float l,float r,float y,bool moving)
-        {
-            if (r-l<1) return;
-            Face(l,r,l+3,r-3,y-7,14,0x76332d,0xdda05b);
-            Box(l,y-7,r-l,2, moving?0xff4051:0xff9955);
-            for (float x=l+5;x<r-10;x+=16) Face(x,x+4,x+6,x+10,y-4,8,0x803431,0xaa593c);
-        }
-
         public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float time,bool guide,bool home,Vector2 runner,
-            ElasticBandView.Footprint span=default)
+            ElasticBandView.Footprint span=default,float lavaAge=-1)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
@@ -166,35 +207,41 @@ namespace BlazeRush.Gameplay
                     Box(178,y,44,20,0x343048);
                     Box(178,y,3,20,amber);Box(219,y,3,20,amber);
                 }
-                float wind=game.WindAt(y);
-                if (wind!=0 && Mathf.RoundToInt(y/20)%4==0)
-                {
-                    float x=(l+r)*.5f;
-                    for(int i=-1;i<=1;i++)
-                    {
-                        float a=x+i*22, b=a+Mathf.Sign(wind)*7;
-                        Face(a,a+3,b,b+3,y,6,0x599fbd,0x80eae4);
-                        Face(b,b+3,a,a+3,y+6,6,0x80eae4,0x599fbd);
-                    }
-                }
             }
-            z=63;
-            foreach(var p in game.RockPlates)
-            {
-                if(p.IsSmashed || p.Y<lo || p.Y>hi) continue;
-                game.GetCorridorBounds(p.Y,out float l,out float r);
-                Shelf(l,p.GapCenterX-p.GapHalfWidth,p.Y,p.Moving);
-                Shelf(p.GapCenterX+p.GapHalfWidth,r,p.Y,p.Moving);
-            }
+            DrawCrosswind(game,lo,hi,time,runner,span);
+            DrawRockPlates(game,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
+            coinIndices.Clear();
+            coins.SetFloat("_Clock",time);
             z=54;
             if (!home)
             {
                 foreach(var c in game.Crystals)
                     if(!c.Collected && c.PosU.y>lo && c.PosU.y<hi)
-                        Gem(c.PosU.x,c.PosU.y,time);
+                        Coin(c.PosU,time);
             }
-            float jaws=game.ChaserYU;
+            heatIndices.Clear();
+            heat.SetFloat("_Clock",time);
+            if(game.IsInvincibleRush && lavaAge<0) DrawRush(game,runner,time);
+            if(game.InFurnace)
+            {
+                if(!home && game.ChaserYU+132>lo) DrawLava(game,lo,lavaAge);
+                DrawStrike(time);
+            }
+            else DrawGuardian(game.ChaserYU,lo);
+            if(guide && !game.ActiveCord.IsActive && lavaAge<0)
+                for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
+            mesh.Clear();
+            mesh.SetVertices(points);mesh.SetColors(colors);
+            mesh.subMeshCount=4;
+            mesh.SetTriangles(Horizon,0,false);
+            mesh.SetTriangles(indices,1,false);
+            mesh.SetTriangles(heatIndices,2,false);
+            mesh.SetTriangles(coinIndices,3);
+        }
+
+        void DrawGuardian(float jaws,float lo)
+        {
             z=48;
             Face(-100,460,-100,460,lo,jaws-lo-26,0x730e20,0xff4823);
             Box(-100,jaws-48,560,26,0x421825);
@@ -203,20 +250,64 @@ namespace BlazeRush.Gameplay
                 float x=i*24;
                 Face(x,x+24,x+12,x+12,jaws-22,22,0xff5121,0xffe477);
             }
-            if (furnace>0) DrawStrike(time);
-            if(game.IsInvincibleRush)
-                for(int s=-1;s<=1;s+=2)
-                {
-                    float x=game.PosU.x+s*11;
-                    Face(x,x,x-6,x+6,game.PosU.y-175,170,0xe13311,0xffe577);
-                }
-            if(guide && !game.ActiveCord.IsActive)
-                for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
-            mesh.Clear();
-            mesh.SetVertices(points);mesh.SetColors(colors);
-            mesh.subMeshCount=2;
-            mesh.SetTriangles(Horizon,0,false);
-            mesh.SetTriangles(indices,1);
+        }
+
+        // Only shade the occupied bounds. The plume depth sits behind the
+        // runner while the molten surface occludes the body and the cord.
+        void HeatQuad(float x0,float x1,float y0,float y1,float depth)
+        {
+            z=depth;
+            int n=points.Count;
+            V(x0,y0,0); V(x1,y0,0); V(x1,y1,0); V(x0,y1,0);
+            foreach(int i in Horizon) heatIndices.Add(n+i);
+        }
+
+        void DrawRush(BlazePhysicsEngine game,Vector2 runner,float time)
+        {
+            bool wing=game.JetWingTimer>0;
+            float remaining=wing ? game.JetWingTimer : game.OverdriveTimer;
+            float duration=wing ? game.Consts.jetWingSupernovaDurationSec : game.Consts.overdriveDurationSec;
+            float power=Mathf.SmoothStep(0,1,Mathf.Min(duration-remaining,remaining)*8);
+            heat.SetVector("_Trail",new Vector4(runner.x,runner.y,power,wing ? 0 : 1));
+            HeatQuad(runner.x-54,runner.x+54,runner.y-184,runner.y+30,32);
+            // Small detached sparks drift outwards and fall behind the flame.
+            z=29;
+            for(int i=0;i<24;i++)
+            {
+                float t=Mathf.Repeat(Seed(i+131)+time*(3+Seed(i)*2),1);
+                float radius=(9+t*(10+34*Seed(i+20)))*((i&1)==0 ? 1 : -1);
+                float x=runner.x+radius;
+                float y=runner.y-9-t*(94+Seed(i+52)*90);
+                float w=(.55f+Seed(i+72)*1.15f)*(1-t)*power;
+                float drift=radius*.08f;
+                Face(x-w,x+w,x+drift,x+drift,y,-(4+13*Seed(i+74)),0xfff9b7,0xff5514,
+                    (byte)(245*power*(1-t*t)));
+            }
+        }
+
+        void DrawLava(BlazePhysicsEngine game,float bottom,float age)
+        {
+            float x=game.PosU.x,y=game.ChaserYU;
+            heat.SetVector("_Surface",new Vector4(x,y,age,0));
+            HeatQuad(-60,420,bottom,y+132,-110);
+            if(age<0 || age>.72f) return;
+            // Ballistic droplets start at the actual contact, then fall back
+            // through the surface. They share the scene mesh with the pickups.
+            z=-90;
+            for(int i=0;i<44;i++)
+            {
+                float t=age-Seed(i+87)*.065f;
+                if(t<0) continue;
+                float vx=(70+Seed(i+40)*262)*((i&1)==0 ? 1 : -1);
+                float vy=164+Seed(i+72)*390;
+                float dy=t*(vy-890*t);
+                if(dy<0) continue;
+                float cx=x+vx*t,cy=y+dy;
+                float size=(1+Seed(i+350)*3.3f)*(1-t);
+                float dx=vx*.026f,tail=(vy-1780*t)*.026f;
+                Face(cx-size,cx+size,cx-dx,cx-dx,cy,-tail,0xffb332,0xff4709,202);
+                Diamond(cx,cy,size,0xff4904,0xffc644,0xffffc8,245);
+            }
         }
     }
 }

@@ -570,7 +570,7 @@ namespace BlazeRush.Gameplay
             if (chaserGapM < 28f && _engine.State == RunState.Playing)
             {
                 GUI.color = new Color(1f, 0.3f, 0.25f);
-                GUI.Box(new Rect(pad, 84, Screen.width - pad * 2, 42), $"警告: 巨兽距脚底仅 {chaserGapM:F0}m!", hudStyle);
+                GUI.Box(new Rect(pad, 84, Screen.width - pad * 2, 42), $"警告: 熔岩距脚底仅 {chaserGapM:F0}m!", hudStyle);
                 GUI.color = Color.white;
             }
             else if (_bannerTimer > 0f && !string.IsNullOrEmpty(_bannerPopup))
@@ -591,11 +591,11 @@ namespace BlazeRush.Gameplay
             GUI.color = Color.white;
 
             // End-of-Run Overlay (0.3s Instant Retry!)
-            if (_engine.State == RunState.DefeatedByChaser)
+            if (_engine.State == RunState.DefeatedByChaser || _engine.State == RunState.FellIntoLava)
             {
                 int remM = Mathf.Max(1, _level01.targetHeightMeters - curMeters);
                 GUI.Box(new Rect(40, Screen.height * 0.34f, Screen.width - 80, 190),
-                    $"被神庙巨兽吞噬!\n距冲破穹顶仅差 {remM} 米 (最高连击 {_engine.MaxComboInRun})\n\n[ 点击屏幕任意处 0.3s 秒重开 ]",
+                    $"坠入熔岩！\n距冲破穹顶仅差 {remM} 米 (最高连击 {_engine.MaxComboInRun})\n\n[ 点击屏幕任意处 0.3s 秒重开 ]",
                     hudStyle);
             }
             else if (_engine.State == RunState.StageCleared)
