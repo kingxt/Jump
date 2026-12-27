@@ -1,0 +1,2276 @@
+{
+  "schemaVersion": 2.1,
+  "gameTitle": "赤焰冲顶 (Blaze Rush: Temple Ascent)",
+  "runnersRoster": [
+    {
+      "id": "kane",
+      "name": "凯恩 (Kane)",
+      "title": "遗迹夺宝客",
+      "unlock": "默认初始角色",
+      "perk": "全能均衡标准手感，战术护目镜+赤红探险围巾"
+    },
+    {
+      "id": "scarlett",
+      "name": "绯影 (Scarlett)",
+      "title": "疾风女猎手",
+      "unlock": "累计收集 1,500 炎晶",
+      "perk": "蹬墙跑酷折跃（Wall-Kick）水平动量保留提升至 0.78，S弯窄道之王"
+    },
+    {
+      "id": "titan",
+      "name": "铁卫 (Titan)",
+      "title": "重装破障兵",
+      "unlock": "通关第一章（第 8 关）",
+      "perk": "靶心破甲刚体延长 0.25 秒，撞碎脆岩/滚石/飞矛额外爆出 +2 炎晶"
+    },
+    {
+      "id": "zero",
+      "name": "零度 (Zero)",
+      "title": "幻影疾行客",
+      "unlock": "累计获得 12 枚 SSS 破顶徽章",
+      "perk": "三连喷气翼装冲刺结束后的高空滑翔缓冲延长 20%，竞速刷榜利器"
+    }
+  ],
+  "physicsConstants": {
+    "canvasWidthU": 360,
+    "canvasHeightU": 640,
+    "gravityU": 1400,
+    "terminalFallSpeedU": 1150,
+    "baseBounceSpeedU": 860,
+    "minCordLengthU": 44,
+    "defaultMaxCordLengthU": 180,
+    "maxTiltDeg": 35,
+    "sweetSpotRatio": 0.18,
+    "sweetSpotMinHalfWidthU": 12,
+    "perfectSpeedMultiplier": 1.3,
+    "shortLineMaxBonus": 0.25,
+    "wallKickRestitution": 0.65,
+    "jetWingSupernovaSpeedU": 2200,
+    "jetWingSupernovaDurationSec": 1.8,
+    "overdriveSpeedU": 2000,
+    "overdriveDurationSec": 2.5,
+    "chaserMaxRubberbandLagU": 1100
+  },
+  "levels": [
+    {
+      "id": 1,
+      "chapter": 1,
+      "name": "古庙惊魂",
+      "difficultyStars": "★☆☆☆☆",
+      "trackArchetype": "WIDE_STRAIGHT",
+      "trackArchetypeLabel": "宽谷直道 (324u)",
+      "minCorridorWidthU": 324,
+      "maxCordLengthU": 180,
+      "targetHeightU": 18000,
+      "targetHeightMeters": 1800,
+      "chaserBaseSpeedU": 160,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 2,
+      "sssTimeLimitSec": 21.9,
+      "signatureHazards": "脆岩板×2",
+      "designFocus": "夺宝惊醒守卫巨兽，宽敞直道熟悉跑酷空翻与首笔靶心碎岩",
+      "brittleRockLayersY": [
+        4500,
+        9000
+      ],
+      "windZones": [],
+      "hazards": []
+    },
+    {
+      "id": 2,
+      "chapter": 1,
+      "name": "错位石檐",
+      "difficultyStars": "★☆☆☆☆",
+      "trackArchetype": "ZIGZAG_LEDGES",
+      "trackArchetypeLabel": "Z字错台 (260u)",
+      "minCorridorWidthU": 260,
+      "maxCordLengthU": 180,
+      "targetHeightU": 20000,
+      "targetHeightMeters": 2000,
+      "chaserBaseSpeedU": 175,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 2,
+      "sssTimeLimitSec": 23.2,
+      "signatureHazards": "半幅石檐×4",
+      "designFocus": "左右交替伸出封路石檐，平画必撞，逼出一左一右斜弹绕檐",
+      "brittleRockLayersY": [
+        4000,
+        8000,
+        12000
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L02_H01",
+          "y": 6250,
+          "x": 234,
+          "type": "zigzag_ledges_trap",
+          "label": "半幅石檐×4",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L02_H02",
+          "y": 11250,
+          "x": 149,
+          "type": "zigzag_ledges_trap",
+          "label": "半幅石檐×4",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "chapter": 1,
+      "name": "咽喉窄井",
+      "difficultyStars": "★★☆☆☆",
+      "trackArchetype": "FUNNEL_CHOKE",
+      "trackArchetypeLabel": "漏斗窄井 (210u)",
+      "minCorridorWidthU": 210,
+      "maxCordLengthU": 165,
+      "targetHeightU": 22000,
+      "targetHeightMeters": 2200,
+      "chaserBaseSpeedU": 190,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 24.6,
+      "signatureHazards": "收窄岩壁+脆岩×4",
+      "designFocus": "中段井道骤缩至210u，倒逼拉短线连中三次靶心开喷气翼装冲出",
+      "brittleRockLayersY": [
+        3666,
+        7333,
+        11000,
+        14666
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L03_H01",
+          "y": 6875,
+          "x": 188,
+          "type": "funnel_choke_trap",
+          "label": "收窄岩壁+脆岩×4",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L03_H02",
+          "y": 12375,
+          "x": 121,
+          "type": "funnel_choke_trap",
+          "label": "收窄岩壁+脆岩×4",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "chapter": 1,
+      "name": "钟摆巨斧",
+      "difficultyStars": "★★☆☆☆",
+      "trackArchetype": "PENDULUM_HALL",
+      "trackArchetypeLabel": "摆锤长廊 (290u)",
+      "minCorridorWidthU": 290,
+      "maxCordLengthU": 170,
+      "targetHeightU": 23000,
+      "targetHeightMeters": 2300,
+      "chaserBaseSpeedU": 200,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 26.8,
+      "signatureHazards": "钟摆巨斧×3",
+      "designFocus": "致敬神庙逃亡经典横向摆锤，抓摆动空档斜切或蹬墙折跃绕过",
+      "brittleRockLayersY": [
+        3833,
+        7666,
+        11500,
+        15333
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L04_H01",
+          "y": 5750,
+          "x": 135,
+          "type": "pendulum_hall_trap",
+          "label": "钟摆巨斧×3",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L04_H02",
+          "y": 10350,
+          "x": 147,
+          "type": "pendulum_hall_trap",
+          "label": "钟摆巨斧×3",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L04_H03",
+          "y": 14950,
+          "x": 233,
+          "type": "pendulum_hall_trap",
+          "label": "钟摆巨斧×3",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "chapter": 1,
+      "name": "熔岩喷口",
+      "difficultyStars": "★★☆☆☆",
+      "trackArchetype": "ERUPTION_SHAFT",
+      "trackArchetypeLabel": "喷火断层 (270u)",
+      "minCorridorWidthU": 270,
+      "maxCordLengthU": 170,
+      "targetHeightU": 24000,
+      "targetHeightMeters": 2400,
+      "chaserBaseSpeedU": 210,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 31.2,
+      "signatureHazards": "间歇火柱×3+炎晶带",
+      "designFocus": "侧壁间歇喷射火舌，吃满高密炎晶带秒开2.5秒氮气过载直穿封顶",
+      "brittleRockLayersY": [
+        3428,
+        6857,
+        10285,
+        13714,
+        17142
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L05_H01",
+          "y": 6000,
+          "x": 123,
+          "type": "eruption_shaft_trap",
+          "label": "间歇火柱×3+炎晶带",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L05_H02",
+          "y": 10800,
+          "x": 204,
+          "type": "eruption_shaft_trap",
+          "label": "间歇火柱×3+炎晶带",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L05_H03",
+          "y": 15600,
+          "x": 231,
+          "type": "eruption_shaft_trap",
+          "label": "间歇火柱×3+炎晶带",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "chapter": 1,
+      "name": "蛇形裂谷",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "SERPENTINE_CANYON",
+      "trackArchetypeLabel": "S型弯道 (220u)",
+      "minCorridorWidthU": 220,
+      "maxCordLengthU": 155,
+      "targetHeightU": 25000,
+      "targetHeightMeters": 2500,
+      "chaserBaseSpeedU": 220,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 31.8,
+      "signatureHazards": "连续S弯岩突×6",
+      "designFocus": "赛道中心线大幅左右蜿蜒，顺曲率斜拉漂移并借蹬墙跑酷连续过弯",
+      "brittleRockLayersY": [
+        3125,
+        6250,
+        9375,
+        12500,
+        15625,
+        18750
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L06_H01",
+          "y": 5208,
+          "x": 164,
+          "type": "serpentine_canyon_trap",
+          "label": "连续S弯岩突×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L06_H02",
+          "y": 9375,
+          "x": 239,
+          "type": "serpentine_canyon_trap",
+          "label": "连续S弯岩突×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L06_H03",
+          "y": 13541,
+          "x": 181,
+          "type": "serpentine_canyon_trap",
+          "label": "连续S弯岩突×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L06_H04",
+          "y": 17708,
+          "x": 121,
+          "type": "serpentine_canyon_trap",
+          "label": "连续S弯岩突×6",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "chapter": 1,
+      "name": "滚石斜坡",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "BOULDER_CHUTE",
+      "trackArchetypeLabel": "滚石溜槽 (240u)",
+      "minCorridorWidthU": 240,
+      "maxCordLengthU": 155,
+      "targetHeightU": 26500,
+      "targetHeightMeters": 2650,
+      "chaserBaseSpeedU": 232,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 32.7,
+      "signatureHazards": "坠落火滚石×5",
+      "designFocus": "高空沿斜檐滚落神庙巨石，预判落线闪避或用靶心破甲正面撞碎",
+      "brittleRockLayersY": [
+        3312,
+        6625,
+        9937,
+        13250,
+        16562,
+        19875
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L07_H01",
+          "y": 4732,
+          "x": 219,
+          "type": "boulder_chute_trap",
+          "label": "坠落火滚石×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L07_H02",
+          "y": 8517,
+          "x": 219,
+          "type": "boulder_chute_trap",
+          "label": "坠落火滚石×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L07_H03",
+          "y": 12303,
+          "x": 131,
+          "type": "boulder_chute_trap",
+          "label": "坠落火滚石×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L07_H04",
+          "y": 16089,
+          "x": 154,
+          "type": "boulder_chute_trap",
+          "label": "坠落火滚石×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L07_H05",
+          "y": 19875,
+          "x": 236,
+          "type": "boulder_chute_trap",
+          "label": "坠落火滚石×5",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "chapter": 1,
+      "name": "巨兽狂暴",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "BOSS_GAUNTLET_1",
+      "trackArchetypeLabel": "复合窄喉 (196u)",
+      "minCorridorWidthU": 196,
+      "maxCordLengthU": 145,
+      "targetHeightU": 28000,
+      "targetHeightMeters": 2800,
+      "chaserBaseSpeedU": 245,
+      "midCheckpointY": 0,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 33.6,
+      "signatureHazards": "摆锤+滚石+三层门",
+      "designFocus": "第一章Boss逃杀：巨兽二段提速+196u窄道，氮气接三连翼装轰穿神庙顶门",
+      "brittleRockLayersY": [
+        2800,
+        5600,
+        8400,
+        11200,
+        14000,
+        16800,
+        19600,
+        22400
+      ],
+      "windZones": [],
+      "hazards": [
+        {
+          "id": "L08_H01",
+          "y": 4375,
+          "x": 239,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L08_H02",
+          "y": 7875,
+          "x": 164,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L08_H03",
+          "y": 11375,
+          "x": 125,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L08_H04",
+          "y": 14875,
+          "x": 210,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L08_H05",
+          "y": 18375,
+          "x": 227,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L08_H06",
+          "y": 21875,
+          "x": 138,
+          "type": "boss_gauntlet_1_trap",
+          "label": "摆锤+滚石+三层门",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "chapter": 2,
+      "name": "热流断桥",
+      "difficultyStars": "★★☆☆☆",
+      "trackArchetype": "UPDRAFT_VIADUCT",
+      "trackArchetypeLabel": "热流宽桥 (310u)",
+      "minCorridorWidthU": 310,
+      "maxCordLengthU": 175,
+      "targetHeightU": 30000,
+      "targetHeightMeters": 3000,
+      "chaserBaseSpeedU": 255,
+      "midCheckpointY": 15000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 34.9,
+      "signatureHazards": "上升热流×3",
+      "designFocus": "节奏舒缓爽关：切入金色上升热流柱获1.4倍叠速，一跳飞跃百米断桥",
+      "brittleRockLayersY": [
+        4285,
+        8571,
+        12857,
+        17142,
+        21428
+      ],
+      "windZones": [
+        {
+          "yStart": 6000,
+          "yEnd": 6900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 12000,
+          "yEnd": 12900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 18000,
+          "yEnd": 18900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L09_H01",
+          "y": 9375,
+          "x": 204,
+          "type": "updraft_viaduct_trap",
+          "label": "上升热流×3",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L09_H02",
+          "y": 16875,
+          "x": 123,
+          "type": "updraft_viaduct_trap",
+          "label": "上升热流×3",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "chapter": 2,
+      "name": "横风悬崖",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "CROSSWIND_CLIFF",
+      "trackArchetypeLabel": "无护栏风崖 (265u)",
+      "minCorridorWidthU": 265,
+      "maxCordLengthU": 165,
+      "targetHeightU": 31000,
+      "targetHeightMeters": 3100,
+      "chaserBaseSpeedU": 265,
+      "midCheckpointY": 15500,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 35.5,
+      "signatureHazards": "强侧风×4+断墙",
+      "designFocus": "狂暴横风推偏航向，逼近崖壁瞬间拉斜线配合跑酷蹬墙反抽回场",
+      "brittleRockLayersY": [
+        4428,
+        8857,
+        13285,
+        17714,
+        22142
+      ],
+      "windZones": [
+        {
+          "yStart": 5166,
+          "yEnd": 6066,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 10333,
+          "yEnd": 11233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 15500,
+          "yEnd": 16400,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 20666,
+          "yEnd": 21566,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L10_H01",
+          "y": 7750,
+          "x": 148,
+          "type": "crosswind_cliff_trap",
+          "label": "强侧风×4+断墙",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L10_H02",
+          "y": 13950,
+          "x": 135,
+          "type": "crosswind_cliff_trap",
+          "label": "强侧风×4+断墙",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L10_H03",
+          "y": 20150,
+          "x": 224,
+          "type": "crosswind_cliff_trap",
+          "label": "强侧风×4+断墙",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "chapter": 2,
+      "name": "风车旋刃",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "ROTOR_CORRIDOR",
+      "trackArchetypeLabel": "双旋刃道 (245u)",
+      "minCorridorWidthU": 245,
+      "maxCordLengthU": 160,
+      "targetHeightU": 32000,
+      "targetHeightMeters": 3200,
+      "chaserBaseSpeedU": 275,
+      "midCheckpointY": 16000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 36.2,
+      "signatureHazards": "旋转四叶刃×4",
+      "designFocus": "巨型风车刃封锁中轴，擦中减速网引来巨兽贴脸时秒拍氮气绝境反杀",
+      "brittleRockLayersY": [
+        4000,
+        8000,
+        12000,
+        16000,
+        20000,
+        24000
+      ],
+      "windZones": [
+        {
+          "yStart": 5333,
+          "yEnd": 6233,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 10666,
+          "yEnd": 11566,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 16000,
+          "yEnd": 16900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 21333,
+          "yEnd": 22233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L11_H01",
+          "y": 6666,
+          "x": 121,
+          "type": "rotor_corridor_trap",
+          "label": "旋转四叶刃×4",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L11_H02",
+          "y": 12000,
+          "x": 187,
+          "type": "rotor_corridor_trap",
+          "label": "旋转四叶刃×4",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L11_H03",
+          "y": 17333,
+          "x": 237,
+          "type": "rotor_corridor_trap",
+          "label": "旋转四叶刃×4",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L11_H04",
+          "y": 22666,
+          "x": 158,
+          "type": "rotor_corridor_trap",
+          "label": "旋转四叶刃×4",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "chapter": 2,
+      "name": "雷电闸门",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "PULSE_GATES",
+      "trackArchetypeLabel": "脉冲窄门 (225u)",
+      "minCorridorWidthU": 225,
+      "maxCordLengthU": 150,
+      "targetHeightU": 33000,
+      "targetHeightMeters": 3300,
+      "chaserBaseSpeedU": 282,
+      "midCheckpointY": 16500,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 36.8,
+      "signatureHazards": "开合雷电门×5",
+      "designFocus": "周期闭合的高压电弧门，卡准0.9秒开窗期打短线靶心一穿而过",
+      "brittleRockLayersY": [
+        4125,
+        8250,
+        12375,
+        16500,
+        20625,
+        24750
+      ],
+      "windZones": [
+        {
+          "yStart": 5500,
+          "yEnd": 6400,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 11000,
+          "yEnd": 11900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 16500,
+          "yEnd": 17400,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 22000,
+          "yEnd": 22900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L12_H01",
+          "y": 5892,
+          "x": 148,
+          "type": "pulse_gates_trap",
+          "label": "开合雷电门×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L12_H02",
+          "y": 10607,
+          "x": 234,
+          "type": "pulse_gates_trap",
+          "label": "开合雷电门×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L12_H03",
+          "y": 15321,
+          "x": 198,
+          "type": "pulse_gates_trap",
+          "label": "开合雷电门×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L12_H04",
+          "y": 20035,
+          "x": 121,
+          "type": "pulse_gates_trap",
+          "label": "开合雷电门×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L12_H05",
+          "y": 24750,
+          "x": 178,
+          "type": "pulse_gates_trap",
+          "label": "开合雷电门×5",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "chapter": 2,
+      "name": "剪切风洞",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "SHEAR_SERPENTINE",
+      "trackArchetypeLabel": "逆风S弯 (215u)",
+      "minCorridorWidthU": 215,
+      "maxCordLengthU": 145,
+      "targetHeightU": 34000,
+      "targetHeightMeters": 3400,
+      "chaserBaseSpeedU": 290,
+      "midCheckpointY": 17000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 39.2,
+      "signatureHazards": "左右交替狂风×6",
+      "designFocus": "S弯叠加正反交替横风，必须提前抵消风偏量才能维持靶心三连",
+      "brittleRockLayersY": [
+        3777,
+        7555,
+        11333,
+        15111,
+        18888,
+        22666,
+        26444
+      ],
+      "windZones": [
+        {
+          "yStart": 4250,
+          "yEnd": 5150,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 8500,
+          "yEnd": 9400,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 12750,
+          "yEnd": 13650,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 17000,
+          "yEnd": 17900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 21250,
+          "yEnd": 22150,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 25500,
+          "yEnd": 26400,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L13_H01",
+          "y": 6071,
+          "x": 205,
+          "type": "shear_serpentine_trap",
+          "label": "左右交替狂风×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L13_H02",
+          "y": 10928,
+          "x": 230,
+          "type": "shear_serpentine_trap",
+          "label": "左右交替狂风×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L13_H03",
+          "y": 15785,
+          "x": 142,
+          "type": "shear_serpentine_trap",
+          "label": "左右交替狂风×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L13_H04",
+          "y": 20642,
+          "x": 140,
+          "type": "shear_serpentine_trap",
+          "label": "左右交替狂风×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L13_H05",
+          "y": 25500,
+          "x": 228,
+          "type": "shear_serpentine_trap",
+          "label": "左右交替狂风×6",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "chapter": 2,
+      "name": "穿云叠浪",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "UPDRAFT_CASCADE",
+      "trackArchetypeLabel": "阶梯热流井 (250u)",
+      "minCorridorWidthU": 250,
+      "maxCordLengthU": 155,
+      "targetHeightU": 35500,
+      "targetHeightMeters": 3550,
+      "chaserBaseSpeedU": 298,
+      "midCheckpointY": 17750,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 43.6,
+      "signatureHazards": "热流接三层脆岩",
+      "designFocus": "高爽感释放关：借连续热流柱蓄满极速，像炮弹一样连穿三道厚岩层",
+      "brittleRockLayersY": [
+        3944,
+        7888,
+        11833,
+        15777,
+        19722,
+        23666,
+        27611
+      ],
+      "windZones": [
+        {
+          "yStart": 4437,
+          "yEnd": 5337,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 8875,
+          "yEnd": 9775,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 13312,
+          "yEnd": 14212,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 17750,
+          "yEnd": 18650,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 22187,
+          "yEnd": 23087,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 26625,
+          "yEnd": 27525,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L14_H01",
+          "y": 6339,
+          "x": 239,
+          "type": "updraft_cascade_trap",
+          "label": "热流接三层脆岩",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L14_H02",
+          "y": 11410,
+          "x": 180,
+          "type": "updraft_cascade_trap",
+          "label": "热流接三层脆岩",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L14_H03",
+          "y": 16482,
+          "x": 121,
+          "type": "updraft_cascade_trap",
+          "label": "热流接三层脆岩",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L14_H04",
+          "y": 21553,
+          "x": 194,
+          "type": "updraft_cascade_trap",
+          "label": "热流接三层脆岩",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L14_H05",
+          "y": 26625,
+          "x": 235,
+          "type": "updraft_cascade_trap",
+          "label": "热流接三层脆岩",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "chapter": 2,
+      "name": "雷狱一线",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "THUNDER_CHOKE",
+      "trackArchetypeLabel": "高压窄缝 (192u)",
+      "minCorridorWidthU": 192,
+      "maxCordLengthU": 140,
+      "targetHeightU": 36500,
+      "targetHeightMeters": 3650,
+      "chaserBaseSpeedU": 306,
+      "midCheckpointY": 18250,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 44.4,
+      "signatureHazards": "电网夹道+旋刃×6",
+      "designFocus": "赛道收紧至192u且线长限140u，全靠高频短线微操与连续蹬墙突围",
+      "brittleRockLayersY": [
+        3650,
+        7300,
+        10950,
+        14600,
+        18250,
+        21900,
+        25550,
+        29200
+      ],
+      "windZones": [
+        {
+          "yStart": 4562,
+          "yEnd": 5462,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 9125,
+          "yEnd": 10025,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 13687,
+          "yEnd": 14587,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 18250,
+          "yEnd": 19150,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 22812,
+          "yEnd": 23712,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 27375,
+          "yEnd": 28275,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L15_H01",
+          "y": 5703,
+          "x": 219,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L15_H02",
+          "y": 10265,
+          "x": 130,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L15_H03",
+          "y": 14828,
+          "x": 154,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L15_H04",
+          "y": 19390,
+          "x": 236,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L15_H05",
+          "y": 23953,
+          "x": 191,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L15_H06",
+          "y": 28515,
+          "x": 121,
+          "type": "thunder_choke_trap",
+          "label": "电网夹道+旋刃×6",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "chapter": 2,
+      "name": "风暴之眼",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "BOSS_GAUNTLET_2",
+      "trackArchetypeLabel": "飓风回旋塔 (188u)",
+      "minCorridorWidthU": 188,
+      "maxCordLengthU": 138,
+      "targetHeightU": 38000,
+      "targetHeightMeters": 3800,
+      "chaserBaseSpeedU": 315,
+      "midCheckpointY": 19000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 45.3,
+      "signatureHazards": "双风+电门+旋刃",
+      "designFocus": "第二章Boss关：穿梭飓风旋刃迷宫，乘风眼中心上升流轰碎雷暴天门",
+      "brittleRockLayersY": [
+        3454,
+        6909,
+        10363,
+        13818,
+        17272,
+        20727,
+        24181,
+        27636,
+        31090
+      ],
+      "windZones": [
+        {
+          "yStart": 4222,
+          "yEnd": 5122,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 8444,
+          "yEnd": 9344,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 12666,
+          "yEnd": 13566,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 16888,
+          "yEnd": 17788,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 21111,
+          "yEnd": 22011,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 25333,
+          "yEnd": 26233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 29555,
+          "yEnd": 30455,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L16_H01",
+          "y": 5277,
+          "x": 163,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H02",
+          "y": 9500,
+          "x": 126,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H03",
+          "y": 13722,
+          "x": 211,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H04",
+          "y": 17944,
+          "x": 226,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H05",
+          "y": 22166,
+          "x": 137,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H06",
+          "y": 26388,
+          "x": 145,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L16_H07",
+          "y": 30611,
+          "x": 232,
+          "type": "boss_gauntlet_2_trap",
+          "label": "双风+电门+旋刃",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "chapter": 3,
+      "name": "飞矛迎击",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "JAVELIN_ARENA",
+      "trackArchetypeLabel": "天穹演武场 (290u)",
+      "minCorridorWidthU": 290,
+      "maxCordLengthU": 165,
+      "targetHeightU": 40000,
+      "targetHeightMeters": 4000,
+      "chaserBaseSpeedU": 322,
+      "midCheckpointY": 20000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 46.5,
+      "signatureHazards": "俯冲破城矛×5",
+      "designFocus": "高空锁定飞矛呼啸下坠，打出靶心破甲刚体正面将其撞爆触发清场波",
+      "brittleRockLayersY": [
+        4444,
+        8888,
+        13333,
+        17777,
+        22222,
+        26666,
+        31111
+      ],
+      "windZones": [
+        {
+          "yStart": 6666,
+          "yEnd": 7566,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 13333,
+          "yEnd": 14233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 20000,
+          "yEnd": 20900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 26666,
+          "yEnd": 27566,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L17_H01",
+          "y": 7142,
+          "x": 123,
+          "type": "javelin_arena_trap",
+          "label": "俯冲破城矛×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L17_H02",
+          "y": 12857,
+          "x": 172,
+          "type": "javelin_arena_trap",
+          "label": "俯冲破城矛×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L17_H03",
+          "y": 18571,
+          "x": 239,
+          "type": "javelin_arena_trap",
+          "label": "俯冲破城矛×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L17_H04",
+          "y": 24285,
+          "x": 174,
+          "type": "javelin_arena_trap",
+          "label": "俯冲破城矛×5",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L17_H05",
+          "y": 30000,
+          "x": 122,
+          "type": "javelin_arena_trap",
+          "label": "俯冲破城矛×5",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "chapter": 3,
+      "name": "双岔赌命",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "SPLIT_FORK",
+      "trackArchetypeLabel": "双轨分流井 (左150/右105u)",
+      "minCorridorWidthU": 105,
+      "maxCordLengthU": 150,
+      "targetHeightU": 41000,
+      "targetHeightMeters": 4100,
+      "chaserBaseSpeedU": 330,
+      "midCheckpointY": 20500,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 47.1,
+      "signatureHazards": "分流中柱+氮气窄道",
+      "designFocus": "左宽道安全但慢，右105u极窄道布满飞矛与双倍氮气环，贪婪者狂飙",
+      "brittleRockLayersY": [
+        4100,
+        8200,
+        12300,
+        16400,
+        20500,
+        24600,
+        28700,
+        32800
+      ],
+      "windZones": [
+        {
+          "yStart": 6833,
+          "yEnd": 7733,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 13666,
+          "yEnd": 14566,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 20500,
+          "yEnd": 21400,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 27333,
+          "yEnd": 28233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L18_H01",
+          "y": 6406,
+          "x": 135,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L18_H02",
+          "y": 11531,
+          "x": 225,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L18_H03",
+          "y": 16656,
+          "x": 213,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L18_H04",
+          "y": 21781,
+          "x": 127,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L18_H05",
+          "y": 26906,
+          "x": 161,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L18_H06",
+          "y": 32031,
+          "x": 238,
+          "type": "split_fork_trap",
+          "label": "分流中柱+氮气窄道",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "chapter": 3,
+      "name": "失重裂隙",
+      "difficultyStars": "★★★☆☆",
+      "trackArchetype": "ZERO_G_RIFT",
+      "trackArchetypeLabel": "低重力断层 (260u)",
+      "minCorridorWidthU": 260,
+      "maxCordLengthU": 160,
+      "targetHeightU": 42000,
+      "targetHeightMeters": 4200,
+      "chaserBaseSpeedU": 338,
+      "midCheckpointY": 21000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 47.8,
+      "signatureHazards": "失重环×4+飞矛",
+      "designFocus": "冲入低重力环（重力减半），一记短线靶心直接跨屏飞跃百米深渊",
+      "brittleRockLayersY": [
+        4200,
+        8400,
+        12600,
+        16800,
+        21000,
+        25200,
+        29400,
+        33600
+      ],
+      "windZones": [
+        {
+          "yStart": 6000,
+          "yEnd": 6900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 12000,
+          "yEnd": 12900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 18000,
+          "yEnd": 18900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 24000,
+          "yEnd": 24900,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 30000,
+          "yEnd": 30900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L19_H01",
+          "y": 6562,
+          "x": 188,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L19_H02",
+          "y": 11812,
+          "x": 237,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L19_H03",
+          "y": 17062,
+          "x": 157,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L19_H04",
+          "y": 22312,
+          "x": 129,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L19_H05",
+          "y": 27562,
+          "x": 217,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L19_H06",
+          "y": 32812,
+          "x": 221,
+          "type": "zero_g_rift_trap",
+          "label": "失重环×4+飞矛",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "chapter": 3,
+      "name": "激光迷阵",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "LASER_LABYRINTH",
+      "trackArchetypeLabel": "移动夹板道 (205u)",
+      "minCorridorWidthU": 205,
+      "maxCordLengthU": 142,
+      "targetHeightU": 43500,
+      "targetHeightMeters": 4350,
+      "chaserBaseSpeedU": 346,
+      "midCheckpointY": 21750,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 48.8,
+      "signatureHazards": "平移激光夹板×7",
+      "designFocus": "赛道护壁随激光夹板动态呼吸缩放，算准收窄时机提前发射升空",
+      "brittleRockLayersY": [
+        4350,
+        8700,
+        13050,
+        17400,
+        21750,
+        26100,
+        30450,
+        34800
+      ],
+      "windZones": [
+        {
+          "yStart": 5437,
+          "yEnd": 6337,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 10875,
+          "yEnd": 11775,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 16312,
+          "yEnd": 17212,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 21750,
+          "yEnd": 22650,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 27187,
+          "yEnd": 28087,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 32625,
+          "yEnd": 33525,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L20_H01",
+          "y": 6041,
+          "x": 234,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H02",
+          "y": 10875,
+          "x": 197,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H03",
+          "y": 15708,
+          "x": 121,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H04",
+          "y": 20541,
+          "x": 179,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H05",
+          "y": 25375,
+          "x": 239,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H06",
+          "y": 30208,
+          "x": 167,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L20_H07",
+          "y": 35041,
+          "x": 124,
+          "type": "laser_labyrinth_trap",
+          "label": "平移激光夹板×7",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "chapter": 3,
+      "name": "剑雨穿云",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "BARRAGE_CANYON",
+      "trackArchetypeLabel": "弹幕蛇形道 (200u)",
+      "minCorridorWidthU": 200,
+      "maxCordLengthU": 140,
+      "targetHeightU": 44500,
+      "targetHeightMeters": 4450,
+      "chaserBaseSpeedU": 354,
+      "midCheckpointY": 22250,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 49.5,
+      "signatureHazards": "飞矛雨×8+横风",
+      "designFocus": "密集锁定飞矛叠加侧风，靠第3发靶心点燃喷气翼装迎面连爆导弹群",
+      "brittleRockLayersY": [
+        4045,
+        8090,
+        12136,
+        16181,
+        20227,
+        24272,
+        28318,
+        32363,
+        36409
+      ],
+      "windZones": [
+        {
+          "yStart": 5562,
+          "yEnd": 6462,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 11125,
+          "yEnd": 12025,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 16687,
+          "yEnd": 17587,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 22250,
+          "yEnd": 23150,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 27812,
+          "yEnd": 28712,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 33375,
+          "yEnd": 34275,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L21_H01",
+          "y": 5562,
+          "x": 230,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H02",
+          "y": 10012,
+          "x": 141,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H03",
+          "y": 14462,
+          "x": 140,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H04",
+          "y": 18912,
+          "x": 229,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H05",
+          "y": 23362,
+          "x": 207,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H06",
+          "y": 27812,
+          "x": 124,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H07",
+          "y": 32262,
+          "x": 168,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L21_H08",
+          "y": 36712,
+          "x": 239,
+          "type": "barrage_canyon_trap",
+          "label": "飞矛雨×8+横风",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "chapter": 3,
+      "name": "超载接力",
+      "difficultyStars": "★★★★☆",
+      "trackArchetype": "OVERDRIVE_EXPRESS",
+      "trackArchetypeLabel": "极速氮气槽 (220u)",
+      "minCorridorWidthU": 220,
+      "maxCordLengthU": 145,
+      "targetHeightU": 46000,
+      "targetHeightMeters": 4600,
+      "chaserBaseSpeedU": 362,
+      "midCheckpointY": 23000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 53.7,
+      "signatureHazards": "十重装甲+氮气链",
+      "designFocus": "喷气翼装结束瞬间无缝秒拍满槽氮气，实现近千米不画线极限连爆",
+      "brittleRockLayersY": [
+        3833,
+        7666,
+        11500,
+        15333,
+        19166,
+        23000,
+        26833,
+        30666,
+        34500,
+        38333
+      ],
+      "windZones": [
+        {
+          "yStart": 5111,
+          "yEnd": 6011,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 10222,
+          "yEnd": 11122,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 15333,
+          "yEnd": 16233,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 20444,
+          "yEnd": 21344,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 25555,
+          "yEnd": 26455,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 30666,
+          "yEnd": 31566,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 35777,
+          "yEnd": 36677,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L22_H01",
+          "y": 5750,
+          "x": 180,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H02",
+          "y": 10350,
+          "x": 121,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H03",
+          "y": 14950,
+          "x": 195,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H04",
+          "y": 19550,
+          "x": 235,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H05",
+          "y": 24150,
+          "x": 150,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H06",
+          "y": 28750,
+          "x": 133,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H07",
+          "y": 33350,
+          "x": 222,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L22_H08",
+          "y": 37950,
+          "x": 216,
+          "type": "overdrive_express_trap",
+          "label": "十重装甲+氮气链",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "chapter": 3,
+      "name": "天穹一线",
+      "difficultyStars": "★★★★★",
+      "trackArchetype": "RAZOR_GAUNTLET",
+      "trackArchetypeLabel": "一线天窄缝 (176u)",
+      "minCorridorWidthU": 176,
+      "maxCordLengthU": 132,
+      "targetHeightU": 47000,
+      "targetHeightMeters": 4700,
+      "chaserBaseSpeedU": 370,
+      "midCheckpointY": 23500,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 56.4,
+      "signatureHazards": "176u窄缝+双岔电门",
+      "designFocus": "全游最窄176u咽喉道（最大线长限132u），巨兽370u/s极限贴脸狂追",
+      "brittleRockLayersY": [
+        3916,
+        7833,
+        11750,
+        15666,
+        19583,
+        23500,
+        27416,
+        31333,
+        35250,
+        39166
+      ],
+      "windZones": [
+        {
+          "yStart": 5222,
+          "yEnd": 6122,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 10444,
+          "yEnd": 11344,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 15666,
+          "yEnd": 16566,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 20888,
+          "yEnd": 21788,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 26111,
+          "yEnd": 27011,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 31333,
+          "yEnd": 32233,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 36555,
+          "yEnd": 37455,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L23_H01",
+          "y": 5340,
+          "x": 130,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H02",
+          "y": 9613,
+          "x": 155,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H03",
+          "y": 13886,
+          "x": 237,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H04",
+          "y": 18159,
+          "x": 190,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H05",
+          "y": 22431,
+          "x": 121,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H06",
+          "y": 26704,
+          "x": 185,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H07",
+          "y": 30977,
+          "x": 238,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H08",
+          "y": 35250,
+          "x": 160,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L23_H09",
+          "y": 39522,
+          "x": 127,
+          "type": "razor_gauntlet_trap",
+          "label": "176u窄缝+双岔电门",
+          "smashableOnPerfect": true
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "chapter": 3,
+      "name": "破界封神",
+      "difficultyStars": "★★★★★",
+      "trackArchetype": "FINAL_APOCALYPSE",
+      "trackArchetypeLabel": "五重炼狱塔 (176u)",
+      "minCorridorWidthU": 176,
+      "maxCordLengthU": 130,
+      "targetHeightU": 48000,
+      "targetHeightMeters": 4800,
+      "chaserBaseSpeedU": 380,
+      "midCheckpointY": 24000,
+      "domeArmorLayers": 3,
+      "sssTimeLimitSec": 57.0,
+      "signatureHazards": "全机关五重奏",
+      "designFocus": "终局炼狱：S弯+双岔+横风+飞矛雨，超新星翼装一击轰穿天穹核心",
+      "brittleRockLayersY": [
+        3428,
+        6857,
+        10285,
+        13714,
+        17142,
+        20571,
+        24000,
+        27428,
+        30857,
+        34285,
+        37714,
+        41142
+      ],
+      "windZones": [
+        {
+          "yStart": 4800,
+          "yEnd": 5700,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 9600,
+          "yEnd": 10500,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 14400,
+          "yEnd": 15300,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 19200,
+          "yEnd": 20100,
+          "vxWind": -145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 24000,
+          "yEnd": 24900,
+          "vxWind": 145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 28800,
+          "yEnd": 29700,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        },
+        {
+          "yStart": 33600,
+          "yEnd": 34500,
+          "vxWind": 145,
+          "updraftMultiplier": 1.4
+        },
+        {
+          "yStart": 38400,
+          "yEnd": 39300,
+          "vxWind": -145,
+          "updraftMultiplier": 1.0
+        }
+      ],
+      "hazards": [
+        {
+          "id": "L24_H01",
+          "y": 5000,
+          "x": 126,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H02",
+          "y": 9000,
+          "x": 212,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H03",
+          "y": 13000,
+          "x": 226,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H04",
+          "y": 17000,
+          "x": 136,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H05",
+          "y": 21000,
+          "x": 146,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H06",
+          "y": 25000,
+          "x": 233,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H07",
+          "y": 29000,
+          "x": 200,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H08",
+          "y": 33000,
+          "x": 122,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H09",
+          "y": 37000,
+          "x": 175,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        },
+        {
+          "id": "L24_H10",
+          "y": 41000,
+          "x": 239,
+          "type": "final_apocalypse_trap",
+          "label": "全机关五重奏",
+          "smashableOnPerfect": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+using BlazeRush.Core;
+using UnityEngine;
+
+namespace BlazeRush.Gameplay
+{
+    public partial class ClimbSession
+    {
+        // Layout is in physical pixels so line input and overlays share hit areas.
+        private static readonly Color Ink = new Color32(14,17,32,247);
+        private static readonly Color Tile = new Color32(40,46,68,252);
+        private static readonly Color Fog = new Color32(184,199,220,255);
+        private static readonly Color Gold = new Color32(255,186,71,255);
+        private static readonly Color Mint = new Color32(98,240,221,255);
+        private static readonly Color Red = new Color32(255,94,63,255);
+        private float U => Mathf.Min(Screen.safeArea.width/360f,Screen.safeArea.height/600f);
+        private float Mid => Screen.safeArea.center.x;
+        private float Top => Screen.height-Screen.safeArea.yMax;
+        private float Bottom => Screen.height-Screen.safeArea.yMin;
+        private float Center => (Top+Bottom)*.5f;
+        private Rect R(float x,float y,float w,float h) => new Rect(Mid+x*U,Center+y*U,w*U,h*U);
+        private Rect PauseRect => new Rect(Mid+115*U,Top+9*U,48*U,46*U);
+        private Rect BoostRect => new Rect(Mid+56*U,Bottom-72*U,107*U,56*U);
+        private GUIStyle textStyle;
+        private Font hudFont;
+
+
+        private void Label(Rect rect,string value,int size,Color color,bool bold=false, TextAnchor align=TextAnchor.MiddleCenter)
+        {
+            textStyle.alignment=align;
+            textStyle.fontSize=Mathf.Max(8,Mathf.RoundToInt(size*U));
+            textStyle.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            textStyle.normal.textColor=color;
+            GUI.Label(rect,value,textStyle);
+        }
+
+        private static void Panel(Rect rect,Color color,int radius=10)
+        {
+            GUI.DrawTexture(rect,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,color,0,
+                Mathf.Min(rect.height/2,radius*Mathf.Min(Screen.width/360f,Screen.height/600f)));
+        }
+
+        private bool Button(Rect rect,string title,bool hot=false)
+        {
+            bool action=GUI.Button(rect,GUIContent.none,GUIStyle.none);
+            Color c=hot?Gold:Tile;
+            if(rect.Contains(Event.current.mousePosition) && GUIUtility.hotControl!=0) c=Mint;
+            Panel(rect,c);
+            Label(rect,title,15,hot?Ink:Color.white,true);
+            return action;
+        }
+
+        private void Header(string category,string title)
+        {
+            Panel(R(-166,-260,332,520),Ink,18);
+            Label(R(-150,-242,300,26),category,11,Mint,true);
+            Label(R(-150,-212,300,45),title,25,Color.white,true);
+            Panel(R(-25,-158,50,3),Gold);
+        }
+
+        private void OnGUI()
+        {
+            if (_engine==null || U<=0) return;
+            if(textStyle==null)
+            {
+                textStyle=new GUIStyle(GUI.skin.label) {padding=new RectOffset(),clipping=TextClipping.Clip,richText=false};
+                if (Chinese)
+                {
+                    // Prefer simplified Chinese glyphs before Unity's platform fallback.
+                    hudFont = Font.CreateDynamicFontFromOSFont(new[] {
+                        "PingFang SC", "PingFangSC-Regular", "Heiti SC", "STHeitiSC-Light",
+                        "Microsoft YaHei", "Noto Sans CJK SC", "Arial Unicode MS", "Arial"
+                    }, 32);
+                    if (hudFont) textStyle.font = hudFont;
+                }
+            }
+            if(page!=Page.Home && page!=Page.Running)
+                Panel(new Rect(0,0,Screen.width,Screen.height),new Color(.02f,.03f,.08f,.61f),0);
+            switch(page)
+            {
+                case Page.Home: DrawHome(); break;
+                case Page.Adventure: DrawAdventure(); break;
+                case Page.Board: DrawBoard(); break;
+                case Page.Challenge: DrawChallenge(); break;
+                case Page.Running: DrawGame(); break;
+                case Page.Results: DrawResults(); break;
+                case Page.Paused:
+                    Header("TIME OUT",L("攀登暂停","Paused"));
+                    if(Button(R(-140,-70,280,54),L("继续攀登","Resume"),true))
+                    { page=Page.Countdown; countdown=3; }
+                    if(Button(R(-140,0,280,48),records.markers ? L("高度提示  ·  开","Markers  ·  On"):L("高度提示  ·  关","Markers  ·  Off")))
+                    { records.markers=!records.markers;Save(); }
+                    if(Button(R(-140,78,280,48),L("放弃本局","Abandon run"))) Home();
+                    break;
+                case Page.Countdown:
+                    Label(R(-100,-80,200,160),Mathf.CeilToInt(countdown).ToString(),78,Gold,true);
+                    break;
+            }
+            if(_bannerTimer>0 && page!=Page.Running)
+            {
+                var notice=R(-159,262,318,34);
+                Panel(notice,Ink);
+                Label(notice,_bannerPopup,12,Mint,true);
+            }
+        }
+
+        private void DrawHome()
+        {
+            Panel(R(-151,-253,302,125),Ink,18);
+            Label(R(-150,-241,300,20),"B L A Z E    /    R U S H",12,Gold,true);
+            Label(R(-155,-220,310,54),L("赤 焰 冲 顶","BLAZE RUSH"),38,Color.white,true);
+            Label(R(-155,-166,310,24),L("画出弹索    ·    逃离深渊","Draw a line. Outclimb the flames."),13,Fog);
+            Panel(R(-156,46,312,235),Ink,18);
+            Label(R(-147,57,145,19),L("个人最佳","PERSONAL BEST"),11,Fog,true);
+            Label(R(2,57,145,19),L("本周最高","THIS WEEK"),11,Fog,true);
+            Label(R(-147,75,145,32),records.best+" m",22,Gold,true);
+            Label(R(2,75,145,32),records.weekly+" m",22,Mint,true);
+            if(Button(R(-142,115,284,55),L("开始攀登","Start climb"),true))
+                StartRun(null,!records.tutorialDone);
+            if(Button(R(-142,180,137,44),L("好友挑战","Challenge"))) page=Page.Challenge;
+            if(Button(R(5,180,137,44),L("本周排行","Rankings"))) page=Page.Board;
+            if(Button(R(-142,232,137,38),L("冒险闯关","Adventure"))) page=Page.Adventure;
+            if(Button(R(5,232,137,38),L("练习画线","Practice"))) StartRun(null,true);
+        }
+
+        private void DrawGame()
+        {
+            var box=new Rect(Mid-163*U,Top+9*U,270*U,46*U);
+            Panel(box,Ink);
+            int meters=_engine.Endless?_engine.PeakMeters:Mathf.Max(0,(int)(_engine.PosU.y/10));
+            string suffix=_engine.Endless?" m":" / "+_engine.Level.targetHeightMeters;
+            Label(new Rect(box.x,box.y,155*U,box.height),meters+suffix,_engine.Endless?25:18,Color.white,true);
+            for(int i=0;i<3;i++)
+                Panel(new Rect(box.x+(163+i*32)*U,box.y+18*U,27*U,10*U),i<_engine.RocketStack?Gold:Tile);
+            if(Button(PauseRect,"II")) {page=Page.Paused;_isDragging=false;return;}
+            var note=new Rect(Mid-142*U,Top+62*U,284*U,29*U);
+            bool danger=_engine.PosU.y-_engine.ChaserYU<220;
+            string hint=null;
+            if(practice) hint=(catches==0 ? L("在脚下横划拉出弹索  ","Swipe below your feet  ") :
+                L("踩中金色区域弹得更高  ","Aim for the gold  "))+catches+" / 3";
+            else if(danger) hint=L("巨兽逼近！","WATCH THE JAWS");
+            else if(_bannerTimer>0) hint=_bannerPopup;
+            else if(_engine.Endless && records.markers && !exceeded)
+            {
+                if(goal==0) hint=meters<100?L("首次目标  100 m","First goal   100 m"):null;
+                else
+                {
+                    int need=goal-meters+1;
+                    hint=(friendGoal?((string.IsNullOrEmpty(rival)||rival.Length>8?L("好友","Rival"):rival)+" "):L("纪录 ","Best "))+goal+" m   /   "+
+                        (need==1?L("追平！再爬 1 米","Tie! +1 m"):L("超越还差 ","To beat  ")+need+" m");
+                    if(need<=101)
+                    {
+                        float y=ClimbRoute.StartY+(goal-_engine.OffsetMeters)*10;
+                        var line=new Rect(Mid-162*U,Mathf.Max(Top+98*U,Screen.height-_mainCam.WorldToScreenPoint(new Vector3(0,y*.02f,0)).y),65*U,22*U);
+                        Panel(line,Mint);Label(line,goal+" m",12,Ink,true);
+                    }
+                }
+            }
+            if(hint!=null){ Panel(note,Ink);Label(note,hint,13,danger?Red:Gold,true); }
+            if(practice)
+            {
+                if(Button(R(-142,223,284,46),L("跳过练习，正式开局","Start ranked climb"),true)) StartRun();
+            }
+            else
+            {
+                Label(new Rect(Mid-158*U,Bottom-57*U,186*U,28*U),
+                    _engine.Endless?L("炎晶  ","SHARDS  ")+_engine.CrystalsCollected:
+                    L("冒险  ","STAGE  ")+_engine.Level.id+(_engine.CheckpointReached?"   ½":""),
+                    14,Gold,true,TextAnchor.MiddleLeft);
+                if(Button(BoostRect,_engine.CanBoost?L("氮气冲刺","BOOST"):
+                    L("氮气 ","Fuel ")+(int)_engine.OverdriveGauge+"%",_engine.CanBoost)) _engine.TryTriggerOverdrive();
+            }
+        }
+
+        private void DrawResults()
+        {
+            bool won=_engine.State==RunState.StageCleared;
+            bool checkpoint=_engine.CheckpointReached && !won;
+            bool endless=_engine.Endless && !practice;
+            bool next=won && _engine.Level.id<_config.levels.Count;
+            int score=_engine.PeakMeters;
+            bool passed=goal>0 && score>goal;
+            Header(practice?"PRACTICE":endless?"ENDLESS   /   RUN":"ADVENTURE",
+                practice?L("练习结束","Practice complete"):won?L("冲顶成功","Summit reached"):
+                friendGoal && passed?L("挑战成功","Rival passed"):newBest?L("个人新高","New record"):L("本局结束","Run complete"));
+            Label(R(-150,-146,300,69),won?_engine.ClearRank:score+" m",45,Gold,true);
+            string result=practice?L("练习不计入排行榜","Practice is unranked"):
+                endless && goal>0 ? (passed ? L("超出目标 ","Ahead by ")+(score-goal)+" m":
+                L("再爬 ","Climb ")+(goal+1-score)+L(" 米就能超越"," m more to beat the target")):
+                L("最高连击  ","Best streak  ")+_engine.MaxComboInRun;
+            Label(R(-150,-71,300,32),result,15,Mint,true);
+            Label(R(-150,-34,300,28),endless?L("个人最佳  ","Best  ")+records.best+" m    /    "+
+                L("本周  ","Week  ")+records.weekly+" m":L("炎晶  ","Shards  ")+_engine.CrystalsCollected,14,Fog);
+            if(Button(R(-140,21,280,53),practice?L("正式开局","Start climb"):next?L("下一关","Next stage"):
+                checkpoint?L("从中继点继续","From checkpoint"):L("再来一次","Try again"),true))
+                StartRun(next?_config.levels[_engine.Level.id]:_engine.Level,false,checkpoint);
+            if(endless && startWeek==Today && score>0)
+            {
+                if(Button(R(-140,85,280,47),friendGoal && passed?L("反挑战","Challenge back"):L("分享高度","Share height")))
+                    Share(score);
+                Label(R(-150,135,300,29),records.confirmed==score?L("周榜已同步","Score synced"):L("本机成绩 · 仅作挑战目标","Local score · practice invite"),12,Fog);
+            }
+            else if(Button(R(-140,85,280,47),practice?L("再练一次","Practice again"):L("从起点重试","From the start")))
+                StartRun(_engine.Level,practice);
+            if(Button(R(-140,178,280,46),queuedLink!=null?L("查看新邀请","New invitation"):L("返回首页","Home"))) Home();
+        }
+
+        private void DrawChallenge()
+        {
+            Header("VERSUS",L("好友挑战","Challenge"));
+            if(invite.Active)
+            {
+                Label(R(-140,-124,280,60),invite.Meters+" m",42,Gold,true);
+                Label(R(-150,-49,300,33),L("从零出发，超过这个高度","Start at zero. Beat this mark."),15,Fog);
+                if(Button(R(-140,10,280,52),L("接受挑战","Accept"),true)) StartRun();
+            }
+            else
+            {
+                Label(R(-155,-121,310,32),L("复制好友发来的挑战链接","Copy a friend's invite first"),16,Color.white,true);
+                Label(R(-155,-81,310,32),L("在同一条赛道比一比最高米数","Same course. Highest climb wins."),13,Fog);
+                if(Button(R(-140,-17,280,52),L("粘贴挑战链接","Paste invite"),true))
+                    Receive(GUIUtility.systemCopyBuffer);
+            }
+            if(records.weekly>0 && Button(R(-140,82,280,47),L("分享本周最佳","Share weekly best"))) Share(records.weekly);
+            if(Button(R(-140,178,280,46),L("返回首页","Home"))) Home();
+        }
+
+        private void DrawAdventure()
+        {
+            Header("01   /   02   /   03",L("冒险关卡","Adventure"));
+            for(int i=0;i<_config.levels.Count;i++)
+            {
+                Rect cell=R(-140+(i%4)*71,-128+(i/4)*48,65,41);
+                if(i>=records.opened) { Panel(cell,Tile);Label(cell,(i+1).ToString("00"),12,Fog); }
+                else if(Button(cell,(i+1).ToString("00")+((records.medals & (1<<i))!=0?" ★":""),true))
+                    StartRun(_config.levels[i]);
+            }
+            if(Button(R(-140,180,280,46),L("返回首页","Home"))) Home();
+        }
+    }
+}

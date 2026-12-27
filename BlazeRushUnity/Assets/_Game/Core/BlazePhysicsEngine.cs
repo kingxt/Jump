@@ -1,0 +1,495 @@
+using System;
+using System.Collections.Generic;
+using BlazeRush.Configs;
+using UnityEngine;
+
+namespace BlazeRush.Core
+{
+    public enum RunState
+    {
+        ReadyToLaunch, // Brief 0.25x slow-mo / ready state on first drop
+        Playing,
+        DefeatedByChaser,
+        StageCleared
+    }
+
+    public enum RunnerActionEvent
+    {
+        None,
+        BounceGood,
+        BouncePerfect,
+        WallKickLeft,
+        WallKickRight,
+        JetWingTriggered,
+        OverdriveTriggered,
+        BrittleRockSmashed,
+        BrittleRockBlocked,
+        DomeSmashedClear,
+        CaughtByChaser,
+        CordLoaded
+    }
+
+    public class BrittleRockPlate
+    {
+        public float Y;
+        public float GapCenterX; // Narrow safe gap for non-perfect bounces; rest of width is brittle rock
+        public float GapHalfWidth;
+        public bool IsSmashed, Moving;
+        public int Side;
+    }
+
+    public class FlameCrystalItem
+    {
+        public Vector2 PosU;
+        public bool Collected;
+    }
+
+    /// <summary>
+    /// 120 Hz simulation shared by endless runs and adventure stages.
+    /// Matches PRD Section 05 & Unity TDD Section 03 1:1.
+    /// </summary>
+    public partial class BlazePhysicsEngine
+    {
+        public const float FIXED_DT = 1f / 120f;
+        public const float RUNNER_RADIUS_U = 14f;
+
+        public readonly PhysicsConstants Consts;
+        public LevelConfig Level { get; private set; }
+
+        // Runner kinematic state (in logical units u)
+        public Vector2 PrevPosU { get; private set; }
+        public Vector2 PosU { get; private set; }
+        public Vector2 VelU { get; private set; }
+
+        // Combo, Armor-Pierce, Jet-Wing, Overdrive
+        public int RocketStack { get; private set; }          // 0..3 -> triggers Jet-Wing at 3
+        public int TotalPerfectCombo { get; private set; }
+        public int MaxComboInRun { get; private set; }
+        public float ArmorPierceTimer { get; private set; }   // 0.85s after PERFECT
+        public float JetWingTimer { get; private set; }       // 1.80s Supernova Jet-Wing
+        public float OverdriveTimer { get; private set; }     // 2.50s Active Overdrive
+        public float OverdriveGauge { get; private set; }     // 0..100
+        public int CrystalsCollected { get; private set; }
+
+        // Guardian Chaser & Run status
+        public float ChaserYU { get; private set; }
+        public float ElapsedSec { get; private set; }
+        public RunState State { get; private set; }
+        public int SmashedDomeLayers { get; private set; }
+        public string ClearRank { get; private set; } = "";
+
+        // Active drawn plasma cord & track entities
+        public PlasmaCordSegment ActiveCord;
+        public readonly List<BrittleRockPlate> RockPlates = new List<BrittleRockPlate>(16);
+        public readonly List<FlameCrystalItem> Crystals = new List<FlameCrystalItem>(128);
+
+        // Events emitted during a 1/120s step for View/Audio/Haptics consumption
+        public event Action<RunnerActionEvent, Vector2, int> OnActionEvent;
+
+        public bool IsInvincibleRush => JetWingTimer > 0f || OverdriveTimer > 0f;
+        public bool CanSmashBrittle => IsInvincibleRush || ArmorPierceTimer > 0f;
+
+        public BlazePhysicsEngine(PhysicsConstants consts)
+        {
+            Consts = consts ?? new PhysicsConstants();
+        }
+
+        public void ResetForLevel(LevelConfig level)
+        {
+            Level = level;
+            Endless = level == null;
+            OffsetMeters = PeakMeters = 0;
+            CheckpointReached = _requiresCatch = false;
+            State = RunState.Playing;
+            ElapsedSec = 0f;
+
+            // Start Kane leaping into the shaft at X=180u, Y=260u with initial upward hop
+            PosU = new Vector2(180f, ClimbRoute.StartY);
+            PrevPosU = PosU;
+            VelU = new Vector2(0f, 520f);
+
+            RocketStack = 0;
+            TotalPerfectCombo = 0;
+            MaxComboInRun = 0;
+            ArmorPierceTimer = 0f;
+            JetWingTimer = 0f;
+            OverdriveTimer = 0f;
+            OverdriveGauge = 0f;
+            CrystalsCollected = 0;
+            SmashedDomeLayers = 0;
+            ClearRank = "";
+
+            ChaserYU = -380f;
+            ActiveCord = default;
+
+            contact = default;
+            OnCord = false;
+            CordLoad = 0;
+            BuildTrackEntities(level);
+        }
+
+        private void BuildTrackEntities(LevelConfig level)
+        {
+            RockPlates.Clear();
+            Crystals.Clear();
+            if (Endless) { StartStream(); return; }
+            AdventureGates();
+
+            if (level.brittleRockLayersY != null)
+            {
+                for (int i = 0; i < level.brittleRockLayersY.Count; i++)
+                {
+                    float ry = level.brittleRockLayersY[i];
+                    // Alternating side narrow gap (width 76u) so non-perfect bounces get blocked in center,
+                    // strongly rewarding PERFECT center hits that smash right through the rock plate!
+                    GetCorridorBounds(ry, out float l, out float r);
+                    float gapX = (i % 2 == 0) ? l + 42 : r - 42;
+                    RockPlates.Add(new BrittleRockPlate
+                    {
+                        Y = ry,
+                        GapCenterX = gapX,
+                        GapHalfWidth = 38f,
+                        IsSmashed = false
+                    });
+                }
+            }
+
+            // Populate deterministic Flame Crystal clusters along the shaft up to targetHeightU
+            for (float cy = 550f; cy < level.targetHeightU - 450f; cy += 360f)
+            {
+                int idx = Mathf.RoundToInt(cy / 360f);
+                float cx = 180f + Mathf.Sin(idx * 0.85f) * 92f;
+                for (int k = 0; k < 3; k++)
+                {
+                    Crystals.Add(new FlameCrystalItem
+                    {
+                        PosU = new Vector2(cx, cy + k * 56f),
+                        Collected = false
+                    });
+                }
+            }
+        }
+
+        public void GetCorridorBounds(float yU, out float leftX, out float rightX)
+        {
+            if (Endless) { ClimbRoute.Bounds(yU, out leftX, out rightX); return; }
+            float halfW = (Level != null ? Level.minCorridorWidthU : 324f) * 0.5f;
+            float center = 180f;
+
+            if (IsFork(yU)) halfW = 152;
+            else if (Level.id == 6 || Level.id == 13 || Level.id == 21)
+            {
+                center += 65f * Mathf.Sin(yU / 450f);
+            }
+            else if (Level != null && Level.trackArchetype == "FUNNEL_CHOKE")
+            {
+                float t = Mathf.Clamp01((yU - 3000f) / 5000f);
+                halfW = Mathf.Lerp(162f, Level.minCorridorWidthU * 0.5f, t);
+            }
+
+            leftX = Mathf.Max(14f, center - halfW);
+            rightX = Mathf.Min(346f, center + halfW);
+        }
+
+        public PlasmaCordSegment SetOrUpdateCord(Vector2 rawStartU, Vector2 rawEndU)
+        {
+            if (OnCord || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
+            Vector2 p1 = rawStartU;
+            Vector2 p2 = rawEndU;
+            if (p1.x > p2.x)
+            {
+                Vector2 tmp = p1;
+                p1 = p2;
+                p2 = tmp;
+            }
+
+            Vector2 delta = p2 - p1;
+            float rawLen = delta.magnitude;
+            if (rawLen < Consts.minCordLengthU)
+            {
+                ActiveCord.IsActive = false;
+                return ActiveCord;
+            }
+
+            float maxLen = CordLimit;
+            if (rawLen > maxLen)
+            {
+                Vector2 mid = (p1 + p2) * 0.5f;
+                Vector2 dir = delta / rawLen;
+                p1 = mid - dir * (maxLen * 0.5f);
+                p2 = mid + dir * (maxLen * 0.5f);
+                rawLen = maxLen;
+            }
+
+            // Clamp tilt angle to [-maxTiltDeg, +maxTiltDeg]; right side lower -> positive tilt -> bounces right
+            float dx = Mathf.Max(1f, p2.x - p1.x);
+            float dy = p1.y - p2.y; // positive if right end p2.y is lower than left end p1.y
+            float tiltDeg = Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+            if (Mathf.Abs(tiltDeg) > Consts.maxTiltDeg)
+            {
+                tiltDeg = Mathf.Sign(tiltDeg) * Consts.maxTiltDeg;
+                float rad = tiltDeg * Mathf.Deg2Rad;
+                Vector2 mid = (p1 + p2) * 0.5f;
+                float halfCos = rawLen * 0.5f * Mathf.Cos(rad);
+                float halfSin = rawLen * 0.5f * Mathf.Sin(rad);
+                p1 = new Vector2(mid.x - halfCos, mid.y + halfSin);
+                p2 = new Vector2(mid.x + halfCos, mid.y - halfSin);
+            }
+
+            ActiveCord = new PlasmaCordSegment
+            {
+                IsActive = true,
+                PointA = p1,
+                PointB = p2,
+                LengthU = rawLen,
+                TiltDeg = tiltDeg
+            };
+            return ActiveCord;
+        }
+
+        public bool TryTriggerOverdrive()
+        {
+            if (!CanBoost)
+                return false;
+
+            OverdriveGauge = 0f;
+            OverdriveTimer = Consts.overdriveDurationSec;
+            _requiresCatch = Endless;
+            ActiveCord = default;
+            VelU = new Vector2(VelU.x * 0.25f, Consts.overdriveSpeedU);
+            OnActionEvent?.Invoke(RunnerActionEvent.OverdriveTriggered, PosU, TotalPerfectCombo);
+            return true;
+        }
+
+        public void StepFixed()
+        {
+            if (State != RunState.Playing) return;
+
+            if (Endless) UpdateStream();
+            PrevPosU = PosU;
+            ElapsedSec += FIXED_DT;
+
+            if (ArmorPierceTimer > 0f) ArmorPierceTimer = Mathf.Max(0f, ArmorPierceTimer - FIXED_DT);
+
+            Vector2 candidatePos = PosU;
+            if (OnCord)
+            {
+                StepCord(FIXED_DT, ref candidatePos);
+            }
+            else
+            {
+                // 1. Vertical & horizontal kinematics
+                if (JetWingTimer > 0f)
+                {
+                    JetWingTimer -= FIXED_DT;
+                    VelU = new Vector2(VelU.x * 0.90f, Consts.jetWingSupernovaSpeedU);
+                    if (JetWingTimer <= 0f)
+                    {
+                        // Smooth glide buffer exit (600 u/s) per PRD Section 05
+                        VelU = new Vector2(VelU.x, 600f);
+                    }
+                }
+                else if (OverdriveTimer > 0f)
+                {
+                    OverdriveTimer -= FIXED_DT;
+                    VelU = new Vector2(VelU.x * 0.90f, Consts.overdriveSpeedU);
+                    if (OverdriveTimer <= 0f)
+                    {
+                        VelU = new Vector2(VelU.x, 620f);
+                    }
+                }
+                else
+                {
+                    float nextVy = VelU.y - Consts.gravityU * FIXED_DT;
+                    if (nextVy < -Consts.terminalFallSpeedU) nextVy = -Consts.terminalFallSpeedU;
+                    VelU = new Vector2(VelU.x * 0.995f + WindAt(PosU.y) * FIXED_DT, nextVy);
+                }
+
+                candidatePos = PosU + VelU * FIXED_DT;
+
+                // 2. Swept Segment CCD against Active Plasma Cord
+                if (!IsInvincibleRush && SweptSegmentCCD.TrySweepCord(
+                        PosU, candidatePos, VelU, ActiveCord,
+                        Consts.sweetSpotRatio, Consts.sweetSpotMinHalfWidthU,
+                        out CordHitResult hit))
+                {
+                    CatchCord(hit, ref candidatePos);
+                }
+
+            }
+
+            // 3. Corridor Wall-Kick Parkour Rebound (Never instant out-of-bounds death!)
+            GetCorridorBounds(candidatePos.y, out float leftWall, out float rightWall);
+            if (IsFork(candidatePos.y))
+            {
+                if (PosU.x < 200) rightWall = 178;
+                else leftWall = 222;
+            }
+            if (candidatePos.x - RUNNER_RADIUS_U < leftWall)
+            {
+                candidatePos.x = leftWall + RUNNER_RADIUS_U;
+                if (VelU.x < -10f)
+                {
+                    VelU = new Vector2(-VelU.x * Consts.wallKickRestitution, Mathf.Max(VelU.y, 110f));
+                    OnActionEvent?.Invoke(RunnerActionEvent.WallKickLeft, candidatePos, TotalPerfectCombo);
+                }
+                else if (VelU.x < 0) VelU = new Vector2(0, VelU.y);
+            }
+            else if (candidatePos.x + RUNNER_RADIUS_U > rightWall)
+            {
+                candidatePos.x = rightWall - RUNNER_RADIUS_U;
+                if (VelU.x > 10f)
+                {
+                    VelU = new Vector2(-VelU.x * Consts.wallKickRestitution, Mathf.Max(VelU.y, 110f));
+                    OnActionEvent?.Invoke(RunnerActionEvent.WallKickRight, candidatePos, TotalPerfectCombo);
+                }
+                else if (VelU.x > 0) VelU = new Vector2(0, VelU.y);
+            }
+
+            // 4. Brittle Rock Layers interaction
+            for (int i = 0; i < RockPlates.Count; i++)
+            {
+                BrittleRockPlate plate = RockPlates[i];
+                if (plate.IsSmashed) continue;
+                if (plate.Moving) SetGap(plate);
+
+                // Crossing upward through rock plate Y
+                if (PosU.y < plate.Y && candidatePos.y >= plate.Y)
+                {
+                    bool inOpenGap = Mathf.Abs(candidatePos.x - plate.GapCenterX) <= plate.GapHalfWidth;
+                    if (inOpenGap) continue;
+
+                    if (CanSmashBrittle)
+                    {
+                        plate.IsSmashed = true;
+                        AddOverdrive(10f);
+                        CrystalsCollected += 5;
+                        OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockSmashed, new Vector2(candidatePos.x, plate.Y), TotalPerfectCombo);
+                    }
+                    else
+                    {
+                        // Non-armored hit against brittle rock deflects downward & resets 3-stack!
+                        candidatePos.y = plate.Y - RUNNER_RADIUS_U;
+                        VelU = new Vector2(VelU.x * 0.55f, -260f);
+                        RocketStack = 0;
+                        TotalPerfectCombo = 0;
+                        OnActionEvent?.Invoke(RunnerActionEvent.BrittleRockBlocked, candidatePos, 0);
+                    }
+                }
+            }
+
+            PosU = candidatePos;
+            PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));
+            if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
+                CheckpointReached = true;
+
+            // 5. Collect Flame Crystals (140u magnetic pull radius during Supernova/Overdrive!)
+            float pickupRadius = IsInvincibleRush ? 140f : 34f;
+            for (int i = 0; i < Crystals.Count; i++)
+            {
+                FlameCrystalItem c = Crystals[i];
+                if (c.Collected) continue;
+                float dist = Vector2.Distance(PosU, c.PosU);
+                if (IsInvincibleRush && dist <= pickupRadius)
+                {
+                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, 1800f * FIXED_DT);
+                    dist = Vector2.Distance(PosU, c.PosU);
+                }
+                if (dist <= 34f)
+                {
+                    c.Collected = true;
+                    CrystalsCollected++;
+                    AddOverdrive(4f);
+                }
+            }
+
+            // 6. Check Summit Armored Dome Clear
+            if (!Endless && PosU.y >= Level.targetHeightU)
+            {
+                State = RunState.StageCleared;
+                if (IsInvincibleRush)
+                {
+                    SmashedDomeLayers = Level.domeArmorLayers;
+                    ClearRank = "SSS";
+                }
+                else if (ArmorPierceTimer > 0f)
+                {
+                    SmashedDomeLayers = Mathf.Max(1, Level.domeArmorLayers - 1);
+                    ClearRank = "S";
+                }
+                else
+                {
+                    SmashedDomeLayers = 1;
+                    ClearRank = "A";
+                }
+                OnActionEvent?.Invoke(RunnerActionEvent.DomeSmashedClear, PosU, SmashedDomeLayers);
+                return;
+            }
+
+            // 7. Step Guardian Chaser with 1,100u Rubber-band floor
+            float chaseSpeed = Endless ? ClimbRoute.ChaseSpeed(PeakMeters) : Level.chaserBaseSpeedU;
+            if (!Endless && PosU.y > Level.targetHeightU * 0.75f) chaseSpeed *= 1.12f; // Final 25% frenzy roar
+            ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
+
+            if (PosU.y - RUNNER_RADIUS_U <= ChaserYU)
+            {
+                State = RunState.DefeatedByChaser;
+                OnActionEvent?.Invoke(RunnerActionEvent.CaughtByChaser, PosU, 0);
+            }
+        }
+
+        private void ResolveCordBounce(CordHitResult hit, float incomingX, float remaining, ref Vector2 candidatePos)
+        {
+            // Consume active cord upon bounce
+            PlasmaCordSegment cord = ActiveCord;
+            ActiveCord.IsActive = false;
+            _requiresCatch = false;
+
+            float kLen = 1.00f + Consts.shortLineMaxBonus * (Consts.defaultMaxCordLengthU - cord.LengthU)
+                         / Mathf.Max(1f, Consts.defaultMaxCordLengthU - Consts.minCordLengthU);
+            kLen = Mathf.Clamp(kLen, 1.00f, 1.00f + Consts.shortLineMaxBonus);
+
+            float vyOut;
+            if (hit.IsPerfect)
+            {
+                RocketStack = Mathf.Min(RocketStack + 1, 3);
+                TotalPerfectCombo++;
+                if (TotalPerfectCombo > MaxComboInRun) MaxComboInRun = TotalPerfectCombo;
+
+                ArmorPierceTimer = 0.85f;
+                AddOverdrive(15f);
+
+                vyOut = Consts.baseBounceSpeedU * Consts.perfectSpeedMultiplier * kLen * (1f + 0.08f * RocketStack);
+                OnActionEvent?.Invoke(RunnerActionEvent.BouncePerfect, hit.HitPointU, RocketStack);
+
+                if (RocketStack >= 3)
+                {
+                    RocketStack = 0;
+                    JetWingTimer = Consts.jetWingSupernovaDurationSec;
+                    _requiresCatch = Endless;
+                    vyOut = Consts.jetWingSupernovaSpeedU;
+                    OnActionEvent?.Invoke(RunnerActionEvent.JetWingTriggered, hit.HitPointU, TotalPerfectCombo);
+                }
+            }
+            else
+            {
+                RocketStack = 0;
+                TotalPerfectCombo = 0;
+                vyOut = Consts.baseBounceSpeedU * kLen;
+                OnActionEvent?.Invoke(RunnerActionEvent.BounceGood, hit.HitPointU, 0);
+            }
+
+            float tiltRad = cord.TiltDeg * Mathf.Deg2Rad;
+            float vxOut = 0.35f * incomingX + vyOut * Mathf.Sin(tiltRad) * 0.75f;
+            VelU = new Vector2(vxOut, vyOut);
+
+            candidatePos = hit.HitPointU + VelU * remaining;
+        }
+
+        private void AddOverdrive(float amount)
+        {
+            if (Endless && IsInvincibleRush) return;
+            OverdriveGauge = Mathf.Clamp(OverdriveGauge + amount, 0f, 100f);
+        }
+    }
+}

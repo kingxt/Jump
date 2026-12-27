@@ -1,0 +1,498 @@
+using System;
+using BlazeRush.Configs;
+using BlazeRush.Core;
+using BlazeRush.NativeIOS;
+using UnityEngine;
+using Random = UnityEngine.Random;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace BlazeRush.Gameplay
+{
+    [DisallowMultipleComponent]
+    public partial class ClimbSession : MonoBehaviour
+    {
+        public GameObject kaneHumanoidPrefab;
+        private enum Page { Home, Running, Results, Paused, Countdown, Adventure, Challenge, Board }
+        private Page page;
+        private GameConfigRoot _config;
+        private BlazePhysicsEngine _engine;
+        private KaneRunnerView _kaneView;
+        private const float GameplayRunnerScale = 1.2f;
+        private Camera _mainCam;
+        private ClimbArena arena;
+        private ElasticBandView band;
+        private Vector2 dragStart, dragTip;
+        private bool drewValid, limitTick;
+        private bool _isDragging, practice, exceeded, newBest;
+        private int catches;
+        private string rival;
+        private float nextWeekCheck;
+        private float _accumulator, _hitstopTimer, _shakeTimer, _shakeIntensity, _heartbeatCooldown;
+        private float countdown, cameraY, sceneClock;
+        private string _bannerPopup = "";
+        private float _bannerTimer;
+        private const string SaveKey = "Blaze.Climb.v3";
+        private HeightRecords records;
+        private HeightChallenge invite;
+        private int goal, startWeek;
+        private bool friendGoal;
+        private string queuedLink;
+        private int Today => HeightChallenge.WeekOf(DateTime.UtcNow);
+        private static bool Chinese => Application.systemLanguage == SystemLanguage.Chinese ||
+            Application.systemLanguage == SystemLanguage.ChineseSimplified || Application.systemLanguage == SystemLanguage.ChineseTraditional;
+        private static string L(string cn,string en) => Chinese ? cn : en;
+        private AudioSource _sfxSource;
+        private AudioClip _baseToneClip;
+        private static readonly int[] ComboSemitones = { 0,4,7,12 };
+
+        private void Awake()
+        {
+            var legacy=GetComponent<Level01SessionController>();
+            if(legacy && !kaneHumanoidPrefab) kaneHumanoidPrefab=legacy.kaneHumanoidPrefab;
+            Application.targetFrameRate = 120;
+            QualitySettings.vSyncCount = 0;
+            _config = ConfigLoader.LoadFromStreamingAssets();
+            _engine = new BlazePhysicsEngine(_config.physicsConstants);
+            _engine.OnActionEvent += HandlePhysicsActionEvent;
+            _engine.ResetEndless();
+            records = new HeightRecords();
+            if(PlayerPrefs.HasKey(SaveKey)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(SaveKey), records);
+            records.opened = Mathf.Clamp(records.opened,1,_config.levels.Count);
+            records.Refresh(Today);
+            SetupCamera();
+            SetupSynthAudio();
+            SetupArenaVisuals();
+            cameraY = ClimbRoute.StartY+60;
+            Application.deepLinkActivated += Receive;
+            if (!string.IsNullOrEmpty(Application.absoluteURL)) Receive(Application.absoluteURL);
+        }
+
+        private void OnDestroy()
+        {
+            Application.deepLinkActivated -= Receive;
+            if (_baseToneClip) Destroy(_baseToneClip);
+            if (hudFont) Destroy(hudFont);
+
+        }
+
+        private void Save()
+        {
+            PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(records));
+            PlayerPrefs.Save();
+        }
+
+        private void SetupCamera()
+        {
+            _mainCam = Camera.main;
+            if (!_mainCam)
+            {
+                var go = new GameObject("Main Camera");
+                go.tag = "MainCamera";
+                _mainCam = go.AddComponent<Camera>();
+            }
+            if (!FindFirstObjectByType<AudioListener>()) _mainCam.gameObject.AddComponent<AudioListener>();
+            _mainCam.orthographic = true;
+            _mainCam.transform.rotation = Quaternion.identity;
+            _mainCam.clearFlags = CameraClearFlags.SolidColor;
+            _mainCam.backgroundColor = new Color(.045f,.055f,.11f);
+            var key = FindFirstObjectByType<Light>();
+            if (!key) key = new GameObject("Warm key").AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.intensity = 1.45f;
+            key.color = new Color(1,.92f,.83f);
+            key.transform.rotation = Quaternion.Euler(36,-34,0);
+            RenderSettings.ambientLight = new Color(.36f,.39f,.5f);
+        }
+
+        private void SetupSynthAudio()
+        {
+            _sfxSource = gameObject.AddComponent<AudioSource>();
+            _sfxSource.playOnAwake = false;
+
+            // Generate a punchy 140ms synth pluck clip at C4 (261.63 Hz) in memory (zero external wav needed!)
+            int sampleRate = 44100;
+            int samples = Mathf.RoundToInt(sampleRate * 0.14f);
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float env = Mathf.Exp(-t * 24f);
+                data[i] = Mathf.Sin(2f * Mathf.PI * 261.63f * t) * 0.65f * env
+                        + Mathf.Sin(2f * Mathf.PI * 523.25f * t) * 0.35f * env;
+            }
+            _baseToneClip = AudioClip.Create("PlasmaPluck", samples, 1, sampleRate, false);
+            _baseToneClip.SetData(data, 0);
+        }
+
+        private void SetupArenaVisuals()
+        {
+            // 1. Kane Runner View
+            GameObject kaneObj = new GameObject("Runner_01_Kane");
+            _kaneView = kaneObj.AddComponent<KaneRunnerView>();
+            _kaneView.humanoidModelPrefab = kaneHumanoidPrefab;
+            _kaneView.InitializeView();
+
+            arena = new GameObject("Temple canyon").AddComponent<ClimbArena>();
+            arena.transform.SetParent(transform,true);
+            kaneObj.transform.SetParent(transform,true);
+            band = new GameObject("Elastic band").AddComponent<ElasticBandView>();
+            band.transform.SetParent(transform,false);
+        }
+
+        private void Receive(string link)
+        {
+            if (page == Page.Running || page == Page.Paused || page == Page.Countdown || page == Page.Results)
+            {
+                queuedLink = link;
+                return;
+            }
+            page = Page.Challenge;
+            invite = default;
+            rival = null;
+            if (!HeightChallenge.TryRead(link,out var parsed))
+                Notice(L("无法识别挑战链接","Invalid invitation"));
+            else if(parsed.Week != Today)
+                Notice(L("邀请已过期，本周赛道已更新","Expired · A new week has started"));
+            else invite = parsed;
+        }
+
+        private void Notice(string message, float duration=2f)
+        {
+            _bannerPopup=message;
+            _bannerTimer=duration;
+        }
+
+        private void Home()
+        {
+            page=Page.Home;
+            band.Clear();
+            invite=default;
+            rival=null;
+            practice=false;
+            _engine.ResetEndless();
+            cameraY = ClimbRoute.StartY+60;
+            _isDragging=false;
+            _bannerTimer=_hitstopTimer=_shakeTimer=0;
+            records.Refresh(Today);
+            if (!string.IsNullOrEmpty(queuedLink))
+            {
+                string link=queuedLink;
+                queuedLink=null;
+                Receive(link);
+            }
+        }
+
+        public void StartOrResetRun() => StartRun();
+
+        private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
+        {
+            startWeek=Today;
+            records.Refresh(startWeek);
+            if (invite.Week != startWeek) invite=default;
+            if (!invite.Active && level==null && !tutorial) SelectNearestRival();
+            _kaneView.ResetPose();
+            practice=tutorial;
+            catches=0;
+            friendGoal=invite.Active && level==null && !practice;
+            goal=friendGoal ? invite.Meters : records.best;
+            if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level);
+            page=Page.Running;
+            cameraY=_engine.PosU.y+60;
+            _accumulator=_hitstopTimer=_shakeTimer=_bannerTimer=_heartbeatCooldown=0;
+            newBest=exceeded=_isDragging=false;
+            band.Clear();
+            if (!tutorial && level==null && !records.tutorialDone)
+            {
+                records.tutorialDone=true;
+                Save();
+            }
+        }
+
+        private void Finish()
+        {
+            page=Page.Results;
+            _isDragging=false;
+            _bannerTimer=0;
+            if(practice) return;
+            if(_engine.Endless)
+            {
+                newBest = _engine.PeakMeters>records.best;
+                records.Record(startWeek,Today,_engine.PeakMeters);
+                Save();
+                SyncRecord();
+            }
+            else if (_engine.State == RunState.StageCleared)
+            {
+                records.opened=Mathf.Max(records.opened,Mathf.Min(_config.levels.Count,_engine.Level.id+1));
+                if (_engine.ClearRank=="SSS") records.medals |= 1 << (_engine.Level.id-1);
+                Save();
+            }
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused && (page==Page.Running || page==Page.Countdown))
+            {
+                page=Page.Paused;
+                _isDragging=false;
+            }
+            if (!paused && records!=null)
+            {
+                records.Refresh(Today);
+                SyncRecord();
+            }
+        }
+
+        private void Update()
+        {
+            float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
+            if (Time.realtimeSinceStartup >= nextWeekCheck)
+            {
+                nextWeekCheck=Time.realtimeSinceStartup+1;
+                records.Refresh(Today);
+                if (page==Page.Challenge && invite.Active && invite.Week!=Today)
+                {
+                    invite=default;
+                    Notice(L("邀请已过期","Invitation expired"));
+                }
+            }
+            PollBoard();
+            _bannerTimer-=dt;
+            if (page==Page.Countdown && (countdown-=dt)<=0) page=Page.Running;
+            if(page==Page.Running)
+            {
+                HandlePointerInput();
+                int previousOffset=_engine.OffsetMeters;
+                if(_hitstopTimer>0) _hitstopTimer-=dt;
+                else
+                {
+                    bool guide=practice && !_engine.OnCord && _engine.VelU.y<0 && catches==0;
+                    _accumulator+=dt*(guide ? .25f : 1f);
+                    while(_accumulator>=BlazePhysicsEngine.FIXED_DT && _engine.State==RunState.Playing)
+                    {
+                        _engine.StepFixed();
+                        _accumulator-=BlazePhysicsEngine.FIXED_DT;
+                    }
+                }
+                cameraY-=(_engine.OffsetMeters-previousOffset)*10;
+                if(_engine.Endless && !practice && !exceeded && _engine.PeakMeters>goal && goal>0)
+                {
+                    exceeded=true;
+                    if(records.markers) Notice(friendGoal ? L("超越好友！","RIVAL PASSED") : L("个人新高！","NEW BEST"));
+                    PlayChordTone(12,.85f);
+                }
+                if(_engine.State!=RunState.Playing || (practice && catches>=3)) Finish();
+                else if(_engine.PosU.y-_engine.ChaserYU<220 && (_heartbeatCooldown-=dt)<=0)
+                {
+                    _heartbeatCooldown=.65f;
+                    iOSHapticsBridge.Play(HapticPreset.GuardianHeartbeat);
+                }
+            }
+            RenderFrame(dt);
+        }
+
+        private void RenderFrame(float dt)
+        {
+            bool moving=page==Page.Running;
+            if(moving || page==Page.Home) sceneClock+=dt;
+            float aspect=(float)Screen.width/Mathf.Max(1,Screen.height);
+            float w=Mathf.Min(1,.68f/aspect);
+            _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
+            float half=Mathf.Max(320,180/(w*aspect));
+            _mainCam.orthographicSize=half*.02f;
+            var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
+            if(moving)
+            {
+                float wanted=pos.y+half*.22f;
+                cameraY=Mathf.Lerp(cameraY,wanted,1-Mathf.Exp(-13*dt));
+                cameraY=Mathf.Clamp(cameraY,pos.y-half*.28f,pos.y+half*.5f);
+            }
+            var cam=new Vector3(0,cameraY*.02f,-13);
+            if(moving && (_shakeTimer-=dt)>0) cam+=(Vector3)Random.insideUnitCircle*(_shakeIntensity*.39f);
+            _mainCam.transform.position=cam;
+            bool home=page==Page.Home;
+            if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
+            _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale);
+            _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
+                _engine.IsInvincibleRush,moving||home?dt:0,home,_engine.OnCord,_engine.CordLoad);
+            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving);
+            // Keep both drag points under the fingers as the camera scrolls.
+            if (_isDragging && moving) UpdateStroke();
+            band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
+                _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
+                _isDragging?ScreenToLogicalU(dragTip):default);
+        }
+
+        private void HandlePointerInput()
+        {
+            if (_engine.State != RunState.Playing || _engine.OnCord || _engine.IsInvincibleRush)
+            {
+                _isDragging=false;
+                return;
+            }
+
+            bool pressed = false;
+            bool held = false;
+            bool released = false;
+            Vector2 screenPos = Vector2.zero;
+
+#if ENABLE_INPUT_SYSTEM
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+            {
+                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+                pressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
+                held = true;
+            }
+            else if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame)
+            {
+                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+                released = true;
+            }
+            else if (Mouse.current != null)
+            {
+                screenPos = Mouse.current.position.ReadValue();
+                pressed = Mouse.current.leftButton.wasPressedThisFrame;
+                held = Mouse.current.leftButton.isPressed;
+                released = Mouse.current.leftButton.wasReleasedThisFrame;
+            }
+#else
+            screenPos = Input.mousePosition;
+            pressed = Input.GetMouseButtonDown(0);
+            held = Input.GetMouseButton(0);
+            released = Input.GetMouseButtonUp(0);
+#endif
+
+
+            Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
+            if (pressed)
+            {
+                if ((practice && R(-142,223,284,46).Contains(gui)) || PauseRect.Contains(gui) || BoostRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
+                    return;
+                _isDragging=true;
+                dragStart=dragTip=screenPos;
+                drewValid=limitTick=false;
+            }
+            if (_isDragging && (held || released))
+            {
+                dragTip=screenPos;
+                UpdateStroke();
+            }
+            if (released || !held) _isDragging=false;
+        }
+
+        private void UpdateStroke()
+        {
+            var a=ScreenToLogicalU(dragStart);
+            var b=ScreenToLogicalU(dragTip);
+            float length=(b-a).magnitude;
+            if(length<_engine.Consts.minCordLengthU)
+            {
+                // A tap must not destroy a previously armed band.
+                if(drewValid) _engine.ActiveCord=default;
+                return;
+            }
+            _engine.SetOrUpdateCord(a,b);
+            bool atLimit=length>=_engine.CordLimit;
+            if(!drewValid || (atLimit && !limitTick))
+                iOSHapticsBridge.Play(HapticPreset.CordTensionTick);
+            drewValid=true;
+            limitTick|=atLimit;
+        }
+
+        private Vector2 ScreenToLogicalU(Vector2 screenPos)
+        {
+            Ray ray = _mainCam.ScreenPointToRay(screenPos);
+            Plane zPlane = new Plane(Vector3.back, Vector3.zero);
+            if (zPlane.Raycast(ray, out float enter))
+            {
+                return ConfigLoader.WorldToLogical(ray.GetPoint(enter));
+            }
+            return new Vector2(180f, _engine.PosU.y);
+        }
+
+        private void HandlePhysicsActionEvent(RunnerActionEvent evt, Vector2 posU, int param)
+        {
+            _kaneView.TriggerAction(evt);
+            if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
+            {
+                band.Release(_engine);
+                catches++;
+                _isDragging=false;
+            }
+
+            switch (evt)
+            {
+                case RunnerActionEvent.CordLoaded:
+                    _isDragging=false;
+                    iOSHapticsBridge.Play(HapticPreset.CordCompression);
+                    PlayChordTone(-14, .18f+.15f*Mathf.Clamp01(_engine.CordDepth/32));
+                    break;
+
+                case RunnerActionEvent.BounceGood:
+                    PlayChordTone(0, 0.55f);
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    break;
+
+                case RunnerActionEvent.BouncePerfect:
+                    _shakeTimer = 0.12f;
+                    _shakeIntensity = 0.10f;
+                    int idx = Mathf.Clamp(param, 1, 3);
+                    PlayChordTone(ComboSemitones[idx], 0.95f);
+                    iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
+                    _bannerPopup = "PERFECT   " + param + " / 3";
+                    _bannerTimer = 1.0f;
+                    break;
+
+                case RunnerActionEvent.JetWingTriggered:
+                    _shakeTimer = 0.35f;
+                    _shakeIntensity = 0.22f;
+                    PlayChordTone(12, 1.0f);
+                    iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
+                    _bannerPopup = L("三连 · 翼装冲刺","JET WINGS");
+                    _bannerTimer = 1.8f;
+                    break;
+
+                case RunnerActionEvent.OverdriveTriggered:
+                    _shakeTimer = 0.35f;
+                    _shakeIntensity = 0.20f;
+                    PlayChordTone(12, 1.0f);
+                    iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
+                    _bannerPopup = L("氮气冲刺","OVERDRIVE");
+                    _bannerTimer = 2.0f;
+                    break;
+
+                case RunnerActionEvent.BrittleRockSmashed:
+                    _hitstopTimer = 0.045f;
+                    _shakeTimer = 0.18f;
+                    _shakeIntensity = 0.18f;
+                    PlayChordTone(7, 0.9f);
+                    _bannerPopup = L("破甲碎岩  +5","SHATTER  +5");
+                    _bannerTimer = 0.9f;
+                    break;
+
+                case RunnerActionEvent.WallKickLeft:
+                case RunnerActionEvent.WallKickRight:
+                    PlayChordTone(2, 0.5f);
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    break;
+
+                case RunnerActionEvent.DomeSmashedClear:
+                    
+                    _shakeTimer = 0.40f;
+                    _shakeIntensity = 0.28f;
+                    PlayChordTone(12, 1.0f);
+                    break;
+            }
+        }
+
+        private void PlayChordTone(int semitoneOffset, float vol)
+        {
+            if (_sfxSource == null || _baseToneClip == null) return;
+            _sfxSource.pitch = Mathf.Pow(1.059463f, semitoneOffset);
+            _sfxSource.PlayOneShot(_baseToneClip, vol);
+        }
+
+    }
+}

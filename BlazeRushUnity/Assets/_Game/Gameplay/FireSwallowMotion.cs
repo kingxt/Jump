@@ -1,0 +1,194 @@
+using BlazeRush.Core;
+using UnityEngine;
+
+namespace BlazeRush.Gameplay
+{
+    // Poses use the prefab's local joint axes. Simulation owns world motion.
+    internal sealed class FireSwallowMotion
+    {
+        readonly Transform hips, chest, head, compass;
+        readonly Transform[,] tails = new Transform[2,6];
+        readonly Side[] sides = new Side[2];
+        readonly SkinnedMeshRenderer skin;
+        readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+        static readonly int Charge = Shader.PropertyToID("_Charge");
+        RunnerActionEvent trick;
+        float time, elapsed, duration, heading, sail, descent, air, offset;
+        bool fresh, lastShowcase;
+
+        sealed class Side
+        {
+            public Transform arm, elbow, wrist, thigh, knee, foot, wing;
+        }
+
+        public FireSwallowMotion(SkinnedMeshRenderer renderer)
+        {
+            skin = renderer;
+            var bones = skin.bones;
+            Transform Joint(string name) => System.Array.Find(bones, b => b.name == name);
+            hips = Joint("Hips"); chest = Joint("Chest"); head = Joint("Head"); compass = Joint("Core");
+            for (int i=0; i<2; i++)
+            {
+                string side = i==0 ? "R" : "L";
+                sides[i] = new Side {
+                    arm=Joint("UpperArm"+side), elbow=Joint("Forearm"+side), wrist=Joint("Hand"+side),
+                    thigh=Joint("Thigh"+side), knee=Joint("Shin"+side), foot=Joint("Foot"+side),
+                    wing=Joint("Wing"+side)
+                };
+                for (int j=0; j<6; j++) tails[i,j] = Joint($"Scarf{i}_{j}");
+            }
+            Reset();
+        }
+
+        public void Reset()
+        {
+            trick=RunnerActionEvent.None;
+            time=elapsed=duration=sail=descent=offset=0;
+            heading=1;
+            air=-1;
+            fresh=true;
+        }
+
+        public void Trigger(RunnerActionEvent action)
+        {
+            switch(action)
+            {
+                case RunnerActionEvent.CordLoaded: duration=0; break;
+                case RunnerActionEvent.BounceGood: duration=.53f; break;
+                case RunnerActionEvent.BouncePerfect: duration=.61f; break;
+                case RunnerActionEvent.WallKickLeft:
+                case RunnerActionEvent.WallKickRight: duration=.37f; break;
+                case RunnerActionEvent.JetWingTriggered:
+                case RunnerActionEvent.OverdriveTriggered: duration=0; break;
+                default: return;
+            }
+            elapsed=0; trick=action;
+        }
+
+        static float Ease(float a,float b,float v) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,v));
+        static void Rotate(Transform t,float x,float y,float z,float weight)
+        {
+            t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(x,y,z),weight);
+        }
+
+        public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load)
+        {
+            if (lastShowcase!=showcase) Reset();
+            lastShowcase=showcase;
+            if (!fresh && dt<=0) return;
+            float follow=fresh?1:1-Mathf.Exp(-21*dt);
+            time+=dt;
+            elapsed+=dt;
+            float t=duration>0 ? Mathf.Clamp01(elapsed/duration) : 1;
+            bool flip=trick==RunnerActionEvent.BounceGood;
+            bool spin=trick==RunnerActionEvent.BouncePerfect;
+            bool wall=trick==RunnerActionEvent.WallKickLeft || trick==RunnerActionEvent.WallKickRight;
+            float press=onCord ? load : 0;
+            float tuck=Ease(.09f,.29f,t)*(1-Ease(.70f,.96f,t));
+            float turn=Ease(.12f,.94f,t)*360;
+            float kick=wall ? 1-Ease(.37f,1,t) : 0;
+            float stretch=Ease(.06f,.46f,t);
+            float wave=Mathf.Sin(time*4.6f);
+            float face=showcase ? 1 : Mathf.Abs(velocity.x)>35 ? Mathf.Sign(velocity.x) : Mathf.Sign(heading);
+            if(wall && t<1) face=trick==RunnerActionEvent.WallKickLeft ? 1 : -1;
+            heading=Mathf.Lerp(heading,face,fresh ? 1 : 1-Mathf.Exp(-15*dt));
+            sail=Mathf.Lerp(sail, flying && !showcase ? 1:0,follow);
+            descent=onCord ? 1 : Mathf.Lerp(descent,showcase?0:Ease(75,-185,velocity.y),follow);
+            if (onCord) follow=1;
+            air=Mathf.Lerp(air,showcase?-.43f:Mathf.Clamp(-velocity.y/480,-1,1),fresh?1:1-Mathf.Exp(-10*dt));
+            float lateral=Mathf.Clamp(velocity.x/480,-1,1);
+            float yaw=showcase ? -52+wave*4 : -heading*(49-26*descent-26*sail+12*kick);
+            float lean=showcase ? -5 : -lateral*14-6*heading*(1-descent)-heading*12*kick;
+            // Keep the feet near the contact point on approach. Roll around the pelvis in flight.
+            offset=Mathf.Lerp(offset,showcase?0:.45f*descent+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
+            hips.localPosition=new Vector3(0,offset,0);
+            hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
+            float twist=(1-descent)*heading;
+            Rotate(chest,-9-10*descent-23*press+12*sail,-6*twist+24*tuck,5*twist+wave*2,follow);
+            Rotate(head,showcase?27:23-15*descent+10*sail-26*tuck,heading*(showcase?28:19),-4*heading,follow);
+
+            for(int i=0;i<2;i++)
+            {
+                Side limb=sides[i];
+                int s=i*2-1;
+                bool leading=s*face<0;
+                float a=leading ? -54 : 74, elbow=leading ? 17 : 73, spread=leading ? 29 : 17;
+                a+=wave*(showcase ? 4 : 2);
+                elbow+=Mathf.Cos(time*4.6f)*(showcase ? 5 : 2);
+                float thigh=leading?95:-31, knee=leading?-103:-11, foot=leading?26:-11;
+                // On descent open the arms, stagger the feet and prepare to catch the line.
+                a=Mathf.Lerp(a,-12+6*s,descent); elbow=Mathf.Lerp(elbow,31,descent);
+                spread=Mathf.Lerp(spread,69+6*wave,descent);
+                thigh=Mathf.Lerp(thigh,leading?32:10,descent);
+                knee=Mathf.Lerp(knee,leading?-52:-13,descent);
+                foot=Mathf.Lerp(foot,leading?-7:4,descent);
+                float legOut=4+9*descent;
+                thigh+=wave*(leading ? 3 : -3);
+                if(press>0)
+                {
+                    a=Mathf.Lerp(a,-42,press); elbow=Mathf.Lerp(elbow,40,press);
+                    thigh=Mathf.Lerp(thigh,65,press); knee=Mathf.Lerp(knee,-98,press);
+                    foot=Mathf.Lerp(foot,32,press);
+                }
+                if(flip || spin)
+                {
+                    a=Mathf.Lerp(a,flip?32:leading?-28:45,tuck);
+                    elbow=Mathf.Lerp(elbow,flip?88:35,tuck);
+                    spread=Mathf.Lerp(spread,flip?18:63,tuck);
+                    thigh=Mathf.Lerp(thigh,flip?117:leading?93:4,tuck);
+                    knee=Mathf.Lerp(knee,flip?-132:leading?-8:-95,tuck);
+                    legOut+=tuck*(spin?32:6);
+                }
+                if(kick>0)
+                {
+                    thigh=Mathf.Lerp(thigh,leading?40-75*stretch:77,kick);
+                    knee=Mathf.Lerp(knee,leading?-104+99*stretch:-104,kick);
+                    legOut+=kick*(leading?35:7);
+                    a=Mathf.Lerp(a,leading?80:-33,kick);
+                    spread=Mathf.Lerp(spread,leading?37:50,kick);
+                    elbow=Mathf.Lerp(elbow,leading?41:24,kick);
+                }
+                a=Mathf.Lerp(a,leading?-36:152,sail);
+                elbow=Mathf.Lerp(elbow,leading?16:21,sail);
+                spread=Mathf.Lerp(spread,leading?21:13,sail);
+                thigh=Mathf.Lerp(thigh,leading?36:-16,sail);
+                knee=Mathf.Lerp(knee,leading?-61:-5,sail);
+                Rotate(limb.arm,a,0,s*spread,follow);
+                Rotate(limb.elbow,elbow,0,-s*8,follow);
+                Rotate(limb.wrist,5,0,s*5,follow);
+                Rotate(limb.thigh,thigh,0,s*legOut,follow);
+                Rotate(limb.knee,knee,0,0,follow);
+                Rotate(limb.foot,foot,-s*7,0,follow);
+                limb.wing.localScale=Vector3.one*Mathf.Max(.001f,sail);
+                limb.wing.localRotation=Quaternion.Euler(0,-s*13,s*(-64*(1-sail)+3*wave));
+                // Two flexible tails with delayed waves. Wind follows vertical speed.
+                for (int j=0;j<6;j++)
+                {
+                    float ripple=Mathf.Sin(time*11-j*.91f+i*1.16f);
+                    float pitch=j==0 ? air*35+5-i*22+ripple*6 : ripple*(9+j*1.8f);
+                    float sweep=j==0 ? -90-heading*49-5*i : ripple*5;
+                    Rotate(tails[i,j],0,sweep,pitch,follow);
+                }
+            }
+            if(onCord)
+            {
+                // Align the lowest shoe with the spring even as both knees compress.
+                float sole=float.MaxValue;
+                foreach (var limb in sides)
+                {
+                    Vector3 toe=limb.foot.TransformPoint(0,-.072f,-.096f);
+                    Vector3 heel=limb.foot.TransformPoint(0,-.072f,.032f);
+                    sole=Mathf.Min(sole,hips.parent.InverseTransformPoint(toe).y);
+                    sole=Mathf.Min(sole,hips.parent.InverseTransformPoint(heel).y);
+                }
+                offset+=.024f-sole;
+                hips.localPosition=new Vector3(0,offset,0);
+            }
+            float charge=showcase ? .3f : Mathf.Max(armor ? .5f : 0, sail);
+            compass.localScale=Vector3.one*(1+charge*(.13f+wave*.1f));
+            properties.SetFloat(Charge,Mathf.Max(load,charge));
+            skin.SetPropertyBlock(properties);
+            fresh=false;
+        }
+    }
+}

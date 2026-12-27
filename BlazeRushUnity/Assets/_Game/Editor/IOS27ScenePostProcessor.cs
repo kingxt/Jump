@@ -1,0 +1,132 @@
+#if UNITY_EDITOR && UNITY_IOS
+using System.IO;
+using UnityEditor;
+using UnityEditor.Callbacks;
+using UnityEditor.iOS.Xcode;
+
+namespace BlazeRush.EditorTools
+{
+    /// <summary>
+    /// Automatically links CoreHaptics, enables 120Hz ProMotion, and properly attaches
+    /// UIWindowScene via UnitySceneDelegate for Xcode 27 / iOS 27 SDK (preventing black screen!).
+    /// </summary>
+    public static class IOS27ScenePostProcessor
+    {
+        // Unity 6000.0.0f1 uses ln -sF with the directory itself as destination.
+        // macOS can replace that directory with a symlink to Libraries.
+        static string FixGameAssemblyLinks(string project)
+        {
+            const string original = @"mkdir -p ""$CONFIGURATION_TEMP_DIR/artifacts/arm64/buildstate/""
+ln -sF ""$PROJECT_DIR/Il2CppOutputProject"" ""$CONFIGURATION_TEMP_DIR/artifacts/arm64/buildstate""
+ln -sF ""$PROJECT_DIR/Libraries"" ""$CONFIGURATION_TEMP_DIR/artifacts/arm64/buildstate""";
+            const string replacement = @"buildstate=""${CONFIGURATION_TEMP_DIR:?}/artifacts/arm64/buildstate""
+if [ -L ""$buildstate"" ]; then
+    /bin/unlink ""$buildstate"" || exit 1
+fi
+mkdir -p ""$buildstate"" || exit 1
+for name in Il2CppOutputProject Libraries; do
+    /bin/ln -sfn ""$PROJECT_DIR/$name"" ""$buildstate/$name"" || exit 1
+done";
+
+            // Shell scripts are stored as quoted, escaped strings in project.pbxproj.
+            string Encode(string script) => script.Replace("\r\n", "\n")
+                .Replace("\"", "\\\"").Replace("\n", "\\n");
+            return project.Replace(Encode(original), Encode(replacement));
+        }
+
+        [PostProcessBuild(999)]
+        public static void OnPostProcessBuild(BuildTarget target, string pathToBuiltProject)
+        {
+            if (target != BuildTarget.iOS) return;
+
+            // 1. Link CoreHaptics.framework into UnityFramework target
+            string pbxPath = PBXProject.GetPBXProjectPath(pathToBuiltProject);
+            var pbx = new PBXProject();
+            pbx.ReadFromFile(pbxPath);
+            string ufwGuid = pbx.GetUnityFrameworkTargetGuid();
+            pbx.AddFrameworkToProject(ufwGuid, "CoreHaptics.framework", true);
+            pbx.AddFrameworkToProject(ufwGuid, "GameKit.framework", false);
+#if BLAZE_GAME_CENTER
+            string main = pbx.GetUnityMainTargetGuid();
+            string entitlements = pbx.GetBuildPropertyForAnyConfig(main,"CODE_SIGN_ENTITLEMENTS");
+            if(string.IsNullOrEmpty(entitlements)) entitlements = "BlazeRush.entitlements";
+            string file = Path.Combine(pathToBuiltProject,entitlements);
+            var caps = new PlistDocument();
+            if(File.Exists(file)) caps.ReadFromFile(file);
+            caps.root.SetBoolean("com.apple.developer.game-center", true);
+            caps.WriteToFile(file);
+            pbx.SetBuildProperty(main,"CODE_SIGN_ENTITLEMENTS",entitlements);
+#endif
+            File.WriteAllText(pbxPath, FixGameAssemblyLinks(pbx.WriteToString()));
+
+            // 2. Update Info.plist
+            string plistPath = Path.Combine(pathToBuiltProject, "Info.plist");
+            var plist = new PlistDocument();
+            plist.ReadFromFile(plistPath);
+            plist.root.SetBoolean("CADisableMinimumFrameDuration", true);
+            plist.root.SetBoolean("CADisableMinimumFrameDurationOnPhone", true);
+
+            var urls = plist.root.values.TryGetValue("CFBundleURLTypes", out var existing)
+                ? existing.AsArray() : plist.root.CreateArray("CFBundleURLTypes");
+            var scheme = urls.AddDict();
+            scheme.SetString("CFBundleURLName","com.kingxt.blazerush.climb");
+            scheme.CreateArray("CFBundleURLSchemes").AddString("blazerush");
+#if BLAZE_GAME_CENTER
+            plist.root.SetString("NSGKFriendListUsageDescription","Show friends’ climbing records for weekly challenges.");
+#endif
+            PlistElementDict manifest = plist.root.CreateDict("UIApplicationSceneManifest");
+            manifest.SetBoolean("UIApplicationSupportsMultipleScenes", false);
+            PlistElementDict configs = manifest.CreateDict("UISceneConfigurations");
+            PlistElementArray appRole = configs.CreateArray("UIWindowSceneSessionRoleApplication");
+            PlistElementDict defCfg = appRole.AddDict();
+            defCfg.SetString("UISceneConfigurationName", "Default Configuration");
+            defCfg.SetString("UISceneDelegateClassName", "UnitySceneDelegate");
+            plist.WriteToFile(plistPath);
+
+            // 3. Patch Classes/UnityAppController.mm so UIWindow ALWAYS binds to UIWindowScene (even when Unattached during willConnectToSession!)
+            string appCtrlPath = Path.Combine(pathToBuiltProject, "Classes/UnityAppController.mm");
+            if (File.Exists(appCtrlPath))
+            {
+                string src = File.ReadAllText(appCtrlPath);
+                if (!src.Contains("UnitySceneDelegate"))
+                {
+                    // Allow pickStartupWindowScene to pick Unattached UIWindowScene during scene:willConnectToSession:
+                    src = src.Replace(
+                        "return foregroundScene ? foregroundScene : backgroundScene;",
+                        "if (foregroundScene) return foregroundScene;\n    if (backgroundScene) return backgroundScene;\n    for (UIScene* s in scenes) { if ([s isKindOfClass:[UIWindowScene class]]) return (UIWindowScene*)s; }\n    return nil;"
+                    );
+
+                    // Defer initUnityWithApplication from didFinishLaunching until scene:willConnectToSession: attaches UIWindowScene!
+                    src = src.Replace(
+                        "[self initUnityWithApplication: application];\n    return YES;",
+                        "// Deferred to UnitySceneDelegate scene:willConnectToSession: under UIScene lifecycle\n    return YES;\n}\n\n" +
+                        "- (UISceneConfiguration*)application:(UIApplication*)application configurationForConnectingSceneSession:(UISceneSession*)connectingSceneSession options:(UISceneConnectionOptions*)options\n{\n" +
+                        "    UISceneConfiguration* config = [[UISceneConfiguration alloc] initWithName:@\"Default Configuration\" sessionRole:connectingSceneSession.role];\n" +
+                        "    config.delegateClass = NSClassFromString(@\"UnitySceneDelegate\");\n" +
+                        "    return config;"
+                    );
+
+                    src += "\nextern \"C\" void BlazeOpenURL(NSURL *url);\n@interface UnitySceneDelegate : UIResponder <UIWindowSceneDelegate>\n@property (nonatomic, strong) UIWindow *window;\n@end\n" +
+                           "@implementation UnitySceneDelegate\n" +
+                           "- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {\n" +
+                           "    UnityAppController *ctrl = GetAppController();\n" +
+                           "    [ctrl initUnityWithApplication:[UIApplication sharedApplication]];\n" +
+                           "    if ([scene isKindOfClass:[UIWindowScene class]] && ctrl.window != nil) {\n" +
+                           "        ctrl.window.windowScene = (UIWindowScene *)scene;\n" +
+                           "        [ctrl.window makeKeyAndVisible];\n" +
+                           "    }\n" +
+                           "    self.window = ctrl.window;\n    BlazeOpenURL(connectionOptions.URLContexts.anyObject.URL);\n" +
+                           "}\n" +
+                           "- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts { BlazeOpenURL(contexts.anyObject.URL); }\n" +
+                           "- (void)sceneDidBecomeActive:(UIScene *)scene { [GetAppController() applicationDidBecomeActive:[UIApplication sharedApplication]]; }\n" +
+                           "- (void)sceneWillResignActive:(UIScene *)scene { [GetAppController() applicationWillResignActive:[UIApplication sharedApplication]]; }\n" +
+                           "- (void)sceneWillEnterForeground:(UIScene *)scene { [GetAppController() applicationWillEnterForeground:[UIApplication sharedApplication]]; }\n" +
+                           "- (void)sceneDidEnterBackground:(UIScene *)scene { [GetAppController() applicationDidEnterBackground:[UIApplication sharedApplication]]; }\n" +
+                           "@end\n";
+                    File.WriteAllText(appCtrlPath, src);
+                }
+            }
+        }
+    }
+}
+#endif

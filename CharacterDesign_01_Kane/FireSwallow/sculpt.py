@@ -1,0 +1,283 @@
+"""Fire Swallow mesh source. Units cm, Y up, -Z forward, origin at pelvis.
+Run with Python 3 and numpy, passing a temporary output directory."""
+import math, numpy as np, struct, sys
+from pathlib import Path
+V,F,C,W=[],[],[],[]
+bones=[]
+def bone(name,parent,x,y,z):
+    global B
+    B=len(bones)
+    bones.append((name,parent,(x,y,z)))
+    return B
+def unit(v):
+    return v/max(1e-8,np.linalg.norm(v))
+def color(c):
+    if isinstance(c,str): return tuple(bytes.fromhex(c))+(0,)
+    return c
+def emit(p,c,b):
+    V.append(p); C.append(color(c)); W.append(b if isinstance(b,tuple) else (b,b,0))
+def loft(rings,c,n=16,b=None):
+    start=len(V)
+    for j,(center,u,v) in enumerate(rings):
+        idx=len(V)
+        for i in range(n):
+            a=math.tau*i/n
+            p=center+u*np.cos(a)+v*np.sin(a)
+            emit(p,c(p,j,i) if callable(c) else c,b(p,j) if callable(b) else B if b is None else b)
+        if j:
+            for i in range(n):
+                a=idx+i; d=idx+(i+1)%n
+                F.extend([(a-n,a,d),(a-n,d,d-n)])
+    end=len(V)-n
+    for i in range(1,n-1):
+        F.extend([(start,start+i,start+i+1),(end,end+i+1,end+i)])
+def body(c,rows,n=18,b=None):
+    # y, x radius, depth radius, centre Z, centre X
+    rings=[]
+    for row in rows:
+        y,w,d,z,x=(*row,0,0)[:5]
+        rings.append((np.array([x,y,z]),np.array([w,0,0]),np.array([0,0,d])))
+    loft(rings,c,n,b)
+def ball(c,x,y,z,w,h,d,n=12,m=8,b=None):
+    body(c,[(y+h*math.sin(a),w*math.cos(a),d*math.cos(a),z,x) for a in np.linspace(-1.53,1.53,m+1)],n,b)
+def tube(c,rows,n=9,b=None,axis=(0,0,1)):
+    # Follow a curved centreline, variable elliptical sections.
+    p=np.array([r[:3] for r in rows],float)
+    rings=[]
+    for i,r in enumerate(rows):
+        t=unit(p[min(len(p)-1,i+1)]-p[max(0,i-1)])
+        u=unit(np.cross(t,axis))
+        v=unit(np.cross(u,t))
+        rings.append((p[i],u*r[3],v*(r[4] if len(r)>4 else r[3])))
+    loft(rings,c,n,b)
+def line(c,pts,r,n=7,b=None,axis=(0,0,1)):
+    tube(c,[(*p,r) for p in pts],n,b,axis)
+def lock(c,pts,width,depth,b=None,n=12,steps=10):
+    rings=[]
+    for t in np.linspace(0,1,steps):
+        u=1-t
+        p=np.array([u**3,3*u*u*t,3*u*t*t,t**3])@np.array(pts)
+        w=(0.68+0.52*math.sin(t*4.55))*(1-t**4)**.52+.009
+        rings.append((*p,w*width,w*depth))
+    tube(c,rings,n,b)
+def shade(c,k):
+    return tuple(min(255,int(x*k)) for x in color(c)[:3])+(color(c)[3],)
+# Hand-painted palette. Alpha is emissive intensity.
+coat='ff6817'; orange='f14a0c'; sun='ff9732'; cream='fff1ce'; white='fff9e7'
+navy='26223b'; pants='322d46'; soft='443c54'; belt='372531'; dark='201627'
+red='e51924'; fire='ff4121'; wine='921024'; gold='ffb333'; bronze='aa5121'
+skin='ca703e'; light='df8350'; shadow='914025'; hair='401f21'; coffee='271521'
+cyan=(45,255,220,195); jewel=(255,192,47,160)
+hips=bone('Hips',-1,0,0,0)
+spine=bone('Chest',hips,0,14,0)
+head=bone('Head',spine,0,57,0)
+# Sculpted planes of cheeks, jaw, forehead and ears.
+body(light,[(57.7,2,2,-5),(58.1,4.1,4,-4),(59.3,6,6,-2.8),(61,7.9,7.15,-2),
+ (64,9.8,8.7,-1),(66.8,10.15,9.45,-.45),(70,10.25,9.9,-.35),
+ (74,10.6,10.1),(78,10,9.5),(81,7,6),(82,3,3)],32)
+for s in [-1,1]:
+    ball(light,s*10.05,65.2,.05,2.35,3.36,1.65)
+    ball(skin,s*10.7,65.25,-1,1.4,2.12,.89)
+    ball(light,s*10,64,-1.6,.8,1.14,.54)
+    # Tapered almond eye, eyelid, amber iris and glints.
+    def eye(x,y,z):
+        return (s*x,y,-10.1+.047*x*x+z)
+    for col,expand,z in [('532123',.22,.03),('fff4de',0,-.08)]:
+        tube(col,[(*eye(x,y,z),h+expand,.36+expand*.15) for x,y,h in
+            [(1.35,66,.06),(2.3,66.14,.88),(3.6,66.32,1.32),(4.95,66.54,1.4),(6.3,66.65,.94),(7.2,66.67,.04)]],12)
+    for col,r,z in [('51241b',1.38,-.33),('ad4e15',1.16,-.44),('281320',.78,-.61)]:
+        ball(col,*eye(3.99,66.6,z),r,r*1.02,.49,14,8)
+    ball(white,*eye(3.72,67.06,-1.09),.32,.32,.16,9,5)
+    ball('ffbc37',*eye(4.22,65.7,-.89),.32,.22,.13,8,5)
+    tube(coffee,[(*eye(x,y,-.47),r,.38) for x,y,r in [(1.05,68,.19),(2.1,68.32,.71),(4.8,69.8,.87),(6.6,70.2,.52),(8.15,69.6,.05)]])
+    tube(shadow,[(*eye(x,y,-.09),r,.15) for x,y,r in [(5.3,64,.04),(6.3,64.2,.15),(7,64.4,.02)]],6)
+body(light,[(63,1.12,.44,-9.58),(63.8,1.52,1.42,-10.12),(64.6,1.02,1.26,-10.04),(67,.48,.46,-9.85)],12)
+tube('ffd29b',[(-1.88,64.2,-9.75,.28,.12),(-1.18,64.38,-10.72,.49,.15),(0,64.59,-11.32,.51,.12),(1.42,64.88,-10.36,.44,.14),(1.9,64.95,-9.8,.24,.1)],8)
+# Smirk
+tube('62201c',[(-3.55,61.64,-8.57,.07,.18),(-2,61.43,-9.05,.34,.22),(0,61.35,-9.29,.58,.23),(2,61.62,-9.11,.69,.21),(3.45,62.05,-8.69,.38,.18),(4.45,62.65,-8.18,.035,.15)])
+tube('fff6dc',[(-2.62,61.63,-8.99,.055,.13),(0,61.51,-9.48,.36,.12),(2,61.81,-9.28,.41,.15),(3.74,62.35,-8.77,.05,.13)])
+# Sculpted silhouette with swept locks and contrasting flame fringe.
+body(hair,[(62,5.3,4.25,5.65),(66,10,7,4),(71,11.05,9.5,2.2),(75,11.95,11.5,.6),(80,11.9,11.6,0),(84,9.3,8.6,1),(86,4.3,4.1,1)],24)
+for s in [-1,1]:
+    lock(coffee,[(s*9,76,-3),(s*10,71,-4),(s*10,67,-4),(s*9.4,64,-4)],1.75,1.62)
+    for j in range(3):
+        y=66+j*5.4
+        lock([coffee,hair,'4c2524'][j],[(s*6,y,4),(s*13,y+1,6),(s*11,y-3,10),(s*(14+j*2.45),y+3,12)],3.1+j*.55,4.25)
+    lock(hair,[(s*5,78,1),(s*13,78,3),(s*12,82,6),(s*14,87,9)],4.5,5)
+for k,(col,p,w,d) in enumerate([
+    ('512623',[(-1,79,-2),(-4,89,-3),(-15,78,1),(-19,89,4)],5.7,6.3),
+    ('442223',[(6,81,3),(2,90,4),(-5,82,13),(-11,94,14)],5.7,5.5),
+    ('522922',[(3,80,-5),(3,95,-3),(-7,90,1),(-9.6,99,3)],5.55,5.1),
+    ('5d2a22',[(2,79,-8),(-4,86,-9),(-11,78,-6),(-16.4,87,-6)],3.9,3.5),
+    ('522424',[(6,77,-6),(12,80,-5),(14,85,-1),(10,90,1)],4.6,5.5),
+    ('ff6d0a',[(5,77,-11),(3,81,-10),(10,83,-10),(7,88,-7)],2.18,2),
+    ('ff8b10',[(5,77,-11),(10,80,-12),(13,76,-10),(14,70,-7)],2.15,2.38),
+    ('ff5909',[(5,77,-11),(6,74,-13),(9,74,-11),(9.8,69,-8)],1.6,1.54)]):
+    lock(col,p,w,d)
+# Curved aviator goggles
+for s in [-1,1]:
+    line(belt,[(s*7.5,74,-8),(s*11,73.9,-4),(s*11.3,73,2),(s*8.5,72,8),(0,72,11.6)],1.53)
+    ball(gold,s*10.5,74,-5.7,1.52,2.07,1.59)
+    for col,w,h,d,z in [(dark,6,3.9,1.95,-9.28),(gold,5.65,3.5,1.76,-9.92),('124854',5.23,3.22,1.8,-10.25),('17c7d2',4.92,2.92,1.82,-10.49)]:
+        start=len(V)
+        ball(col,s*4.93,75.06,z,w,h,d,20,10)
+        for j in range(start,len(V)):
+            x,y,zz=V[j]; V[j]=[x,y+(abs(x)-5)*.17,zz+(abs(x)-5)*.36]
+    tube('b9fffe',[(s*2.7,76.5,-12.84,.04),(s*4.1,77,-12.19,.26),(s*6.65,77.22,-10.97,.08)],7)
+tube(gold,[(-1.18,75,-12.23,.72),(0,74.6,-12.1,.55),(1.18,75,-12.23,.72)])
+B=spine
+body(skin,[(48,6.3,5.4),(55,4.9,5),(61,4.7,4.6)],16)
+def waist(p,j):return (hips,spine,np.clip((p[1]-9)/17,0,1))
+body(coat,[(11.5,12,7.6),(13,14.05,9),(14,14.9,9.8),(16,16.15,10.25),(20,15.7,10.33),(26,14.7,9.5),(33,15.2,10.1),(41,17.2,10.8),(45,17.4,10.35),(49,15.3,8.8),(52,10,7.2),(53,6,6.4)],26,waist)
+body(orange,[(9,13.4,9.1),(9.8,14.3,9.67),(13,14.74,9.6),(13.6,14.4,9.37)],26,waist)
+for s in [-1,1]:
+    # diagonal pockets, shoulder panel and harness
+    line(belt,[(s*6.8,18,-9.92),(s*11.92,23.2,-6.97)],.79,9,waist)
+    line(sun,[(s*6.55,18.95,-9.95),(s*11.57,23.96,-7.3)],.35,7,waist)
+    ball(cream,13*s,45,0,5.89,5.8,7.75,16)
+    tube(belt,[(s*x,y,z,w,d) for x,y,z,w,d in [(16,24,-.3,1.4,1.4),(15.2,28,-3.7,1.6,1.35),(12.6,35,-7,1.7,1),(10,42,-9,1.7,.9),(10.7,48,-7,1.75,.97),(11.5,51,-3,1.85,1.5),(11.4,51.6,0,1.8,1.76),(11,51,4,1.6,1.23),(9.4,47,7.85,1.6,.79),(6,41,10.52,1.68,.86)]],10)
+    tube(belt,[(s*16.2,24,1,1.35),(s*14.2,28,5.4,1.55),(s*8,33,9,1.65),(s*5.4,37,10.2,1.63)])
+    for col,z,w,h in [(bronze,-9.5,2.09,2.25),(gold,-9.98,1.94,1.68)]:
+        tube(col,[(10.8*s,39-h,z,w,.58),(10.3*s,39+h,z,w,.58)],8)
+    line(cream,[(s*8.7,40.3,-10.4),(s*11.96,40.5,-10.4)],.2)
+for col,width,z in [(orange,.96,0),(belt,.44,-.42),(gold,.19,-.72)]:
+    line(col,[(0,y,p+z) for y,p in [(9,-9.36),(13.3,-9.56),(16,-10.48),(20,-10.56),(26,-9.58),(33,-10.22),(41,-10.92),(46,-10.38)]],width,8,waist)
+ball(gold,.2,42,-11.9,.87,1.7,.48)
+# Scarf overlapping folded cowl
+body(wine,[(47,8.5,7.3),(50,12.25,10.45),(54,12.06,10.43),(57,10.4,9.1),(58,7.9,7)],24)
+for j in range(3):
+    pts=[]
+    for t in np.linspace(-math.pi,math.pi,31):
+        f=max(0,math.cos(t))
+        pts.append(((11.52-.68*j)*math.sin(t),50.85+2.68*j-4*f**4+1.35*math.sin(t*2+j*2),-(9.55+1.55*f-.37*j)*math.cos(t),1.92,2.33))
+    tube([wine,red,'fa2823'][j],pts,10,axis=(0,1,0))
+# Cloth pennants. Seamless weighted sections with independent joints.
+tails=[]
+for j in range(2):
+    parent=spine
+    x=1.5+j*1.8
+    chain=[]
+    for i in range(6):
+        parent=bone('Scarf%d_%d'%(j,i),parent,x+11*i,54-j*3,9.5+2.2*j)
+        chain.append(parent)
+    tails.append(chain)
+    def cloth(p,i):
+        f=np.clip((p[0]-x)/11,0,5); k=min(int(f),4)
+        return chain[k],chain[k+1],f-k
+    tube(lambda p,k,i:shade(fire if k>=16 else red,1 if i<4 else .89),
+        [(x+3.01*k,54-j*3,9.5+2.2*j,(2.95+.9*j+math.sin(k*.47)*.46)*min(1,(20.1-k)/5),.45) for k in range(21)],8,cloth)
+# Compass housing, rose and glowing centre
+B=spine
+for col,z,r,d in [(belt,11,8.95,2.64),(bronze,12.24,8.24,2.14),(gold,13.3,7.92,1.52),('842d12',14.35,6.7,1),('ee6812',14.87,5.85,.83)]:
+    ball(col,0,39,z,r,r,d,16,8)
+for k in range(0,8,2):
+    dx,dy=math.cos(k*math.pi/4), math.sin(k*math.pi/4)
+    tube(gold,[(r*dx,39+r*dy,z,w,d) for r,z,w,d in [(2.35,15.8,.36,1.1),(6.25,15.5,1.49,1.14),(11 if k%2==0 else 7.65,14,.05,.05)]],4)
+gem=bone('Core',spine,0,39,16)
+body((255,148,16,102),[(34,.1,.1,16),(39,3.48,2.12,16),(44,.1,.1,16)],4)
+for s,side in [(-1,'R'),(1,'L')]:
+    # Fan of tapered mechanical feathers, sliding into the compass in standby.
+    B=bone('Wing'+side,spine,s*5.6,39,12)
+    for j in range(3):
+        for col,h,shift,z in [(bronze,1.04,0,0),(gold,1,0,-.35),(jewel,.22,-.7,-1.35)]:
+            tube(col,[(s*(5.6+x*(1-.109*j)),39+x*(.39-.26*j)+w*shift,12+z+j*1.66,w*h,d) for x,w,d in [(0,1,1),(12,4.6,1.2),(30,6.4,1.25),(48,4.6,.85),(63,1.95,.55),(71,.1,.1)]],6)
+    arm=bone('UpperArm'+side,spine,17*s,44.3,0)
+    elbow=bone('Forearm'+side,arm,19.2*s,23,0)
+    hand=bone('Hand'+side,elbow,20.5*s,5,0)
+    def sleeve(p,i):return (arm,elbow,np.clip((28-p[1])/10,0,1))
+    def limb(col,rows,b=None,n=14):
+        body(col,[(y,w,d,z,x*s) for y,x,w,d,z in rows],n,b)
+    limb(coat,[(20,19.4,4.6,4.8,0),(21,19.4,5.8,5.73,0),(23,19.3,6.26,6,0),(24,19.6,6.8,6.9,.25),(26,19.75,6.55,6.4,.34),(27.4,19,5.84,5.96,0),(29.7,19.44,6.62,6.9,.5),(34,18.8,6.79,6.87,.5),(38,18.28,6.42,6.82,.34),(44,17.42,5.92,6.42,0)],sleeve)
+    limb(cream,[(37.85,18.28,6.88,7.59,.34),(45.8,17.51,6.74,7.4,0),(48.8,17.1,4.42,5.47,0),(50,16.3,2.2,3.32,0)],arm)
+    limb(orange,[(18.86,19.4,4.86,4.95,0),(19.7,19.5,6.3,6.22,0),(21.62,19.4,6.45,6.36,0),(22.6,19.44,5.8,6.1,0)],sleeve)
+    limb(light,[(4,20.5,3.2,3.23,0),(10,20,3.55,3.67,0),(17,19.36,4.45,4.33,0),(22,19.3,4.28,4.7,0)],elbow)
+    limb(belt,[(2,20.51,3.61,3.83,0),(4,20.44,3.97,4.2,0),(7.75,20.45,4.19,4.25,0),(8.49,20.45,4.04,4.17,0)],elbow)
+    ball(dark,s*20.66,.53,0,3.42,5.59,4.28)
+    ball(coat,s*22.35,1.19,-2,1.68,2.37,2)
+    for i in range(4):
+        z=-2.82+i*1.85
+        y=-3.8+.42*abs(i-1)
+        ball(belt,s*20.73,y+1.25,z,2.79,2.71,1.21,9,6)
+        tube(light,[(s*21,y,z,1.2,1.04),(s*20.8,y-1.21,z,1.36,1),(s*19,y-2.4,z,1.26,.96),(s*17.7,y-1.97,z,.68,.82)],9)
+    ball(light,s*18.58,-1.65,-3.56,2.02,2.11,1.42)
+    ball(belt,s*18.46,.22,-3.05,2.05,2.68,1.6)
+    thigh=bone('Thigh'+side,hips,s*7.54,0,0)
+    shin=bone('Shin'+side,thigh,s*8.09,-37,-1)
+    foot=bone('Foot'+side,shin,s*8.1,-73,0)
+    def trouser(p,i):
+        if p[1]>-8:return hips,thigh,np.clip((7-p[1])/15,0,1)
+        return thigh,shin,np.clip((-p[1]-31)/12,0,1)
+    limb(pants,[(-65,8.1,4.44,4.58,.5),(-62,8,5.5,5.7,.5),(-60,8,6.7,6.65,0),(-58,8.16,7.35,7.12,.3),(-55,8.39,7.43,7.64,.56),(-50,8.5,6.91,7,.25),(-45,8.65,6.52,6.88,.15),(-39,8.3,6.88,6.8,-1),(-37,8.4,7.35,7.59,-1.13),(-34,8.43,6.55,7.01,-.88),(-31,8.3,7.63,8.31,-.25),(-27,8.47,8.12,8.36,-.03),(-19,8.2,9.32,9.44,.32),(-11,8,9.41,9.93,.12),(-4,7.55,9.02,10,0),(3,7.2,7.75,9.36,.04),(7.3,6.8,6.55,8.43,0)],trouser,18)
+    for j in [0,1]:
+        tube([coat,sun][j],[(s*x,y-j*7,z,w,.53) for x,y,z,w in [(9.9,-18,-9.02,.13),(12.69,-10,-8.21,1.55),(14.83,-5,-5.58,.91),(15.2,-1,-3.48,.11)]],7,trouser)
+    limb(navy,[(-67,8.1,4.46,4.6,.22),(-66.4,8.1,4.85,4.96,.18),(-62.51,8.1,5.49,5.83,.25),(-61.62,8.1,5.41,5.63,.25)],shin)
+    limb(light,[(-72,8.1,3.8,4.19,0),(-65.5,8.1,4.06,4.04,0)],shin)
+    # Sneakers with sculpted toe roll, heel counter, straps and glowing tread.
+    for col,rows in [
+        (cyan,[(-85,6.1,12.8,-4.87),(-84.34,6.67,13.76,-4.88),(-82.92,6.82,13.93,-4.92)]),
+        (cream,[(-83.32,6.87,13.93,-4.93),(-82.66,7.48,14.63,-5),(-80.2,7.67,14.77,-5.1),(-79.15,7.32,14.24,-5.05)]),
+        (coat,[(-80,7.26,14.14,-5),(-77.35,7.43,13.5,-5.04),(-75,6.96,11.3,-4.47),(-73,6.31,9.45,-1.83),(-69,5.69,6.91,.57)]),
+        (cream,[(-71.5,5.99,7.92,.1),(-69,6.31,7.61,.25),(-67.6,6.08,7.12,.32),(-67,4.53,5.71,.4)])]:
+        limb(col,[(y,8.1,w,d,z) for y,w,d,z in rows],foot,20)
+    ball(cream,s*8.12,-78.6,-13,6.72,3.6,6.32,16)
+    ball(orange,s*8.1,-70.79,-6.48,4.68,5.96,2.07)
+    for j in range(2):
+        tube(white,[(s*(8.1+x),-74.3+3.53*j-.09*x,z+4.53*j,1.21,1.03) for x,z in [(-6,-8.16),(-4,-13.5),(0,-15.1),(4,-13.5),(6,-8.16)]],8)
+    for j in [-1,1]:
+        ball(cream,s*8.1+j*6.35,-75,1,1.23,4.23,4.4)
+        ball(coat,s*8.1+j*7.33,-74.5,1,1,2.17,2.17)
+    for z in [-12,-5,2]:
+        ball('158d90',s*8.1,-84.97,z,4.02,.24,.66,10,5)
+B=hips
+body(pants,[(-6,6.9,5.4),(-2,11.34,8.07),(1,13.55,9.33),(7,13.21,8.71)],22)
+body(navy,[(5.16,13.8,9),(6.25,14.16,9.45),(9.5,13.43,8.88),(10,13.22,8.71)],24)
+for s in [-1,1]:
+    line(soft,[(s*1.12,7.8,-9.45),(s*2.87,5.27,-9.32),(s*2.78,.97,-10.27),(s*3,-4.3,-9.17)],.53)
+    ball(gold,s*3,-4.3,-9.28,.48,.96,.5)
+def geometry():
+    pos=np.array(V,dtype=float)*.006
+    idx=np.array(F)
+    a,b,c=pos[idx].transpose(1,0,2)
+    normal=np.cross(b-a,c-a)
+    normal/=np.maximum(np.linalg.norm(normal,axis=1)[:,None],1e-12)
+    normals=np.zeros_like(pos)
+    for i in range(3):np.add.at(normals,idx[:,i],normal)
+    normals/=np.maximum(np.linalg.norm(normals,axis=1)[:,None],1e-10)
+    return pos,normals,idx
+def bake_shading(pos,normals):
+    # Approximate local ambient occlusion from cosine-weighted directional depth maps.
+    centers=pos*100
+    allowed=np.array([not bones[w[0]][0].startswith(('Wing','Scarf')) for w in W])
+    shaded=np.zeros(len(pos))
+    total=shaded.copy()
+    for i in range(68):
+        a=i*2.399963
+        h=(i+.5)/34-1
+        d=np.array([math.cos(a)*math.sqrt(1-h*h),h,math.sin(a)*math.sqrt(1-h*h)])
+        u=unit(np.cross(d,[0,1,0]))
+        v=np.cross(u,d)
+        x,y,z=(centers@np.array([u,v,d]).T).T
+        ix=x.round().astype(int)+128; iy=y.round().astype(int)+128
+        depth=np.full((256,256),-999.)
+        np.maximum.at(depth,(ix[allowed],iy[allowed]),z[allowed])
+        far=depth[ix,iy]-z
+        cosine=np.maximum(0,normals@d)
+        shaded+=cosine*(far>.67)*np.exp(-np.maximum(far,0)*.108)
+        total+=cosine
+    ao=1-.62*shaded/np.maximum(total,.01)
+    for i in range(len(pos)):
+        if allowed[i] and not C[i][3]:C[i]=shade(C[i],ao[i])
+
+if __name__=='__main__':
+    vs,normals,idx=geometry()
+    bake_shading(vs,normals)
+    print(len(bones),'bones',len(V),'vertices',len(F),'triangles')
+    assert np.isfinite(vs).all() and np.isfinite(normals).all()
+    with (Path(sys.argv[1])/'fire.bin').open('wb') as out:
+        def pack(fmt,*args):out.write(struct.pack('<'+fmt,*args))
+        pack('iii',len(bones),len(V),len(F)*3)
+        for name,parent,xyz in bones:
+            pack('B',len(name));out.write(name.encode());pack('i3f',parent,*(np.array(xyz)*.006))
+        for v,n,c,w in zip(vs,normals,C,W):
+            pack('6f4B2Bf',*v,*n,*c,*w)
+        out.write(idx.astype('<i4').tobytes())

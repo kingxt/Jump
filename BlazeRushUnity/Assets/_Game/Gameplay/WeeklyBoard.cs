@@ -1,0 +1,154 @@
+using System;
+using System.Runtime.InteropServices;
+using BlazeRush.Core;
+using UnityEngine;
+
+namespace BlazeRush.Gameplay
+{
+    public partial class ClimbSession
+    {
+        #pragma warning disable 0649 // GameKit JSON fields
+        [Serializable] private class Entry
+        {
+            public int rank, score;
+            public string alias;
+            public bool me;
+        }
+        [Serializable] private class Board
+        {
+            public Entry[] entries;
+            public int week, confirmed, rank, score;
+            public bool global, failed;
+        }
+
+        #pragma warning restore 0649
+        private Board board, friends;
+
+        private void SelectNearestRival()
+        {
+            rival=null;
+            if(friends==null || friends.week!=records.week || friends.entries==null) return;
+            foreach(var e in friends.entries)
+            {
+                if(e.me || e.score<=records.weekly || (invite.Active && e.score>=invite.Meters)) continue;
+                invite=new HeightChallenge(records.week,e.score);
+                rival=e.alias;
+            }
+        }
+        private bool loading, connected, global;
+        private float timeout = 0;
+        private int boardPage;
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] static extern void BlazeShare(string text);
+        [DllImport("__Internal")] static extern IntPtr BlazePollInvite();
+        [DllImport("__Internal")] static extern void BlazeConsumeInvite();
+#if BLAZE_GAME_CENTER
+        [DllImport("__Internal")] static extern void BlazeScores(string host, int week, int score, bool global, bool login);
+#endif
+#endif
+        private void Share(int meters)
+        {
+            if(meters<=0 || startWeek!=Today && page==Page.Results)
+            {
+                Notice(L("请先完成本周攀登","Finish a run this week"));
+                return;
+            }
+            var link=new HeightChallenge(Today,meters).Link;
+            string message=L($"赤焰冲顶  ·  我爬到了 {meters} 米，你能超过我吗？",
+                $"Blaze Rush  ·  I climbed {meters} m. Can you beat me?")+"\n"+link;
+#if UNITY_IOS && !UNITY_EDITOR
+            BlazeShare(message);
+#else
+            GUIUtility.systemCopyBuffer=message;
+            Notice(L("挑战链接已复制","Challenge copied"));
+#endif
+        }
+
+        private void PollBoard()
+        {
+            if(loading && Time.realtimeSinceStartup>timeout) loading=false;
+#if UNITY_IOS && !UNITY_EDITOR
+            var url=BlazePollInvite();
+            if(url!=IntPtr.Zero)
+            {
+                var link=Marshal.PtrToStringUTF8(url);
+                BlazeConsumeInvite();
+                Receive(link);
+            }
+#endif
+        }
+
+        private void SyncRecord(bool login=false)
+        {
+            if(loading || (!connected && !login)) return;
+#if UNITY_IOS && !UNITY_EDITOR && BLAZE_GAME_CENTER
+            records.Refresh(Today);
+            loading=true;
+            timeout=Time.realtimeSinceStartup+30;
+            BlazeScores(gameObject.name,records.week,records.weekly,global,login);
+#else
+            Notice(L("本机构建未连接 Game Center","Game Center unavailable in this build"));
+#endif
+        }
+
+        [UnityEngine.Scripting.Preserve]
+        public void ReceiveScores(string data)
+        {
+            loading=false;
+            var response=JsonUtility.FromJson<Board>(data);
+            if(response==null || response.failed || response.week!=Today)
+            {
+                board=null;
+                Notice(L("暂未同步，已保留本机成绩","Offline · Local best saved"));
+                return;
+            }
+            connected=true;
+            records.Refresh(Today);
+            records.confirmed=Math.Max(records.confirmed,response.score);
+            if(response.score>0) records.Record(Today,Today,response.score);
+            Save();
+            if(!response.global) friends=response;
+            board=response;
+            boardPage=0;
+        }
+
+        private void DrawBoard()
+        {
+            Header("WEEKLY   /   "+records.week,L("高度周榜","Weekly heights"));
+            if(Button(R(-141,-141,137,38),L("好友","Friends"),!global) && !loading)
+            { global=false;SyncRecord(true); }
+            if(Button(R(4,-141,137,38),L("全球","Global"),global) && !loading)
+            { global=true;SyncRecord(true); }
+            bool current=board!=null && board.global==global && board.week==Today;
+            int count=current && board.entries!=null ? board.entries.Length:0;
+            if(count>0)
+            {
+                for(int i=0;i<4;i++)
+                {
+                    int index=boardPage*4+i;
+                    if(index>=count) break;
+                    var entry=board.entries[index];
+                    Rect row=R(-141,-93+39*i,282,36);
+                    if(GUI.Button(row,GUIContent.none,GUIStyle.none) && !global && !entry.me)
+                    {
+                        invite=new HeightChallenge(records.week,entry.score);
+                        rival=entry.alias;
+                        page=Page.Challenge;
+                    }
+                    Panel(row,entry.me?Tile:new Color(.12f,.14f,.22f));
+                    Label(R(-141,-93+39*i,48,36),"#"+entry.rank,12,Fog);
+                    Label(R(-91,-93+39*i,136,36),entry.alias,13,Color.white,true,TextAnchor.MiddleLeft);
+                    Label(R(45,-93+39*i,88,36),entry.score+" m",14,Mint,true,TextAnchor.MiddleRight);
+                }
+                if(boardPage>0 && Button(R(-141,66,44,30),"‹")) boardPage--;
+                if((boardPage+1)*4<count && Button(R(97,66,44,30),"›")) boardPage++;
+            }
+            else Label(R(-150,-80,300,103),loading?L("正在同步…","Loading…"):current?
+                L("暂无成绩","No scores yet"):L("连接 Game Center 上传本周最佳","Connect to submit your weekly best"),13,Fog);
+            string rank=current && board.rank>0?"#"+board.rank+"    ":"";
+            Label(R(-94,65,188,32),rank+L("我  ","Me  ")+records.weekly+" m",15,Gold,true);
+            if(Button(R(-140,108,280,45),connected?L("同步周榜","Refresh scores"):L("连接 Game Center","Connect Game Center"),true)) SyncRecord(true);
+            if(Button(R(-140,178,280,46),L("返回首页","Home"))) Home();
+        }
+    }
+}

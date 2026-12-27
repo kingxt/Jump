@@ -1,0 +1,173 @@
+using System.Collections.Generic;
+using BlazeRush.Core;
+using UnityEngine;
+
+namespace BlazeRush.Gameplay
+{
+    // One dynamic mesh for the rubber, end fittings, contact patch and release wave.
+    public sealed class ElasticBandView : MonoBehaviour
+    {
+        const int Steps=48;
+        readonly Vector2[] path=new Vector2[Steps+1], normal=new Vector2[Steps+1];
+        readonly List<Vector3> vertices=new List<Vector3>(1300);
+        readonly List<Color32> colors=new List<Color32>(1300);
+        readonly List<int> triangles=new List<int>(4200);
+        Mesh mesh;
+        Material material;
+        PlasmaCordSegment released;
+        float age, depth, fraction, opacity;
+        int releaseOffset;
+        bool perfect;
+
+        void Awake()
+        {
+            mesh=new Mesh {name="Elastic band"};
+            mesh.MarkDynamic();
+            gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            material=new Material(Resources.Load<Shader>("ElasticBand"));
+            gameObject.AddComponent<MeshRenderer>().sharedMaterial=material;
+            transform.localScale=Vector3.one*.02f;
+            transform.localPosition=new Vector3(-3.6f,0,.42f);
+        }
+
+        void OnDestroy() { Destroy(mesh); Destroy(material); }
+
+        public void Clear()
+        {
+            released=default;
+            mesh.Clear();
+        }
+
+        public void Release(BlazePhysicsEngine game)
+        {
+            released=game.ActiveCord;
+            released.IsActive=true;
+            releaseOffset=game.OffsetMeters;
+            age=0;
+            depth=game.CordDepth;
+            perfect=game.PerfectContact;
+            fraction=Along(released,game.CordContact);
+        }
+
+        static float Along(PlasmaCordSegment c,Vector2 p) =>
+            Mathf.Clamp(Vector2.Dot(p-c.PointA,c.PointB-c.PointA)/(c.LengthU*c.LengthU),.04f,.96f);
+
+        void Point(Vector2 p,int rgb,float alpha=1)
+        {
+            vertices.Add(p);
+            colors.Add(new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,(byte)(255*Mathf.Clamp01(alpha*opacity))));
+        }
+
+        void Join(int i)
+        {
+            triangles.Add(i-2); triangles.Add(i-1); triangles.Add(i);
+            triangles.Add(i); triangles.Add(i-1); triangles.Add(i+1);
+        }
+
+        void Ring(Vector2 p,float inner,float outer,int color,float alpha=1,bool fade=false)
+        {
+            for(int i=0;i<=24;i++)
+            {
+                float a=i*(Mathf.PI/12);
+                var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                if(i>0) Join(vertices.Count);
+                Point(p+d*inner,color,alpha);
+                Point(p+d*outer,color,fade?0:alpha);
+            }
+        }
+
+        void Cap(Vector2 p,float size,int hue)
+        {
+            Ring(p,size,size+6,hue,.31f,true);
+            Ring(p,0,size,0x112538);
+            Ring(p,.55f*size,.86f*size,hue);
+            Ring(p,0,.31f*size,0xfff6e0);
+        }
+
+        void Stroke(int lo,int hi,float radius,float lift,int lower,int upper,float alpha=1,bool fade=false)
+        {
+            for(int i=lo;i<=hi;i++)
+            {
+                if(i!=lo) Join(vertices.Count);
+                Point(path[i]+normal[i]*(lift-radius),lower,alpha);
+                Point(path[i]+normal[i]*(lift+radius),upper,fade?0:alpha);
+            }
+        }
+
+        void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview)
+        {
+            if((b-a).sqrMagnitude<4) { Cap(a,5,0x70ffe6);return; }
+            // Put a vertex exactly under the landing. The two sides can stretch independently.
+            int joint=Mathf.Clamp(Mathf.RoundToInt(along*Steps),1,Steps-1);
+            for(int i=0;i<=Steps;i++)
+            {
+                float f=i<=joint ? (float)i/joint : (float)(Steps-i)/(Steps-joint);
+                float x=i<=joint ? f*along : 1-f*(1-along);
+                float bow=f*(1.48f-.48f*f);
+                path[i]=Vector2.Lerp(a,b,x)-Vector2.up*(sag*bow);
+            }
+            for(int i=0;i<=Steps;i++)
+            {
+                var tangent=path[Mathf.Min(Steps,i+1)]-path[Mathf.Max(0,i-1)];
+                normal[i]=new Vector2(-tangent.y,tangent.x).normalized;
+            }
+            float r=preview?1.4f:Mathf.Lerp(3.6f,2.5f,Mathf.InverseLerp(45,180,(b-a).magnitude))-.54f*load;
+            int tint=load>.77f?0xffbb44:0x48fadd;
+            float halo=r+6+load*6;
+            Stroke(0,Steps,halo*.5f,halo*.5f,tint,tint,.32f+load*.21f,true);
+            Stroke(0,Steps,-halo*.5f,-halo*.5f,tint,tint,.32f+load*.21f,true);
+            Stroke(0,Steps,r+1,0,0x092035,0x1c5664);
+            Stroke(0,Steps,r,0,0x048d9f,tint);
+            Stroke(0,Steps,r*.24f,r*.51f,0x70fff0,0xe3fff5);
+            if(!preview)
+            {
+                int half=Mathf.RoundToInt(Steps*sweet);
+                int lo=Steps/2-half, hi=Steps/2+half;
+                Stroke(lo,hi,r+.5f,0,0xff750e,0xffe36e);
+                Stroke(lo,hi,.66f,r*.54f,0xffd367,0xffffce);
+                if(load>0)
+                {
+                    Ring(path[joint],0,9+10*load,0xffcf44,.52f*load,true);
+                    Ring(path[joint],0,3+load,0xfff7b4,load);
+                }
+            }
+            Cap(a,preview?4.3f:6.2f,tint);
+            Cap(b,preview?4.3f:6.2f,tint);
+        }
+
+        public void Draw(BlazePhysicsEngine game,float dt,float interpolation,bool dragging,Vector2 start,Vector2 tip)
+        {
+            vertices.Clear(); colors.Clear(); triangles.Clear();
+            if(released.IsActive)
+            {
+                age+=dt;
+                opacity=1-Mathf.SmoothStep(0,1,age/.32f);
+                var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
+                float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
+                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,Sweet(game,released),false);
+                float ring=7+age*110;
+                Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect?0xffd95e:0x8affea,.84f);
+                if(age>=.32f) released=default;
+            }
+            var c=game.ActiveCord;
+            if(c.IsActive)
+            {
+                opacity=1;
+                var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
+                float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
+                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,Sweet(game,c),false);
+            }
+            if(dragging && (tip-start).magnitude<game.Consts.minCordLengthU)
+            {
+                opacity=.76f;
+                Band(start,tip,.5f,0,0,0,true);
+            }
+            if(vertices.Count==0 && mesh.vertexCount==0) return;
+            mesh.Clear();
+            mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetTriangles(triangles,0);
+        }
+
+        static float Sweet(BlazePhysicsEngine game,PlasmaCordSegment c) =>
+            Mathf.Max(game.Consts.sweetSpotRatio,game.Consts.sweetSpotMinHalfWidthU/c.LengthU);
+    }
+}

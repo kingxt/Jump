@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《赤焰冲顶》Phase 1 实时物理试玩 — 01 凯恩 + 01 古庙惊魂</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #151d2e;
+      --border: #2a3956;
+      --crimson: #e83e26;
+      --amber: #ffb81c;
+      --cyan: #24e0f5;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: radial-gradient(circle at 50% 20%, #172238 0%, #090c14 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .stage-wrap {
+      position: relative;
+      width: min(92vw, 405px);
+      aspect-ratio: 360 / 640;
+      border-radius: 28px;
+      background: #0d1322;
+      border: 3px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.05);
+      overflow: hidden;
+      touch-action: none;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .sidebar {
+      width: 320px;
+      background: rgba(21, 29, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backdrop-filter: blur(12px);
+    }
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(232, 62, 38, 0.2);
+      color: #ff7a66;
+      border: 1px solid rgba(232, 62, 38, 0.45);
+      width: fit-content;
+    }
+    h1 { font-size: 18px; font-weight: 800; line-height: 1.3; }
+    .desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+    .anim-box {
+      background: #0d1320;
+      border: 1px solid #24324d;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .anim-row { display: flex; justify-content: space-between; align-items: center; }
+    .anim-state { color: var(--cyan); font-family: Menlo, monospace; font-weight: 700; }
+    .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+    .ctrl-label { display: flex; justify-content: space-between; font-size: 12px; color: #cbd5e1; }
+    input[type="range"] { width: 100%; accent-color: var(--amber); }
+    .btn-row { display: flex; gap: 8px; }
+    button.side-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1e293b;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    button.side-btn:hover { background: #293852; border-color: var(--cyan); }
+    button.side-btn.primary { background: var(--crimson); border-color: #ff6b57; }
+    .tips {
+      font-size: 11.5px;
+      color: #94a3b8;
+      line-height: 1.6;
+      border-top: 1px solid #23304a;
+      padding-top: 10px;
+    }
+    .tips b { color: var(--amber); }
+  </style>
+</head>
+<body>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="gameCanvas" width="720" height="1280"></canvas>
+  </div>
+
+  <aside class="sidebar">
+    <span class="badge">PHASE 1 · 1:1 UNITY 120Hz 物理对齐</span>
+    <h1>《赤焰冲顶》第一阶段试玩<br/>01 凯恩 + 01 古庙惊魂</h1>
+    <p class="desc">与 Unity 工程 <code>BlazePhysicsEngine.cs</code> 完全共享同一套 120Hz 步长公式、Swept CCD 防穿模与几何占位体规范。</p>
+
+    <div class="anim-box">
+      <div class="anim-row"><span>Humanoid 槽位状态:</span><span class="anim-state" id="uiAnimState">AirFall_Loop</span></div>
+      <div class="anim-row"><span>当前垂直速度 Vy:</span><span class="anim-state" id="uiVy">0 u/s</span></div>
+      <div class="anim-row"><span>上笔线长 / 张力加成:</span><span class="anim-state" id="uiCordInfo">--</span></div>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>基础弹速 V_base</span><span id="valVBase">860 u/s</span></div>
+      <input type="range" id="rngVBase" min="680" max="1080" step="10" value="860" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>靶心判定比例 SweetSpot</span><span id="valSweet">0.18 L</span></div>
+      <input type="range" id="rngSweet" min="0.12" max="0.28" step="0.01" value="0.18" />
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>第1关巨兽追速 V_chase</span><span id="valChase">160 u/s</span></div>
+      <input type="range" id="rngChase" min="100" max="280" step="5" value="160" />
+    </div>
+
+    <div class="btn-row">
+      <button class="side-btn primary" id="btnReset">0.3s 热重置 (R)</button>
+      <button class="side-btn" id="btnCopyJson">复制调优参数</button>
+    </div>
+
+    <div class="tips">
+      <b>操作指南：</b><br/>
+      1. 按住鼠标/手指在凯恩脚下<b>划一条弹索</b>（右端压低=向右弹）。<br/>
+      2. <b>线画得越短</b>弹力越猛；踩中<b>金色靶心环</b>触发 45ms 顿帧 + 破甲撞碎脆岩层！<br/>
+      3. <b>连续 3 次靶心</b>展开赤金【喷气翼装】2200 u/s 无敌狂飙！<br/>
+      4. 右下角<b>氮气满 100%</b> 点击（或按空格键）一键过载冲顶！
+    </div>
+  </aside>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1:1 Mirror of BlazeRushUnity/Assets/_Game/Core/BlazePhysicsEngine.cs
+  // =========================================================================
+  const FIXED_DT = 1 / 120;
+  const RUNNER_RADIUS_U = 14;
+
+  const Consts = {
+    canvasWidthU: 360,
+    canvasHeightU: 640,
+    gravityU: 1400,
+    terminalFallSpeedU: 1150,
+    baseBounceSpeedU: 860,
+    minCordLengthU: 44,
+    defaultMaxCordLengthU: 180,
+    maxTiltDeg: 35,
+    sweetSpotRatio: 0.18,
+    sweetSpotMinHalfWidthU: 12,
+    perfectSpeedMultiplier: 1.30,
+    shortLineMaxBonus: 0.25,
+    wallKickRestitution: 0.65,
+    jetWingSupernovaSpeedU: 2200,
+    jetWingSupernovaDurationSec: 1.80,
+    overdriveSpeedU: 2000,
+    overdriveDurationSec: 2.50,
+    chaserMaxRubberbandLagU: 1100
+  };
+
+  const Level01 = {
+    id: 1,
+    name: "古庙惊魂",
+    difficultyStars: "★☆☆☆☆",
+    minCorridorWidthU: 324,
+    maxCordLengthU: 180,
+    targetHeightU: 18000,
+    targetHeightMeters: 1800,
+    chaserBaseSpeedU: 160,
+    domeArmorLayers: 2,
+    sssTimeLimitSec: 22.0,
+    brittleRockLayersY: [4500, 9000] // Exact 2 brittle layers matching Level 01 config!
+  };
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // WebAudio Synth (C4 -> E4 -> G4 -> C5 chord climb + rock smash noise)
+  let audioCtx = null;
+  const COMBO_SEMITONES = [0, 4, 7, 12];
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function playTone(semitone, duration = 0.15, vol = 0.22, type = "triangle") {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    const freq = 261.63 * Math.pow(1.059463, semitone);
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + duration * 0.5);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  // Simulation State
+  const sim = {
+    state: "PLAYING", // PLAYING | DEFEATED | CLEARED
+    pos: { x: 180, y: 260 },
+    prevPos: { x: 180, y: 260 },
+    vel: { x: 0, y: 520 },
+    camY: 0,
+    rocketStack: 0,
+    totalCombo: 0,
+    maxCombo: 0,
+    armorTimer: 0,
+    jetWingTimer: 0,
+    overdriveTimer: 0,
+    overdriveGauge: 0,
+    crystalsCount: 0,
+    chaserY: -380,
+    elapsed: 0,
+    clearRank: "S",
+    smashedLayers: 1,
+    animState: "AirFall_Loop",
+    rotAngle: 0,
+    spinTimer: 0,
+    flipTimer: 0,
+    isWallKickPose: false,
+    animClock: 0,
+    scarfNodes: Array.from({ length: 6 }, (_, i) => ({ x: 180 - i * 5, y: 260 })),
+    firstDropGuide: true,
+    cord: { active: false, ax: 0, ay: 0, bx: 0, by: 0, len: 0, tiltDeg: 0 },
+    lastCordInfo: "--",
+    rocks: [],
+    crystals: [],
+    particles: [],
+    popups: [],
+    hitstop: 0,
+    shakeTime: 0,
+    shakeMag: 0
+  };
+
+  function resetRun() {
+    sim.state = "PLAYING";
+    sim.pos = { x: 180, y: 260 };
+    sim.prevPos = { x: 180, y: 260 };
+    sim.vel = { x: 0, y: 540 };
+    sim.camY = 0;
+    sim.rocketStack = 0;
+    sim.totalCombo = 0;
+    sim.maxCombo = 0;
+    sim.armorTimer = 0;
+    sim.jetWingTimer = 0;
+    sim.overdriveTimer = 0;
+    sim.overdriveGauge = 0;
+    sim.crystalsCount = 0;
+    sim.chaserY = -380;
+    sim.elapsed = 0;
+    sim.animState = "AirFall_Loop";
+    sim.rotAngle = 0;
+    sim.spinTimer = 0;
+    sim.flipTimer = 0;
+    sim.isWallKickPose = false;
+    sim.animClock = 0;
+    sim.scarfNodes = Array.from({ length: 6 }, (_, i) => ({ x: 180 - i * 5, y: 260 }));
+    sim.firstDropGuide = true;
+    sim.cord.active = false;
+    sim.particles = [];
+    sim.popups = [];
+    sim.hitstop = 0;
+    sim.shakeTime = 0;
+
+    sim.rocks = Level01.brittleRockLayersY.map((ry, idx) => ({
+      y: ry,
+      gapCenterX: idx % 2 === 0 ? 74 : 286,
+      gapHalfW: 38,
+      smashed: false
+    }));
+
+    sim.crystals = [];
+    for (let cy = 580; cy < Level01.targetHeightU - 450; cy += 360) {
+      const idx = Math.round(cy / 360);
+      const cx = 180 + Math.sin(idx * 0.85) * 92;
+      for (let k = 0; k < 3; k++) {
+        sim.crystals.push({ x: cx, y: cy + k * 56, collected: false });
+      }
+    }
+  }
+
+  function spawnBurst(x, y, color, count = 16, speed = 340) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      sim.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.35 + Math.random() * 0.25,
+        maxLife: 0.55,
+        color,
+        size: 3 + Math.random() * 4.5
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = "#ffb81c") {
+    sim.popups.push({ x, y, text, color, life: 0.95 });
+  }
+
+  // Swept Segment Intersection (1:1 with SweptSegmentCCD.cs)
+  function segmentIntersect(p1, p2, q1, q2) {
+    const rx = p2.x - p1.x, ry = p2.y - p1.y;
+    const sx = q2.x - q1.x, sy = q2.y - q1.y;
+    const rxs = rx * sy - ry * sx;
+    if (Math.abs(rxs) < 1e-5) return null;
+    const qpx = q1.x - p1.x, qpy = q1.y - p1.y;
+    const t = (qpx * sy - qpy * sx) / rxs;
+    const u = (qpx * ry - qpy * rx) / rxs;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      return { t, x: p1.x + t * rx, y: p1.y + t * ry };
+    }
+    return null;
+  }
+
+  function setOrUpdateCord(x1, y1, x2, y2) {
+    let ax = x1, ay = y1, bx = x2, by = y2;
+    if (ax > bx) { [ax, bx] = [bx, ax]; [ay, by] = [by, ay]; }
+    let dx = bx - ax, dy = by - ay;
+    let len = Math.hypot(dx, dy);
+    if (len < Consts.minCordLengthU) {
+      sim.cord.active = false;
+      return;
+    }
+    const maxL = Level01.maxCordLengthU;
+    if (len > maxL) {
+      const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
+      const ux = dx / len, uy = dy / len;
+      ax = mx - ux * maxL * 0.5; ay = my - uy * maxL * 0.5;
+      bx = mx + ux * maxL * 0.5; by = my + uy * maxL * 0.5;
+      len = maxL;
+    }
+    // Right end lower -> ay > by? Wait: in logical u, Y increases UPWARD!
+    // So right end lower means by < ay -> (ay - by) > 0 -> positive tiltDeg -> bounces RIGHT!
+    const spanX = Math.max(1, bx - ax);
+    let tiltDeg = Math.atan2(ay - by, spanX) * (180 / Math.PI);
+    if (Math.abs(tiltDeg) > Consts.maxTiltDeg) {
+      tiltDeg = Math.sign(tiltDeg) * Consts.maxTiltDeg;
+      const rad = tiltDeg * (Math.PI / 180);
+      const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5;
+      const hc = len * 0.5 * Math.cos(rad), hs = len * 0.5 * Math.sin(rad);
+      ax = mx - hc; ay = my + hs;
+      bx = mx + hc; by = my - hs;
+    }
+    sim.cord = { active: true, ax, ay, bx, by, len, tiltDeg };
+    sim.firstDropGuide = false;
+  }
+
+  function tryTriggerOverdrive() {
+    if (sim.state !== "PLAYING" || sim.overdriveGauge < 100 || sim.overdriveTimer > 0) return false;
+    ensureAudio();
+    sim.overdriveGauge = 0;
+    sim.overdriveTimer = Consts.overdriveDurationSec;
+    sim.vel.x *= 0.25;
+    sim.vel.y = Consts.overdriveSpeedU;
+    sim.animState = "JetWing_Overdrive";
+    sim.shakeTime = 0.32;
+    sim.shakeMag = 9;
+    playTone(12, 0.38, 0.32, "sawtooth");
+    spawnBurst(sim.pos.x, sim.pos.y, "#ffb81c", 26, 480);
+    addPopup(sim.pos.x, sim.pos.y + 40, "氮气过载 2000 u/s!", "#ffb81c");
+    return true;
+  }
+
+  function stepFixed120Hz() {
+    if (sim.state !== "PLAYING") return;
+
+    // Gentle 0.28x bullet-time prompt on very first drop until player draws their first line
+    const timeScale = (sim.firstDropGuide && sim.vel.y < -60 && sim.pos.y < 230) ? 0.28 : 1.0;
+    const dt = FIXED_DT * timeScale;
+
+    sim.prevPos.x = sim.pos.x;
+    sim.prevPos.y = sim.pos.y;
+    sim.elapsed += dt;
+
+    if (sim.armorTimer > 0) sim.armorTimer = Math.max(0, sim.armorTimer - dt);
+
+    const isRush = sim.jetWingTimer > 0 || sim.overdriveTimer > 0;
+    if (sim.jetWingTimer > 0) {
+      sim.jetWingTimer -= dt;
+      sim.vel.x *= 0.90;
+      sim.vel.y = Consts.jetWingSupernovaSpeedU;
+      sim.animState = "JetWing_Supernova";
+      if (sim.jetWingTimer <= 0) sim.vel.y = 600;
+    } else if (sim.overdriveTimer > 0) {
+      sim.overdriveTimer -= dt;
+      sim.vel.x *= 0.90;
+      sim.vel.y = Consts.overdriveSpeedU;
+      sim.animState = "JetWing_Overdrive";
+      if (sim.overdriveTimer <= 0) sim.vel.y = 620;
+    } else {
+      sim.vel.y = Math.max(-Consts.terminalFallSpeedU, sim.vel.y - Consts.gravityU * dt);
+      sim.vel.x *= 0.995;
+      if (sim.spinTimer <= 0 && sim.flipTimer <= 0 && sim.vel.y < -40) {
+        sim.animState = "AirFall_Loop";
+      }
+    }
+
+    let nx = sim.pos.x + sim.vel.x * dt;
+    let ny = sim.pos.y + sim.vel.y * dt;
+
+    // Swept Segment CCD against Active Plasma Cord
+    if (!isRush && sim.cord.active && sim.vel.y <= 120) {
+      const dx = sim.cord.bx - sim.cord.ax, dy = sim.cord.by - sim.cord.ay;
+      const l = Math.max(1e-3, Math.hypot(dx, dy));
+      const ux = dx / l, uy = dy / l;
+      const q1 = { x: sim.cord.ax - ux * 10, y: sim.cord.ay - uy * 10 };
+      const q2 = { x: sim.cord.bx + ux * 10, y: sim.cord.by + uy * 10 };
+      const hit = segmentIntersect(sim.pos, { x: nx, y: ny }, q1, q2);
+      if (hit) {
+        const cord = { ...sim.cord };
+        sim.cord.active = false;
+
+        const mx = (cord.ax + cord.bx) * 0.5, my = (cord.ay + cord.by) * 0.5;
+        const distMid = Math.hypot(hit.x - mx, hit.y - my);
+        const sweetHalf = Math.max(Consts.sweetSpotMinHalfWidthU, Consts.sweetSpotRatio * cord.len);
+        const isPerfect = distMid <= sweetHalf;
+
+        let kLen = 1.0 + Consts.shortLineMaxBonus * (Consts.defaultMaxCordLengthU - cord.len)
+                   / (Consts.defaultMaxCordLengthU - Consts.minCordLengthU);
+        kLen = Math.max(1.0, Math.min(1.0 + Consts.shortLineMaxBonus, kLen));
+        sim.lastCordInfo = `${Math.round(cord.len)}u (×${kLen.toFixed(2)})`;
+
+        let vyOut = 0;
+        if (isPerfect) {
+          sim.rocketStack = Math.min(3, sim.rocketStack + 1);
+          sim.totalCombo++;
+          sim.maxCombo = Math.max(sim.maxCombo, sim.totalCombo);
+          sim.armorTimer = 0.85;
+          sim.spinTimer = 0.62;
+          sim.animState = "SpinPierce_Perfect";
+          sim.overdriveGauge = Math.min(100, sim.overdriveGauge + 15);
+          vyOut = Consts.baseBounceSpeedU * Consts.perfectSpeedMultiplier * kLen * (1 + 0.08 * sim.rocketStack);
+
+          sim.hitstop = 0.045;
+          sim.shakeTime = 0.12;
+          sim.shakeMag = 5;
+          playTone(COMBO_SEMITONES[sim.rocketStack], 0.18, 0.28, "triangle");
+          spawnBurst(hit.x, hit.y, "#ffb81c", 18, 360);
+          addPopup(hit.x, hit.y + 28, `PERFECT! (${sim.rocketStack}/3) 破甲!`, "#ffb81c");
+
+          if (sim.rocketStack >= 3) {
+            sim.rocketStack = 0;
+            sim.jetWingTimer = Consts.jetWingSupernovaDurationSec;
+            vyOut = Consts.jetWingSupernovaSpeedU;
+            sim.animState = "JetWing_Supernova";
+            sim.shakeTime = 0.35;
+            sim.shakeMag = 10;
+            playTone(12, 0.42, 0.35, "sawtooth");
+            spawnBurst(hit.x, hit.y, "#ff5722", 30, 540);
+            addPopup(hit.x, hit.y + 62, "三连喷气翼装 2200 u/s!", "#ff5e3a");
+          }
+        } else {
+          sim.rocketStack = 0;
+          sim.totalCombo = 0;
+          sim.flipTimer = 0.40;
+          sim.isWallKickPose = false;
+          sim.animState = "FlipBounce_Good";
+          vyOut = Consts.baseBounceSpeedU * kLen;
+          playTone(0, 0.12, 0.18, "sine");
+          spawnBurst(hit.x, hit.y, "#24e0f5", 10, 220);
+          addPopup(hit.x, hit.y + 22, "GOOD 救球", "#24e0f5");
+        }
+
+        const rad = cord.tiltDeg * (Math.PI / 180);
+        const vxOut = 0.35 * sim.vel.x + vyOut * Math.sin(rad) * 0.75;
+        sim.vel.x = vxOut;
+        sim.vel.y = vyOut;
+
+        const remDt = (1 - hit.t) * dt;
+        nx = hit.x + sim.vel.x * remDt;
+        ny = hit.y + sim.vel.y * remDt;
+      }
+    }
+
+    // Wall-Kick Parkour Rebound (324u wide corridor -> [18, 342])
+    const leftWall = 18, rightWall = 342;
+    if (nx - RUNNER_RADIUS_U < leftWall) {
+      nx = leftWall + RUNNER_RADIUS_U;
+      if (sim.vel.x < 0) {
+        sim.vel.x = -sim.vel.x * Consts.wallKickRestitution;
+        sim.vel.y = Math.max(sim.vel.y, 110);
+        sim.flipTimer = 0.28;
+        sim.isWallKickPose = true;
+        sim.animState = "WallKick_Parkour";
+        playTone(2, 0.09, 0.15, "square");
+        spawnBurst(leftWall, ny, "#24e0f5", 9, 240);
+        addPopup(leftWall + 46, ny, "蹬墙折跃!", "#24e0f5");
+      }
+    } else if (nx + RUNNER_RADIUS_U > rightWall) {
+      nx = rightWall - RUNNER_RADIUS_U;
+      if (sim.vel.x > 0) {
+        sim.vel.x = -sim.vel.x * Consts.wallKickRestitution;
+        sim.vel.y = Math.max(sim.vel.y, 110);
+        sim.flipTimer = 0.28;
+        sim.isWallKickPose = true;
+        sim.animState = "WallKick_Parkour";
+        playTone(2, 0.09, 0.15, "square");
+        spawnBurst(rightWall, ny, "#24e0f5", 9, 240);
+        addPopup(rightWall - 46, ny, "蹬墙折跃!", "#24e0f5");
+      }
+    }
+
+    // Brittle Rock Layers
+    const canSmash = sim.armorTimer > 0 || sim.jetWingTimer > 0 || sim.overdriveTimer > 0;
+    for (const rock of sim.rocks) {
+      if (rock.smashed) continue;
+      if (sim.pos.y < rock.y && ny >= rock.y) {
+        const inGap = Math.abs(nx - rock.gapCenterX) <= rock.gapHalfW;
+        if (inGap) continue;
+        if (canSmash) {
+          rock.smashed = true;
+          sim.crystalsCount += 5;
+          sim.overdriveGauge = Math.min(100, sim.overdriveGauge + 10);
+          sim.hitstop = 0.045;
+          sim.shakeTime = 0.20;
+          sim.shakeMag = 8;
+          playTone(7, 0.20, 0.30, "sawtooth");
+          spawnBurst(nx, rock.y, "#ffb81c", 24, 420);
+          addPopup(nx, rock.y + 30, "破甲碎岩! 炎晶+5", "#ffb81c");
+        } else {
+          ny = rock.y - RUNNER_RADIUS_U;
+          sim.vel.x *= 0.6;
+          sim.vel.y = -260;
+          sim.rocketStack = 0;
+          sim.totalCombo = 0;
+          playTone(-5, 0.14, 0.22, "sawtooth");
+          spawnBurst(nx, rock.y, "#94a3b8", 10, 200);
+          addPopup(nx, rock.y - 24, "未破甲受阻! 瞄准靶心破岩", "#f87171");
+        }
+      }
+    }
+
+    sim.pos.x = nx;
+    sim.pos.y = ny;
+
+    // Crystals collection + Supernova Magnet (140u)
+    const rushingNow = sim.jetWingTimer > 0 || sim.overdriveTimer > 0;
+    for (const c of sim.crystals) {
+      if (c.collected) continue;
+      let d = Math.hypot(sim.pos.x - c.x, sim.pos.y - c.y);
+      if (rushingNow && d <= 145) {
+        const pull = (1800 * dt) / Math.max(1, d);
+        c.x += (sim.pos.x - c.x) * Math.min(1, pull);
+        c.y += (sim.pos.y - c.y) * Math.min(1, pull);
+        d = Math.hypot(sim.pos.x - c.x, sim.pos.y - c.y);
+      }
+      if (d <= 32) {
+        c.collected = true;
+        sim.crystalsCount++;
+        sim.overdriveGauge = Math.min(100, sim.overdriveGauge + 4);
+        playTone(14, 0.06, 0.08, "sine");
+      }
+    }
+
+    // Summit Armored Dome Clear!
+    if (sim.pos.y >= Level01.targetHeightU) {
+      sim.state = "CLEARED";
+      if (rushingNow) {
+        sim.smashedLayers = 2;
+        sim.clearRank = "SSS";
+      } else if (sim.armorTimer > 0 || sim.elapsed <= Level01.sssTimeLimitSec) {
+        sim.smashedLayers = 2;
+        sim.clearRank = "S";
+      } else {
+        sim.smashedLayers = 1;
+        sim.clearRank = "A";
+      }
+      sim.shakeTime = 0.35;
+      sim.shakeMag = 12;
+      playTone(12, 0.45, 0.35, "triangle");
+      spawnBurst(sim.pos.x, Level01.targetHeightU, "#ffb81c", 36, 560);
+      return;
+    }
+
+    // Guardian Chaser Rubber-band Pursuit
+    let chaseV = Level01.chaserBaseSpeedU;
+    if (sim.pos.y > Level01.targetHeightU * 0.75) chaseV *= 1.12;
+    sim.chaserY = Math.max(sim.chaserY + chaseV * dt, sim.pos.y - Consts.chaserMaxRubberbandLagU);
+
+    if (sim.pos.y - RUNNER_RADIUS_U <= sim.chaserY) {
+      sim.state = "DEFEATED";
+      sim.shakeTime = 0.30;
+      sim.shakeMag = 11;
+      playTone(-9, 0.35, 0.32, "sawtooth");
+    }
+
+    // Placeholder rotation timers & 6-node Verlet crimson scarf simulation
+    sim.animClock += dt;
+    if (sim.spinTimer > 0) { sim.spinTimer -= dt; sim.rotAngle += 18 * dt; }
+    else if (sim.flipTimer > 0) { sim.flipTimer -= dt; sim.rotAngle -= 13 * dt; }
+    else { sim.rotAngle *= 0.85; }
+
+    const facingRight = sim.vel.x >= -20;
+    sim.scarfNodes[0] = { x: sim.pos.x + (facingRight ? -3 : 3), y: sim.pos.y + 5 };
+    const flutter = Math.sin(sim.animClock * 18) * 1.8;
+    for (let i = 1; i < sim.scarfNodes.length; i++) {
+      const prev = sim.scarfNodes[i - 1], cur = sim.scarfNodes[i];
+      cur.x += (-sim.vel.x * 0.014 + (facingRight ? -3.2 : 3.2) + flutter * i * 0.25) * dt * 18;
+      cur.y += (-sim.vel.y * 0.016 - 1.5) * dt * 18;
+      const dx = cur.x - prev.x, dy = cur.y - prev.y;
+      const dist = Math.max(0.001, Math.hypot(dx, dy));
+      cur.x = prev.x + (dx / dist) * 5.8;
+      cur.y = prev.y + (dy / dist) * 5.8;
+    }
+  }
+
+  // Coordinate Conversion: Logical (360 x 640, Y up) <-> Canvas (720 x 1280, Y down)
+  function uToScreen(ux, uy) {
+    return {
+      sx: ux * 2,
+      sy: 1280 - (uy - sim.camY) * 2
+    };
+  }
+  function screenToU(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const ux = ((clientX - rect.left) / rect.width) * 360;
+    const syNorm = (clientY - rect.top) / rect.height; // 0 top .. 1 bottom
+    const uy = sim.camY + (1 - syNorm) * 640;
+    return { x: ux, y: uy };
+  }
+
+  // Pointer & Touch Drawing
+  let dragging = false;
+  let dragStart = { x: 0, y: 0 };
+
+  canvas.addEventListener("pointerdown", (e) => {
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    const relY = (e.clientY - rect.top) / rect.height;
+
+    if (sim.state !== "PLAYING") {
+      resetRun();
+      return;
+    }
+
+    // Check bottom-right Overdrive button hit
+    if (relX > 0.72 && relY > 0.80 && sim.overdriveGauge >= 100) {
+      tryTriggerOverdrive();
+      return;
+    }
+
+    canvas.setPointerCapture(e.pointerId);
+    dragging = true;
+    dragStart = screenToU(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (!dragging || sim.state !== "PLAYING") return;
+    const curr = screenToU(e.clientX, e.clientY);
+    setOrUpdateCord(dragStart.x, dragStart.y, curr.x, curr.y);
+  });
+
+  canvas.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
+    if (sim.state === "PLAYING") {
+      const curr = screenToU(e.clientX, e.clientY);
+      setOrUpdateCord(dragStart.x, dragStart.y, curr.x, curr.y);
+    }
+    dragging = false;
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space") { e.preventDefault(); tryTriggerOverdrive(); }
+    if (e.code === "KeyR") { resetRun(); }
+  });
+
+  // Live Tuning Sidebar Wiring
+  const rngVBase = document.getElementById("rngVBase");
+  const rngSweet = document.getElementById("rngSweet");
+  const rngChase = document.getElementById("rngChase");
+  rngVBase.addEventListener("input", () => {
+    Consts.baseBounceSpeedU = Number(rngVBase.value);
+    document.getElementById("valVBase").textContent = `${Consts.baseBounceSpeedU} u/s`;
+  });
+  rngSweet.addEventListener("input", () => {
+    Consts.sweetSpotRatio = Number(rngSweet.value);
+    document.getElementById("valSweet").textContent = `${Consts.sweetSpotRatio.toFixed(2)} L`;
+  });
+  rngChase.addEventListener("input", () => {
+    Level01.chaserBaseSpeedU = Number(rngChase.value);
+    document.getElementById("valChase").textContent = `${Level01.chaserBaseSpeedU} u/s`;
+  });
+  document.getElementById("btnReset").addEventListener("click", resetRun);
+  document.getElementById("btnCopyJson").addEventListener("click", () => {
+    const snippet = JSON.stringify({
+      baseBounceSpeedU: Consts.baseBounceSpeedU,
+      sweetSpotRatio: Consts.sweetSpotRatio,
+      level01ChaserBaseSpeedU: Level01.chaserBaseSpeedU
+    }, null, 2);
+    navigator.clipboard?.writeText(snippet);
+    addPopup(180, sim.pos.y + 50, "已复制 JSON 调优参数!", "#24e0f5");
+  });
+
+  // Render Loop
+  let lastTime = performance.now();
+  let acc = 0;
+
+  function render(now) {
+    const frameDt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+
+    if (sim.hitstop > 0) {
+      sim.hitstop -= frameDt;
+    } else if (sim.state === "PLAYING") {
+      acc += frameDt;
+      while (acc >= FIXED_DT) {
+        stepFixed120Hz();
+        acc -= FIXED_DT;
+      }
+    }
+
+    // Update camera & visual FX
+    const targetCamY = Math.max(0, sim.pos.y - 235);
+    sim.camY += (targetCamY - sim.camY) * Math.min(1, frameDt * 12);
+
+    for (let i = sim.particles.length - 1; i >= 0; i--) {
+      const p = sim.particles[i];
+      p.x += p.vx * frameDt;
+      p.y += p.vy * frameDt;
+      p.life -= frameDt;
+      if (p.life <= 0) sim.particles.splice(i, 1);
+    }
+    for (let i = sim.popups.length - 1; i >= 0; i--) {
+      const pp = sim.popups[i];
+      pp.y += 45 * frameDt;
+      pp.life -= frameDt;
+      if (pp.life <= 0) sim.popups.splice(i, 1);
+    }
+
+    // Update sidebar telemetry
+    document.getElementById("uiAnimState").textContent = sim.animState;
+    document.getElementById("uiVy").textContent = `${Math.round(sim.vel.y)} u/s`;
+    document.getElementById("uiCordInfo").textContent = sim.lastCordInfo;
+
+    // Draw Scene
+    ctx.save();
+    ctx.fillStyle = "#0d1322";
+    ctx.fillRect(0, 0, 720, 1280);
+
+    if (sim.shakeTime > 0) {
+      sim.shakeTime -= frameDt;
+      ctx.translate((Math.random() - 0.5) * sim.shakeMag * 2, (Math.random() - 0.5) * sim.shakeMag * 2);
+    }
+
+    // Background elevation grid lines (every 100m = 1000u)
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.10)";
+    ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
+    ctx.font = "bold 22px Menlo, monospace";
+    const startGrid = Math.floor(sim.camY / 1000) * 1000;
+    for (let gy = startGrid; gy < sim.camY + 750; gy += 1000) {
+      if (gy <= 0) continue;
+      const { sy } = uToScreen(0, gy);
+      ctx.beginPath(); ctx.moveTo(36, sy); ctx.lineTo(684, sy); ctx.stroke();
+      ctx.fillText(`${gy / 10}m`, 48, sy - 8);
+    }
+
+    // Supernova speed lines
+    if (sim.jetWingTimer > 0 || sim.overdriveTimer > 0) {
+      ctx.strokeStyle = "rgba(255, 184, 28, 0.28)";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 12; i++) {
+        const lx = 60 + ((i * 59 + Math.floor(now * 0.5)) % 600);
+        const ly = (now * 3.2 + i * 130) % 1280;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 110); ctx.stroke();
+      }
+    }
+
+    // Left & Right 324u Bumper Walls ([0..18u] & [342..360u])
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(0, 0, 36, 1280);
+    ctx.fillRect(684, 0, 36, 1280);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(36, 1280); ctx.moveTo(684, 0); ctx.lineTo(684, 1280); ctx.stroke();
+
+    // Brittle Rock Plates
+    for (const rock of sim.rocks) {
+      if (rock.smashed) continue;
+      const { sy } = uToScreen(0, rock.y);
+      if (sy < -60 || sy > 1340) continue;
+      const gapL = (rock.gapCenterX - rock.gapHalfW) * 2;
+      const gapR = (rock.gapCenterX + rock.gapHalfW) * 2;
+      ctx.fillStyle = "#475569";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      if (gapL > 36) {
+        ctx.fillRect(36, sy - 16, gapL - 36, 32);
+        ctx.strokeRect(36, sy - 16, gapL - 36, 32);
+      }
+      if (gapR < 684) {
+        ctx.fillRect(gapR, sy - 16, 684 - gapR, 32);
+        ctx.strokeRect(gapR, sy - 16, 684 - gapR, 32);
+      }
+      ctx.fillStyle = "#ffb81c";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText("脆岩层 (靶心破甲可撞碎)", 230, sy + 7);
+    }
+
+    // Summit 2-Layer Armored Dome
+    const domePos = uToScreen(180, Level01.targetHeightU);
+    if (domePos.sy > -120 && domePos.sy < 1300 && sim.state === "PLAYING") {
+      ctx.fillStyle = "#e83e26";
+      ctx.fillRect(38, domePos.sy - 36, 644, 22);
+      ctx.fillStyle = "#ffb81c";
+      ctx.fillRect(38, domePos.sy - 8, 644, 22);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("1,800m 关底装甲穹顶 (冲刺轰穿!)", 360, domePos.sy - 48);
+      ctx.textAlign = "left";
+    }
+
+    // Flame Crystals
+    for (const c of sim.crystals) {
+      if (c.collected) continue;
+      const { sx, sy } = uToScreen(c.x, c.y);
+      if (sy < -30 || sy > 1310) continue;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#ffb81c";
+      ctx.fillRect(-10, -10, 20, 20);
+      ctx.strokeStyle = "#fff7ed";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-10, -10, 20, 20);
+      ctx.restore();
+    }
+
+    // First-drop breathing guide line
+    if (sim.firstDropGuide && !sim.cord.active) {
+      const gy = uToScreen(180, 145).sy;
+      ctx.setLineDash([14, 10]);
+      ctx.strokeStyle = "rgba(36, 224, 245, 0.65)";
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(230, gy); ctx.lineTo(490, gy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#24e0f5";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("在凯恩脚下横向划出弹索!", 360, gy + 44);
+      ctx.textAlign = "left";
+    }
+
+    // Active Plasma Cord + Golden Sweet Spot Bullseye!
+    if (sim.cord.active) {
+      const pA = uToScreen(sim.cord.ax, sim.cord.ay);
+      const pB = uToScreen(sim.cord.bx, sim.cord.by);
+      ctx.strokeStyle = "#24e0f5";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(pA.sx, pA.sy); ctx.lineTo(pB.sx, pB.sy); ctx.stroke();
+
+      // Golden Sweet Spot center segment
+      const mx = (sim.cord.ax + sim.cord.bx) * 0.5, my = (sim.cord.ay + sim.cord.by) * 0.5;
+      const ux = (sim.cord.bx - sim.cord.ax) / sim.cord.len;
+      const uy = (sim.cord.by - sim.cord.ay) / sim.cord.len;
+      const sh = Math.max(Consts.sweetSpotMinHalfWidthU, Consts.sweetSpotRatio * sim.cord.len);
+      const sA = uToScreen(mx - ux * sh, my - uy * sh);
+      const sB = uToScreen(mx + ux * sh, my + uy * sh);
+      ctx.strokeStyle = "#ffb81c";
+      ctx.lineWidth = 16;
+      ctx.beginPath(); ctx.moveTo(sA.sx, sA.sy); ctx.lineTo(sB.sx, sB.sy); ctx.stroke();
+
+      const midS = uToScreen(mx, my);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(midS.sx, midS.sy, 16, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Draw 4.5-Head Stylized Articulated Parkour Runner: Kane (凯恩)!
+    const kp = uToScreen(sim.pos.x, sim.pos.y);
+    const isRush = sim.jetWingTimer > 0 || sim.overdriveTimer > 0;
+    const isArmored = sim.armorTimer > 0;
+    const facingRight = sim.vel.x >= -20;
+    const dir = facingRight ? 1 : -1;
+
+    // 1. Physics Verlet Crimson Scarf behind Kane
+    ctx.save();
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath();
+    sim.scarfNodes.forEach((n, idx) => {
+      const p = uToScreen(n.x, n.y);
+      if (idx === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+    });
+    ctx.strokeStyle = "#141a29"; ctx.lineWidth = 10; ctx.stroke();
+    ctx.strokeStyle = isRush ? "#ff9800" : "#e83e26"; ctx.lineWidth = 6.8; ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(kp.sx, kp.sy);
+
+    // 2. Unfolded Golden-Crimson Jet-Wings & Thruster Plume
+    if (isRush) {
+      const fl = Math.sin(sim.animClock * 42) * 3;
+      const grad = ctx.createLinearGradient(0, 0, 0, 115);
+      grad.addColorStop(0, "rgba(255, 210, 50, 0.90)");
+      grad.addColorStop(1, "rgba(232, 62, 38, 0.0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-46, 115 + fl); ctx.lineTo(46, 115 + fl); ctx.closePath(); ctx.fill();
+
+      for (const sgn of [-1, 1]) {
+        ctx.fillStyle = "#ffb81c"; ctx.strokeStyle = "#e83e26"; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(sgn * 5, -7);
+        ctx.lineTo(sgn * 44, -22);
+        ctx.lineTo(sgn * 35, -4);
+        ctx.lineTo(sgn * 28, 3);
+        ctx.lineTo(sgn * 6, 4);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    } else if (isArmored) {
+      ctx.fillStyle = "rgba(255, 184, 28, 0.28)";
+      ctx.beginPath(); ctx.ellipse(0, 0, 34, 42, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    let bodyRot = Math.max(-0.32, Math.min(0.32, sim.vel.x * 0.00045));
+    if (sim.flipTimer > 0 && !sim.isWallKickPose) {
+      bodyRot = -dir * (1 - sim.flipTimer / 0.40) * Math.PI * 2;
+    }
+    ctx.rotate(bodyRot);
+
+    let hScale = dir;
+    if (sim.spinTimer > 0) {
+      const c = Math.cos(sim.animClock * 28);
+      hScale = (c >= 0 ? 1 : -1) * Math.max(0.38, Math.abs(c));
+    }
+    ctx.scale(hScale, 1);
+
+    const u = 1.9; // 720px canvas = 2.0 px/u
+    const br = Math.sin(sim.animClock * 10) * 0.12;
+    let pose;
+    if (isRush) {
+      pose = { ht: -0.22, fau: -1.72, fal: -1.57, bau: 2.26, bal: 2.51, ft: 0.47, fc: 2.13, bt: 1.76, bc: 1.95 };
+    } else if (sim.spinTimer > 0) {
+      pose = { ht: -0.15, fau: -0.62, fal: -2.04, bau: 2.67, bal: 1.41, ft: -0.56, fc: -0.31, bt: 1.10, bc: 2.67 };
+    } else if (sim.flipTimer > 0 && sim.isWallKickPose) {
+      pose = { ht: -0.18, fau: -1.19, fal: -1.41, bau: 2.45, bal: 2.67, ft: 0.16, fc: 2.04, bt: 2.51, bc: 2.67 };
+    } else if (sim.flipTimer > 0) {
+      pose = { ht: 0.20, fau: 0.47, fal: -1.25, bau: 0.78, bal: -1.10, ft: -0.16, fc: 2.45, bt: 0.16, bc: 2.57 };
+    } else if (sim.vel.y > 140) {
+      pose = { ht: -0.14, fau: -0.94 + br, fal: -1.50, bau: 2.26 - br, bal: 2.57, ft: 0.38, fc: 2.04, bt: 1.70, bc: 2.07 };
+    } else {
+      pose = { ht: 0.18, fau: -0.56 + br, fal: -1.00, bau: -2.45 - br, bal: -2.04, ft: 0.78 + br, fc: 1.88, bt: 1.95 - br, bc: 2.57 };
+    }
+
+    const drawArm2D = (sx, sy, a1, a2, sleeve) => {
+      const ex = sx + Math.cos(a1) * 5.4 * u, ey = sy + Math.sin(a1) * 5.4 * u;
+      const wx = ex + Math.cos(a2) * 5.2 * u, wy = ey + Math.sin(a2) * 5.2 * u;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#141a29"; ctx.lineWidth = 4.2 * u; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = sleeve; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.strokeStyle = "#141a29"; ctx.lineWidth = 3.8 * u; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke();
+      ctx.strokeStyle = "#faccab"; ctx.lineWidth = 2.2 * u; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke();
+      ctx.fillStyle = "#26344d"; ctx.strokeStyle = "#141a29"; ctx.lineWidth = 1.0 * u;
+      ctx.beginPath(); ctx.arc(wx, wy, 2.3 * u, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#24e0f5"; ctx.beginPath(); ctx.arc(wx, wy, 0.9 * u, 0, Math.PI * 2); ctx.fill();
+    };
+    const drawLeg2D = (hx, hy, a1, a2, shoeCol) => {
+      const kx = hx + Math.cos(a1) * 6.2 * u, ky = hy + Math.sin(a1) * 6.2 * u;
+      const ax = kx + Math.cos(a2) * 6.0 * u, ay = ky + Math.sin(a2) * 6.0 * u;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#141a29"; ctx.lineWidth = 4.8 * u; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.strokeStyle = "#25324a"; ctx.lineWidth = 3.1 * u; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(kx, ky); ctx.lineTo(ax, ay); ctx.stroke();
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a2 - Math.PI * 0.5);
+      ctx.fillStyle = shoeCol; ctx.strokeStyle = "#141a29"; ctx.lineWidth = 1.1 * u;
+      ctx.beginPath(); ctx.roundRect(-2.4 * u, -1.6 * u, 6.8 * u, 4.2 * u, 1.8 * u); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#24e0f5"; ctx.beginPath(); ctx.roundRect(-2.4 * u, 1.6 * u, 6.8 * u, 1.5 * u, 0.7 * u); ctx.fill();
+      ctx.restore();
+    };
+
+    const jacketCol = isRush ? "#ffb81c" : "#f06222";
+    drawArm2D(-2.0 * u, -3.5 * u, pose.bau, pose.bal, "#c94d18");
+    drawLeg2D(-2.0 * u, 5.5 * u, pose.bt, pose.bc, "#222938");
+
+    if (!isRush) {
+      ctx.fillStyle = "#d99424"; ctx.strokeStyle = "#141a29"; ctx.lineWidth = 1.1 * u;
+      ctx.beginPath(); ctx.roundRect(-8.2 * u, -4.5 * u, 4.5 * u, 8.5 * u, 2 * u); ctx.fill(); ctx.stroke();
+    }
+
+    // Torso Jacket + Collar
+    ctx.fillStyle = jacketCol; ctx.strokeStyle = "#141a29"; ctx.lineWidth = 1.2 * u;
+    ctx.beginPath(); ctx.moveTo(-5.2 * u, -5 * u); ctx.lineTo(5.4 * u, -5 * u); ctx.lineTo(4.2 * u, 6 * u); ctx.lineTo(-4.2 * u, 6 * u); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#24e0f5"; ctx.fillRect(0.8 * u, -2.5 * u, 3.2 * u, 2.2 * u);
+    ctx.fillStyle = "#e83e26"; ctx.beginPath(); ctx.roundRect(-5.8 * u, -6.8 * u, 11.6 * u, 3.4 * u, 1.7 * u); ctx.fill(); ctx.stroke();
+
+    drawLeg2D(1.8 * u, 5.5 * u, pose.ft, pose.fc, "#f1f5f9");
+
+    // 4.5-Head Proportional Stylized Head + Spiky Hair + Cyan Goggles
+    ctx.save(); ctx.translate(0.5 * u, -11.2 * u); ctx.rotate(pose.ht);
+    ctx.fillStyle = "#faccab"; ctx.strokeStyle = "#141a29"; ctx.lineWidth = 1.2 * u;
+    ctx.beginPath(); ctx.roundRect(-5.6 * u, -5.8 * u, 11.2 * u, 10.6 * u, 4.8 * u); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#38241e";
+    ctx.beginPath();
+    ctx.moveTo(-5.8 * u, -1.8 * u); ctx.lineTo(-9.6 * u, -4.8 * u); ctx.lineTo(-5.6 * u, -5.4 * u);
+    ctx.lineTo(-8.2 * u, -8.8 * u); ctx.lineTo(-2.8 * u, -7.6 * u); ctx.lineTo(-1.2 * u, -10.4 * u);
+    ctx.lineTo(2.6 * u, -7.8 * u); ctx.lineTo(6.8 * u, -8.6 * u); ctx.lineTo(5.2 * u, -4.2 * u);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#192338"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 0.9 * u;
+    ctx.beginPath(); ctx.roundRect(-1.2 * u, -4.2 * u, 7.6 * u, 4.4 * u, 1.8 * u); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#24e0f5"; ctx.beginPath(); ctx.roundRect(-0.3 * u, -3.4 * u, 5.8 * u, 2.8 * u, 1.2 * u); ctx.fill();
+    ctx.restore();
+
+    drawArm2D(2.2 * u, -3.5 * u, pose.fau, pose.fal, jacketCol);
+    ctx.restore();
+
+    // Guardian Mechanical Jaws at bottom
+    const chaserS = uToScreen(180, sim.chaserY);
+    if (chaserS.sy < 1360) {
+      const jawY = Math.min(1250, chaserS.sy);
+      ctx.fillStyle = "rgba(185, 28, 28, 0.92)";
+      ctx.fillRect(36, jawY + 24, 648, 1300 - jawY);
+      ctx.fillStyle = "#ef4444";
+      ctx.strokeStyle = "#ffb81c";
+      ctx.lineWidth = 2.5;
+      for (let tx = 38; tx < 670; tx += 54) {
+        ctx.beginPath();
+        ctx.moveTo(tx, jawY + 26);
+        ctx.lineTo(tx + 27, jawY - 4);
+        ctx.lineTo(tx + 54, jawY + 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Close-range Red Heartbeat Danger Vignette (< 220u)
+    const gapU = sim.pos.y - sim.chaserY;
+    if (gapU < 240 && sim.state === "PLAYING") {
+      const pulse = 0.22 + 0.18 * Math.sin(now * 0.016);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse + 0.3})`;
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, 702, 1262);
+    }
+
+    // Particles & Floating Popups
+    for (const p of sim.particles) {
+      const ps = uToScreen(p.x, p.y);
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(ps.sx, ps.sy, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = "center";
+    ctx.font = "bold 25px sans-serif";
+    for (const pp of sim.popups) {
+      const pps = uToScreen(pp.x, pp.y);
+      ctx.globalAlpha = Math.min(1, pp.life * 1.4);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, Math.max(150, Math.min(570, pps.sx)), pps.sy);
+    }
+    ctx.globalAlpha = 1;
+
+    // Top HUD Pill
+    ctx.fillStyle = "rgba(18, 26, 44, 0.88)";
+    ctx.strokeStyle = "#3b4f73";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(26, 22, 668, 72, 36); ctx.fill(); ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 25px sans-serif";
+    ctx.fillText("01 古庙惊魂 ★", 54, 67);
+
+    const curM = Math.max(0, Math.round(sim.pos.y / 10));
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "bold 24px Menlo, monospace";
+    ctx.fillText(`${curM} / ${Level01.targetHeightMeters}m`, 355, 67);
+
+    // 3-Combo Rocket Stack Indicator
+    ctx.fillStyle = sim.rocketStack > 0 ? "#ffb81c" : "#334155";
+    ctx.beginPath(); ctx.roundRect(508, 34, 168, 48, 24); ctx.fill();
+    ctx.fillStyle = sim.rocketStack > 0 ? "#0f172a" : "#cbd5e1";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(isRush ? "翼装狂飙!" : `翼装 ${sim.rocketStack}/3`, 592, 66);
+
+    // Bottom-Right Overdrive Gauge Button
+    const odX = 602, odY = 1152, odR = 68;
+    const odReady = sim.overdriveGauge >= 100;
+    ctx.fillStyle = odReady ? "rgba(232, 62, 38, 0.92)" : "rgba(21, 29, 46, 0.82)";
+    ctx.strokeStyle = odReady ? "#ffb81c" : "#475569";
+    ctx.lineWidth = odReady ? 6 : 4;
+    ctx.beginPath(); ctx.arc(odX, odY, odR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = odReady ? "#ffffff" : "#ffb81c";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(odReady ? "点击爆发!" : "氮气槽", odX, odY - 6);
+    ctx.font = "bold 24px Menlo, monospace";
+    ctx.fillText(`${Math.floor(sim.overdriveGauge)}%`, odX, odY + 26);
+
+    // End Overlays
+    if (sim.state !== "PLAYING") {
+      ctx.fillStyle = "rgba(9, 13, 24, 0.82)";
+      ctx.fillRect(0, 0, 720, 1280);
+
+      ctx.fillStyle = "#162033";
+      ctx.strokeStyle = sim.state === "CLEARED" ? "#ffb81c" : "#e83e26";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(64, 420, 592, 390, 28); ctx.fill(); ctx.stroke();
+
+      if (sim.state === "CLEARED") {
+        ctx.fillStyle = "#ffb81c";
+        ctx.font = "bold 46px sans-serif";
+        ctx.fillText(`穹顶轰穿! 评级 ${sim.clearRank}`, 360, 505);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillText(`冲顶耗时: ${sim.elapsed.toFixed(1)} 秒  |  最高连击: ${sim.maxCombo}`, 360, 575);
+        ctx.fillText(`收集炎晶: ${sim.crystalsCount}  |  击碎装甲: ${sim.smashedLayers} 层`, 360, 625);
+      } else {
+        const rem = Math.max(1, Level01.targetHeightMeters - curM);
+        ctx.fillStyle = "#f87171";
+        ctx.font = "bold 44px sans-serif";
+        ctx.fillText("被神庙巨兽吞噬!", 360, 505);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 26px sans-serif";
+        ctx.fillText(`距 1,800m 穹顶仅差 ${rem} 米`, 360, 575);
+        ctx.fillText(`本局最高靶心连击: ${sim.maxCombo}`, 360, 625);
+      }
+
+      ctx.fillStyle = sim.state === "CLEARED" ? "#ffb81c" : "#e83e26";
+      ctx.beginPath(); ctx.roundRect(150, 685, 420, 82, 41); ctx.fill();
+      ctx.fillStyle = sim.state === "CLEARED" ? "#0f172a" : "#ffffff";
+      ctx.font = "bold 28px sans-serif";
+      ctx.fillText("点击任意处 0.3s 极速重冲", 360, 736);
+    }
+
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  resetRun();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
