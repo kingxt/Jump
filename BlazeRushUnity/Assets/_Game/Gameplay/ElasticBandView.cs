@@ -9,9 +9,9 @@ namespace BlazeRush.Gameplay
     {
         const int Steps=48;
         readonly Vector2[] path=new Vector2[Steps+1], normal=new Vector2[Steps+1];
-        readonly List<Vector3> vertices=new List<Vector3>(1300);
-        readonly List<Color32> colors=new List<Color32>(1300);
-        readonly List<int> triangles=new List<int>(4200);
+        readonly List<Vector3> vertices=new List<Vector3>(3200);
+        readonly List<Color32> colors=new List<Color32>(3200);
+        readonly List<int> triangles=new List<int>(9600);
         Mesh mesh;
         Material material;
         PlasmaCordSegment released;
@@ -114,7 +114,28 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview)
+        void Rivet(Vector2 center,bool charged,float time)
+        {
+            float pulse=.5f+.5f*Mathf.Sin(time*(charged?14:6));
+            int light=charged ? 0xffc436 : 0x45ffec;
+            Ring(center,10,20+4*pulse,light,.25f+.24f*pulse,true);
+            // Six bronze bevels around a recessed, illuminated socket.
+            for(int i=0;i<=6;i++)
+            {
+                float angle=i*Mathf.PI/3;
+                var dir=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+                if(i>0) Join(vertices.Count);
+                Point(center+dir*7,dir.y>0 ? 0x9f4e24 : 0x59252a);
+                Point(center+dir*12,dir.y>0 ? 0xffdc89 : 0xb67038);
+            }
+            Ring(center,0,7.7f,0x181528);
+            Ring(center,4,6,light);
+            Ring(center,0,2.6f,charged ? 0xfffce0 : light);
+            float radius=12+pulse*4;
+            Ring(center,radius-.8f,radius,light,.7f*(1-pulse));
+        }
+
+        void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview,bool charged=false)
         {
             if (opacity>=VisibleSpan.alpha)
                 VisibleSpan=new Footprint {start=a,end=b,sag=sag,along=along,alpha=opacity};
@@ -134,14 +155,14 @@ namespace BlazeRush.Gameplay
                 normal[i]=new Vector2(-tangent.y,tangent.x).normalized;
             }
             float r=preview?1.4f:Mathf.Lerp(3.6f,2.5f,Mathf.InverseLerp(45,180,(b-a).magnitude))-.54f*load;
-            int tint=load>.77f?0xffbb44:0x48fadd;
-            float halo=r+6+load*6;
+            int tint=charged?0xffcb35:load>.77f?0xffbb44:0x48fadd;
+            float halo=r+(charged?11:6)+load*6;
             Stroke(0,Steps,halo*.5f,halo*.5f,tint,tint,.32f+load*.21f,true);
             Stroke(0,Steps,-halo*.5f,-halo*.5f,tint,tint,.32f+load*.21f,true);
             Stroke(0,Steps,r+1,0,0x092035,0x1c5664);
-            Stroke(0,Steps,r,0,0x048d9f,tint);
-            Stroke(0,Steps,r*.24f,r*.51f,0x70fff0,0xe3fff5);
-            if(!preview)
+            Stroke(0,Steps,r,0,charged?0xf26806:0x048d9f,tint);
+            Stroke(0,Steps,r*.24f,r*.51f,charged?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
+            if(!preview && !charged)
             {
                 // Invert the split at the contact so the gold stays fixed on the rubber.
                 float IndexAt(float x) => x<=along ? joint*x/along :
@@ -155,8 +176,11 @@ namespace BlazeRush.Gameplay
                     Ring(path[joint],0,3+load,0xfff7b4,load);
                 }
             }
-            Cap(a,preview?4.3f:6.2f,tint);
-            Cap(b,preview?4.3f:6.2f,tint);
+            if(!charged)
+            {
+                Cap(a,preview?4.3f:6.2f,tint);
+                Cap(b,preview?4.3f:6.2f,tint);
+            }
         }
 
         public void Draw(BlazePhysicsEngine game,float dt,float interpolation,bool dragging,Vector2 start,Vector2 tip)
@@ -169,9 +193,9 @@ namespace BlazeRush.Gameplay
                 opacity=1-Mathf.SmoothStep(0,1,age/.32f);
                 var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
                 float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
-                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false);
+                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false,released.RivetGate!=null);
                 float ring=7+age*110;
-                Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect?0xffd95e:0x8affea,.84f);
+                Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect||released.RivetGate!=null?0xffd95e:0x8affea,.84f);
                 if(age>=.32f) released=default;
             }
             var c=game.ActiveCord;
@@ -180,12 +204,43 @@ namespace BlazeRush.Gameplay
                 opacity=1;
                 var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
                 float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
-                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false);
+                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false,c.RivetGate!=null);
+                if(c.RivetGate!=null)
+                {
+                    // Twin glints follow the sagging band toward the landing point.
+                    int joint=game.OnCord ? Mathf.RoundToInt(Along(c,game.CordContact)*Steps) : Steps/2;
+                    float phase=Mathf.Repeat(game.ElapsedSec*3,1);
+                    for(int i=0;i<2;i++)
+                    {
+                        int k=Mathf.RoundToInt(Mathf.Lerp(i*Steps,joint,phase));
+                        Ring(path[k],0,10,0xffef71,.82f,true);
+                        Ring(path[k],0,3,0xfffee2);
+                    }
+                    if(game.OnCord) Ring(path[joint],0,12+14*game.CordLoad,0xffdb3d,.75f,true);
+                }
             }
             if(dragging && (tip-start).magnitude<game.Consts.minCordLengthU)
             {
                 opacity=.76f;
                 Band(start,tip,.5f,0,0,0,true);
+            }
+            if(game.State==RunState.Playing && !game.IsInvincibleRush)
+            {
+                foreach(var gate in game.RockPlates)
+                {
+                    if(!gate.HasRivets || Mathf.Abs(gate.LeftRivet.y-game.PosU.y)>750) continue;
+                    bool powered=(c.IsActive && c.RivetGate==gate) ||
+                        (released.IsActive && released.RivetGate==gate);
+                    opacity=1;
+                    if(!powered && game.PosU.y>gate.LeftRivet.y)
+                    {
+                        // A dotted guide has no collision. Fade it as the stroke appears.
+                        for(int i=1;i<8;i++)
+                            Ring(Vector2.Lerp(gate.LeftRivet,gate.RightRivet,i/8f),0,1.25f,0x66ffeb,dragging?.18f:.6f);
+                    }
+                    Rivet(gate.LeftRivet,powered,game.ElapsedSec);
+                    Rivet(gate.RightRivet,powered,game.ElapsedSec);
+                }
             }
             if(vertices.Count==0 && mesh.vertexCount==0) return;
             mesh.Clear();

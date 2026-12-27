@@ -9,12 +9,13 @@ namespace BlazeRush.Gameplay
     {
         public string regularFont, boldFont;
         public string gameTitle, strapline, tagline, best, weekly, start;
-        public string challenge, rankings, adventure, practice;
+        public string challenge, rankings, characters, practice;
+        public string kane, fireSwallow, mio, echoBat, selected;
         public string paused, height, markers, resume, abandon;
         public string practiceOver, summit, rivalPassed, record, complete, lava;
         public string unranked, ahead, remaining, streak, ranked, next, checkpoint, retry;
         public string challengeBack, share, synced, local, practiceAgain, restart, invitation, home;
-        public string versus, beat, accept, copyFirst, sameCourse, paste, shareWeekly, stages;
+        public string versus, beat, accept, copyFirst, sameCourse, paste, shareWeekly;
         public string boardTitle, week, friends, global, loading, empty, signIn, me, refresh, connect, skip;
 
         public string invalidInvite, newWeek, expired, passedRival, newBest, wings, nitro, cracked, shattered;

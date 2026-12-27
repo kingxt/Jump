@@ -5,6 +5,7 @@ namespace BlazeRush.Core
     public struct PlasmaCordSegment
     {
         public bool IsActive;
+        public BrittleRockPlate RivetGate; // Only the paired gate can be broken by this launch.
         public Vector2 PointA;     // Left endpoint in logical u (PointA.x <= PointB.x)
         public Vector2 PointB;     // Right endpoint in logical u
         public float LengthU;      // Clamped [44, L_max]
@@ -65,7 +66,7 @@ namespace BlazeRush.Core
                 HitPointU = hitPt,
                 TimeFraction = t,
                 DistFromMidU = distFromMid,
-                IsPerfect = distFromMid <= cord.SweetHalfWidthU
+                IsPerfect = cord.RivetGate == null && distFromMid <= cord.SweetHalfWidthU
             };
             return true;
         }

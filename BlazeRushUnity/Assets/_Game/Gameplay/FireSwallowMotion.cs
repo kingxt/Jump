@@ -14,7 +14,7 @@ namespace BlazeRush.Gameplay
         static readonly int Charge = Shader.PropertyToID("_Charge");
         RunnerActionEvent trick;
         float time, elapsed, duration, heading, sail, descent, air, offset;
-        bool fresh, lastShowcase;
+        bool fresh, lastShowcase, previewing;
 
         sealed class Side
         {
@@ -78,6 +78,7 @@ namespace BlazeRush.Gameplay
             time=elapsed=duration=sail=descent=offset=0;
             heading=1;
             air=-1;
+            previewing=false;
             fresh=true;
         }
 
@@ -103,9 +104,44 @@ namespace BlazeRush.Gameplay
             t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(x,y,z),weight);
         }
 
+        // The selection screen presents the same skin at rest. Reset all animated
+        // joints when leaving, even if the following page has a frozen clock.
+        public void Preview(float dt,bool mio)
+        {
+            if (!previewing) { Reset(); previewing=true; }
+            time+=dt;
+            float wave=Mathf.Sin(time*2.4f);
+            float turn=Ease(0,.76f,time);
+            float listen=mio ? Ease(.65f,1.1f,time)*(1-Ease(1.8f,2.35f,time)) : 0;
+            hips.localPosition=Vector3.zero;
+            hips.localRotation=Quaternion.Euler(0,360*turn-16+wave*4,0);
+            chest.localRotation=Quaternion.Euler(wave*1.6f,3,-2);
+            head.localRotation=Quaternion.Euler((mio?2:6)+wave*2,8,-3-10*listen);
+            compass.localScale=Vector3.one;
+            for(int i=0;i<2;i++)
+            {
+                int s=i*2-1;
+                var limb=sides[i];
+                float lift=i==1 ? listen : 0;
+                limb.arm.localRotation=Quaternion.Euler(10+lift*101,0,s*(14+wave*2+lift*37));
+                limb.elbow.localRotation=Quaternion.Euler(12+lift*112,0,-s*(5+lift*19));
+                limb.wrist.localRotation=Quaternion.identity;
+                limb.thigh.localRotation=Quaternion.Euler(4*s,0,6*s);
+                limb.knee.localRotation=Quaternion.Euler(-5,0,0);
+                limb.foot.localRotation=Quaternion.Euler(0,-s*10,0);
+                limb.wing.localScale=Vector3.one*.001f;
+                for(int j=0;j<6;j++)
+                {
+                    float ripple=Mathf.Sin(time*4-j*.9f+i)*6;
+                    float sweep=mio ? -90+s*67 : -135-i*11;
+                    tails[i,j].localRotation=Quaternion.Euler(0,j==0?sweep:0,ripple-(j==0?10+i*12:0));
+                }
+            }
+        }
+
         public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load)
         {
-            if (lastShowcase!=showcase) Reset();
+            if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
             if (!fresh && dt<=0) return;
             float follow=fresh?1:1-Mathf.Exp(-21*dt);

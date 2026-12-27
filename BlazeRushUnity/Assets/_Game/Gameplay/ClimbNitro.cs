@@ -8,7 +8,7 @@ namespace BlazeRush.Gameplay
     {
         struct PickupFlight
         {
-            public Vector2 origin,contactOffset,contactSize;
+            public Vector2 origin,contactOffset,contactSize,burst;
             public float start;
             public bool active,scoreOnly,attachToRunner;
         }
@@ -50,14 +50,18 @@ namespace BlazeRush.Gameplay
             bool single=count==1;
             Vector3 pixel=single ? default : _mainCam.WorldToScreenPoint(Configs.ConfigLoader.LogicalToWorld(pos));
             float diameter=CoinContact.SpriteHalfSize*Configs.ConfigLoader.U_TO_WORLD*_mainCam.pixelHeight/_mainCam.orthographicSize;
-            // Keep a short, bounded burst even when the magnet collects a whole row.
-            for(int i=0;i<Mathf.Min(3,count);i++)
+            // Fan the five coins out of the impact before homing to the meter.
+            // They are visual receipts for one reward, never extra world pickups.
+            int shown=Mathf.Min(5,count);
+            for(int i=0;i<shown;i++)
             {
+                float side=i-(shown-1)*.5f;
                 flights[nextFlight]=new PickupFlight {
                     origin=new Vector2(pixel.x,Screen.height-pixel.y),
+                    burst=single ? default : new Vector2(side*27,-72+side*side*10)*U,
                     attachToRunner=single,contactOffset=pos-_engine.PosU,
                     contactSize=single ? new Vector2(CoinContact.WidthScale(pos.y,_engine.ElapsedSec),1)*diameter : Vector2.one*(17*U),
-                    start=sceneClock+i*.044f,active=true,scoreOnly=_engine.IsInvincibleRush
+                    start=sceneClock,active=true,scoreOnly=_engine.IsInvincibleRush
                 };
                 nextFlight=(nextFlight+1)%flights.Length;
             }
@@ -106,7 +110,19 @@ namespace BlazeRush.Gameplay
                     f.attachToRunner=false;
                     flights[i]=f;
                 }
-                float t=(sceneClock-f.start)/.36f;
+                float age=sceneClock-f.start;
+                if(f.burst!=Vector2.zero)
+                {
+                    if(age<.16f)
+                    {
+                        float u=age/.16f;
+                        CoinIcon(f.origin+f.burst*(u*(2-u)),17*U);
+                        continue;
+                    }
+                    f.origin+=f.burst;
+                    age-=.16f;
+                }
+                float t=age/.36f;
                 if(t<0) continue;
                 if(t>=1) { flights[i].active=false; continue; }
                 // Bend away from the runner first, then follow the edge of the shaft.

@@ -44,23 +44,49 @@ namespace BlazeRush.Core
         public bool IsCracked { get; private set; }
         public float ImpactTime { get; private set; } = -1;
         public float ImpactX { get; private set; }
+        // The first fracture travels with the stone. Loose chips and the final
+        // break impulse still originate at the world position of the latest hit.
+        public float CrackOffset { get; private set; }
+
+        public const float RivetDrop = 240f;
+        public const float RivetRadius = 14f;
+        private float rivetCenter, rivetRise;
+        public bool HasRivets => rivetCenter > 0 && !IsSmashed;
+        // Derive Y from the shelf so both points follow a world rebase.
+        public Vector2 LeftRivet => new Vector2(rivetCenter-56,Y-RivetDrop-rivetRise);
+        public Vector2 RightRivet => new Vector2(rivetCenter+56,Y-RivetDrop+rivetRise);
+
+        internal void SetRivets(float center, float rise)
+        {
+            rivetCenter = center;
+            rivetRise = rise;
+            // A continuous shelf across the launch path, with no side door to aim for.
+            GapHalfWidth = 0;
+            GapCenterX = center;
+        }
 
         public void ResetDamage(bool omitted)
         {
+            rivetCenter = rivetRise = 0;
             IsSmashed = omitted;
             IsCracked = false;
             ImpactTime = -1;
             ImpactX = 0;
+            CrackOffset = 0;
         }
 
-        public void Hit(float x, float time, bool rushing)
+        public void Hit(float x, float time, bool breakThrough)
         {
             if (IsSmashed) return;
             ImpactX = x;
             ImpactTime = time;
             // Fractures stay on the detached chunks through the hit stop and fall.
-            if (rushing || IsCracked) IsSmashed = true;
-            else IsCracked = true;
+            if (breakThrough || IsCracked) IsSmashed = true;
+            else
+            {
+                CrackOffset = x - GapCenterX;
+                IsCracked = true;
+            }
         }
         public int Side;
     }
@@ -113,6 +139,7 @@ namespace BlazeRush.Core
 
         // Active drawn plasma cord & track entities
         public PlasmaCordSegment ActiveCord;
+        private BrittleRockPlate chargedTarget;
         public readonly List<BrittleRockPlate> RockPlates = new List<BrittleRockPlate>(16);
         public readonly List<FlameCrystalItem> Crystals = new List<FlameCrystalItem>(128);
         public readonly CoinContact CoinBody = new CoinContact();
@@ -155,6 +182,7 @@ namespace BlazeRush.Core
 
             ChaserYU = -380f;
             ActiveCord = default;
+            chargedTarget = null;
 
             contact = default;
             OnCord = false;
@@ -229,6 +257,26 @@ namespace BlazeRush.Core
             if (InFurnace) ClimbRoute.ShapeCliffs(yU, ref leftX, ref rightX);
         }
 
+        private BrittleRockPlate MatchRivets(Vector2 a, Vector2 b)
+        {
+            if (!Endless) return null;
+            // Test the finite stroke before trimming its ends. A swipe can overshoot
+            // either stud, but an extended line or the angle clamp cannot hit it.
+            Vector2 line = b-a;
+            float length2 = line.sqrMagnitude;
+            bool Touches(Vector2 point)
+            {
+                float t = Mathf.Clamp01(Vector2.Dot(point-a,line)/length2);
+                return (point-(a+line*t)).sqrMagnitude <= BrittleRockPlate.RivetRadius*BrittleRockPlate.RivetRadius;
+            }
+            foreach (var gate in RockPlates)
+            {
+                if (!gate.HasRivets || PosU.y <= Mathf.Max(gate.LeftRivet.y,gate.RightRivet.y)) continue;
+                if (Touches(gate.LeftRivet) && Touches(gate.RightRivet)) return gate;
+            }
+            return null;
+        }
+
         public PlasmaCordSegment SetOrUpdateCord(Vector2 rawStartU, Vector2 rawEndU)
         {
             if (OnCord || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
@@ -245,8 +293,17 @@ namespace BlazeRush.Core
             float rawLen = delta.magnitude;
             if (rawLen < Consts.minCordLengthU)
             {
-                ActiveCord.IsActive = false;
+                ActiveCord = default;
                 return ActiveCord;
+            }
+
+            var target = MatchRivets(p1,p2);
+            if (target != null)
+            {
+                p1 = target.LeftRivet;
+                p2 = target.RightRivet;
+                delta = p2-p1;
+                rawLen = delta.magnitude;
             }
 
             float maxLen = CordLimit;
@@ -277,6 +334,7 @@ namespace BlazeRush.Core
             ActiveCord = new PlasmaCordSegment
             {
                 IsActive = true,
+                RivetGate = target,
                 PointA = p1,
                 PointB = p2,
                 LengthU = rawLen,
@@ -296,6 +354,7 @@ namespace BlazeRush.Core
             OverdriveTimer = Consts.overdriveDurationSec;
             _requiresCatch = Endless;
             ActiveCord = default;
+            chargedTarget = null;
             VelU = new Vector2(VelU.x * 0.25f, Consts.overdriveSpeedU);
             OnActionEvent?.Invoke(RunnerActionEvent.OverdriveTriggered, PosU, TotalPerfectCombo);
             return true;
@@ -369,6 +428,9 @@ namespace BlazeRush.Core
             else if (candidatePos.x + RUNNER_RADIUS_U > rightWall)
                 ResolveWall(ref candidatePos, rightWall, -1);
 
+            // A charged jump expires at its apex, even if it missed the stone.
+            if (VelU.y <= 0) chargedTarget = null;
+
             // 4. Brittle Rock Layers interaction
             for (int i = 0; i < RockPlates.Count; i++)
             {
@@ -382,9 +444,10 @@ namespace BlazeRush.Core
                 if (PosU.y >= contactY || candidatePos.y < contactY) continue;
                 float t = (contactY - PosU.y) / (candidatePos.y - PosU.y);
                 float hitX = Mathf.Lerp(PosU.x, candidatePos.x, t);
-                if (Mathf.Abs(hitX - plate.GapCenterX) <= plate.GapHalfWidth) continue;
+                if (plate.GapHalfWidth > 0 && Mathf.Abs(hitX - plate.GapCenterX) <= plate.GapHalfWidth) continue;
 
-                plate.Hit(hitX, ElapsedSec, IsInvincibleRush);
+                plate.Hit(hitX, ElapsedSec, IsInvincibleRush || plate == chargedTarget);
+                chargedTarget = null;
                 var impact = new Vector2(hitX,plate.Y - 14);
                 if (plate.IsSmashed)
                 {
@@ -503,7 +566,15 @@ namespace BlazeRush.Core
             kLen = Mathf.Clamp(kLen, 1.00f, 1.00f + Consts.shortLineMaxBonus);
 
             float vyOut;
-            if (hit.IsPerfect)
+            chargedTarget = cord.RivetGate;
+            if (chargedTarget != null)
+            {
+                // Height scales with speed squared. Keep the existing combo intact
+                // without counting a fixed pair of anchors as a perfect catch.
+                vyOut = Consts.baseBounceSpeedU * kLen * Mathf.Sqrt(2f);
+                OnActionEvent?.Invoke(RunnerActionEvent.BounceGood, hit.HitPointU, 0);
+            }
+            else if (hit.IsPerfect)
             {
                 RocketStack = Mathf.Min(RocketStack + 1, 3);
                 TotalPerfectCombo++;

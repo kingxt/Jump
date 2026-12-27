@@ -48,8 +48,10 @@ namespace BlazeRush.Gameplay
                 if(p.Y<lo-80 || p.Y>hi+(p.IsSmashed ? 700 : 32)) continue;
                 game.GetCorridorBounds(p.Y,out float l,out float r);
                 int seed=Mathf.RoundToInt(Mathf.Repeat(p.Y,ClimbRoute.CycleU));
-                Shelf(game,p,l,p.GapCenterX-p.GapHalfWidth,1,seed,age);
-                Shelf(game,p,r,p.GapCenterX+p.GapHalfWidth,-1,seed+337,age);
+                // Interlock the bevels of a closed gate at the seam.
+                float gap=p.GapHalfWidth>0 ? p.GapHalfWidth : -8;
+                Shelf(game,p,l,p.GapCenterX-gap,1,seed,age);
+                Shelf(game,p,r,p.GapCenterX+gap,-1,seed+337,age);
                 z=63;
                 if(p.ImpactTime>=0 && age<.5f) RockChips(p,age);
             }
@@ -62,26 +64,32 @@ namespace BlazeRush.Gameplay
             if(width<1) return;
             // The cliff writes depth at 69..74. Slide the back end of the
             // slab behind its silhouette, including during the impact recoil.
-            z=game.InFurnace ? 77 : 63;
+            z=game.InFurnace || p.Moving ? 77 : 63;
             float embed=0;
             if(game.InFurnace)
             {
                 for(int dy=-30;dy<=30;dy+=ClimbRoute.CliffStep)
                     embed=Mathf.Max(embed,-CliffInset(game,p.Y+dy,wall,sign));
-                embed=(embed+6)*(p.IsSmashed ? 1-Mathf.Clamp01(age*8) : 1);
+                embed=(embed+6)*(p.IsSmashed && !p.Moving ? 1-Mathf.Clamp01(age*8) : 1);
             }
+            // A sliding shelf is a rigid slab fed through a fixed wall socket.
+            // Seed its pieces from the exposed lip and let the wall hide the
+            // excess. Trimming the last piece would stretch its veins as it moves.
+            float origin=p.Moving ? edge : wall;
+            int direction=p.Moving ? -sign : sign;
+            float extent=p.Moving ? width+embed : width;
+            float crackFromLip=-sign*p.CrackOffset-p.GapHalfWidth;
             float start=0;
-            var a=new Cut(-embed,seed,Mathf.Min(8,width*.24f),.15f);
-            // Anchor the grain at the cliff, even while a moving gap slides.
-            for(int i=0;start<width;i++)
+            var a=p.Moving ? new Cut(0,seed,8,.84f) : new Cut(-embed,seed,Mathf.Min(8,width*.24f),.15f);
+            for(int i=0;start<extent;i++)
             {
                 int key=seed+i*31;
-                float end=Mathf.Min(width,start+22+Seed(key+11)*21);
-                if(width-end<9) end=width;
+                float end=start+22+Seed(key+11)*21;
+                if(!p.Moving && width-end<9) end=width;
                 float bevel=Mathf.Min(8,(end-start)*.24f);
-                var b=new Cut(end,key+31,bevel,end==width ? -.84f : 0);
+                var b=new Cut(end,key+31,bevel,!p.Moving && end==width ? -.84f : 0);
                 float center=(start+end)*.5f;
-                var pivot=new Vector2(wall+sign*center,p.Y);
+                var pivot=new Vector2(origin+direction*center,p.Y);
                 float delta=pivot.x-p.ImpactX;
                 float angle=0;
                 if(p.IsSmashed)
@@ -100,7 +108,7 @@ namespace BlazeRush.Gameplay
                 float c=Mathf.Cos(angle),s=Mathf.Sin(angle);
                 Vector2 Place(Vector2 v)
                 {
-                    float x=(v.x-center)*sign;
+                    float x=(v.x-center)*direction;
                     return pivot+new Vector2(c*x-s*v.y,s*x+c*v.y);
                 }
                 var tl=Place(a.top); var tr=Place(b.top);
@@ -141,7 +149,9 @@ namespace BlazeRush.Gameplay
                         }
                     }
                 }
-                if(p.IsCracked && (Mathf.Abs(delta)<(end-start)*.5f || width<40))
+                bool struck=p.Moving ? crackFromLip>=start && crackFromLip<end :
+                    Mathf.Abs(delta)<(end-start)*.5f || width<40;
+                if(p.IsCracked && struck)
                 {
                     var root=Vector2.Lerp(bl,br,.55f);
                     Vein(root,peak,2.1f,0xc34814);

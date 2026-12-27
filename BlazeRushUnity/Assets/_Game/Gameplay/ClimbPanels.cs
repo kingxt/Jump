@@ -112,8 +112,54 @@ namespace BlazeRush.Gameplay
             if(Primary(y+109,Copy.start)) StartRun(null,!records.tutorialDone);
             if(IconButton(-106.5f,y+190,"Icon-swords",Copy.challenge,true)) page=Page.Challenge;
             if(IconButton(-35.5f,y+190,"Icon-cup",Copy.rankings,true)) page=Page.Board;
-            if(IconButton(35.5f,y+190,"Icon-peak",Copy.adventure,true)) page=Page.Adventure;
+            if(IconButton(35.5f,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
             if(IconButton(106.5f,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
+        }
+
+        private void ChooseRunner(RunnerId id)
+        {
+            if(records.runner==id) return;
+            _kaneView.SelectRunner(id);
+            records.runner=_kaneView.Current;
+            Save();
+        }
+
+        private void RunnerCard(float x,float y,RunnerId id,string portrait,string name,string title)
+        {
+            var hit=At(x,y,136,90);
+            if(ClickArea(hit)) ChooseRunner(id);
+            bool selected=records.runner==id;
+            Color accent=id==RunnerId.Kane ? Gold : Mint;
+            if(Pressed(hit)) y+=1;
+            Panel(At(x,y,136,90),selected?accent:new Color32(75,83,112,255),11);
+            Panel(At(x,y,132,86),selected?Color.Lerp(Ink,accent,.13f):Tile,9);
+            PanelArt.Draw(portrait,At(x-32,y,65,65));
+            DisplayText(At(x+32,y-15,57,27),name,18,Color.white);
+            Label(At(x+32,y+6,62,18),title,11,selected?accent:Fog,true);
+            if(selected)
+            {
+                Panel(At(x+32,y+28,56,16),accent,5);
+                Label(At(x+32,y+28,51,16),Copy.selected,10,Ink,true);
+            }
+        }
+
+        private float CharacterTitleY => Mathf.Max(-266,47-(Bottom-Top)/U*.5f);
+        private float CharacterTrayY => Mathf.Min(80,(Bottom-Top)/U*.5f-256);
+
+        private void DrawCharacters()
+        {
+            PanelArt.Draw("Fade",new Rect(0,0,Screen.width,Screen.height));
+            float logo=CharacterTitleY;
+            PanelArt.Draw("LogoWings",At(0,logo+5,300,124));
+            DisplayText(At(0,logo,198,61),Copy.characters,36,Ivory,true);
+            float y=CharacterTrayY;
+            PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
+            RunnerCard(-73,y+66,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
+            RunnerCard(73,y+66,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
+            if(Primary(y+155,Copy.start)) StartRun(null,!records.tutorialDone);
+            var back=At(0,y+212,220,44);
+            if(ClickArea(back)) Home();
+            Label(back,Copy.home,15,Pressed(back)?Gold:Fog,true);
         }
 
         private void DrawPaused()

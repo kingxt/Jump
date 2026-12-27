@@ -14,7 +14,7 @@ namespace BlazeRush.Gameplay
     public partial class ClimbSession : MonoBehaviour
     {
         public GameObject kaneHumanoidPrefab;
-        private enum Page { Home, Running, Results, Paused, Countdown, Adventure, Challenge, Board }
+        private enum Page { Home, Running, Results, Paused, Countdown, Characters, Challenge, Board }
         private Page page;
         private GameConfigRoot _config;
         private BlazePhysicsEngine _engine;
@@ -37,7 +37,7 @@ namespace BlazeRush.Gameplay
         private bool Splashing => InLava && lavaAge < SplashDuration;
         private string _bannerPopup = "";
         private float _bannerTimer;
-        private const string SaveKey = "Blaze.Climb.v3";
+        private static readonly string SaveKey = "Blaze.Climb.v" + ClimbRoute.Version;
         private HeightRecords records;
         private HeightChallenge invite;
         private int goal, startWeek;
@@ -64,6 +64,13 @@ namespace BlazeRush.Gameplay
             _engine.ResetEndless();
             records = new HeightRecords();
             if(PlayerPrefs.HasKey(SaveKey)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(SaveKey), records);
+            else if(PlayerPrefs.HasKey("Blaze.Climb.v3"))
+            {
+                // Retain preferences, runner and adventure progress. Leave v3 scores
+                // in their original slot so different routes never share a record.
+                JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString("Blaze.Climb.v3"), records);
+                records.best=records.weekly=records.confirmed=0;
+            }
             records.opened = Mathf.Clamp(records.opened,1,_config.levels.Count);
             records.Refresh(Today);
             SetupCamera();
@@ -147,11 +154,11 @@ namespace BlazeRush.Gameplay
 
         private void SetupArenaVisuals()
         {
-            // 1. Kane Runner View
-            GameObject kaneObj = new GameObject("Runner_01_Kane");
+            GameObject kaneObj = new GameObject("Runner");
             _kaneView = kaneObj.AddComponent<KaneRunnerView>();
             _kaneView.humanoidModelPrefab = kaneHumanoidPrefab;
-            _kaneView.InitializeView();
+            _kaneView.SelectRunner(records.runner);
+            records.runner=_kaneView.Current;
 
             arena = new GameObject("Temple canyon").AddComponent<ClimbArena>();
             arena.transform.SetParent(transform,true);
@@ -329,7 +336,8 @@ namespace BlazeRush.Gameplay
         private void RenderFrame(float dt)
         {
             bool moving=page==Page.Running;
-            if(moving || page==Page.Home || Splashing) sceneClock+=dt;
+            bool home=page==Page.Home || page==Page.Characters;
+            if(moving || home || Splashing) sceneClock+=dt;
             float aspect=(float)Screen.width/Mathf.Max(1,Screen.height);
             float w=Mathf.Min(1,.68f/aspect);
             _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
@@ -358,11 +366,24 @@ namespace BlazeRush.Gameplay
             var cam=new Vector3(0,cameraY*.02f,-13);
             if((moving || Splashing) && (_shakeTimer-=dt)>0) cam+=(Vector3)Random.insideUnitCircle*(_shakeIntensity*.39f);
             _mainCam.transform.position=cam;
-            bool home=page==Page.Home;
-            if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
-            _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
-            _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
-                _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
+            if(page==Page.Characters && U>0)
+            {
+                // Both rigs span about 1.1 world units, with the pelvis 0.51 above the soles.
+                float unitsPerPixel=2*half/Screen.height;
+                float bottom=CharacterTrayY-26;
+                float scale=(bottom-CharacterTitleY-55)/1.1f;
+                float pelvis=Center+(bottom-.51f*scale)*U;
+                pos.y=cameraY+(Screen.height*.5f-pelvis)*unitsPerPixel;
+                _kaneView.transform.localScale=Vector3.one*(scale*U*unitsPerPixel*.02f);
+                _kaneView.Preview(ConfigLoader.LogicalToWorld(pos),dt);
+            }
+            else
+            {
+                if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
+                _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
+                _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
+                    _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
+            }
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
             // Keep both drag points under the fingers as the camera scrolls.
             if (_isDragging && moving) UpdateStroke();
@@ -449,7 +470,17 @@ namespace BlazeRush.Gameplay
                 if(drewValid) _engine.ActiveCord=default;
                 return;
             }
-            _engine.SetOrUpdateCord(a,b);
+            var cord=_engine.SetOrUpdateCord(a,b);
+            if(cord.RivetGate!=null)
+            {
+                // Latch in world space. The follow camera must not drag a snapped
+                // band off its sockets while the finger is still on the screen.
+                _isDragging=false;
+                boostTap=default;
+                PlayChordTone(12,.52f);
+                iOSHapticsBridge.Play(HapticPreset.CordTensionTick);
+                return;
+            }
             bool atLimit=length>=_engine.CordLimit;
             if(!drewValid || (atLimit && !limitTick))
                 iOSHapticsBridge.Play(HapticPreset.CordTensionTick);
@@ -492,6 +523,12 @@ namespace BlazeRush.Gameplay
                     break;
 
                 case RunnerActionEvent.BounceGood:
+                    if(_engine.ActiveCord.RivetGate!=null)
+                    {
+                        PlayChordTone(16,.86f);
+                        iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
+                        break;
+                    }
                     PlayChordTone(0, 0.55f);
                     iOSHapticsBridge.Play(HapticPreset.GoodBounce);
                     break;

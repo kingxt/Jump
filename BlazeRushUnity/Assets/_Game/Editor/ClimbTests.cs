@@ -74,6 +74,149 @@ namespace BlazeRush.Tests
             game.StepFixed();
         }
 
+        // Bring the first streamed pair under the opening jump so the full
+        // sweep, spring compression, ascent and stone impact run at 120 Hz.
+        private static BrittleRockPlate LowRivets(BlazePhysicsEngine game)
+        {
+            var gate=game.RockPlates[0];
+            Assert.IsTrue(gate.HasRivets);
+            gate.Y=ClimbRoute.StartY+BrittleRockPlate.RivetDrop;
+            // Isolate the stone payout from the five coins on the launch path.
+            foreach(var coin in game.Crystals) coin.Collected=true;
+            for(int i=0;i<60 && game.VelU.y>0;i++) game.StepFixed();
+            return gate;
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TwinSwipeSnapsInEitherDirectionAndLaunchesOnce(bool reverse)
+        {
+            var game=Start();
+            var gate=LowRivets(game);
+            var a=gate.LeftRivet+new Vector2(-55,8);
+            var b=gate.RightRivet+new Vector2(75,-6);
+            var band=game.SetOrUpdateCord(reverse?b:a,reverse?a:b);
+            Assert.AreSame(gate,band.RivetGate);
+            Assert.AreEqual(gate.LeftRivet,band.PointA);
+            Assert.AreEqual(gate.RightRivet,band.PointB);
+            Assert.AreEqual(0,game.CrystalsCollected);
+            int breaks=0,loads=0;
+            game.OnActionEvent+=(evt,pos,n)=>{
+                if(evt==RunnerActionEvent.BrittleRockSmashed) breaks++;
+                if(evt==RunnerActionEvent.CordLoaded) loads++;
+            };
+            for(int i=0;i<300;i++) game.StepFixed();
+            Assert.IsTrue(gate.IsSmashed);
+            Assert.IsFalse(gate.IsCracked || gate.HasRivets || game.ActiveCord.IsActive);
+            Assert.AreEqual(1,breaks);
+            Assert.AreEqual(1,loads);
+            Assert.AreEqual(5,game.CrystalsCollected);
+            Assert.AreEqual(10,game.OverdriveGauge);
+            Assert.AreEqual(0,game.RocketStack);
+            game.ResetEndless();
+            Assert.IsNull(game.ActiveCord.RivetGate);
+            Assert.IsTrue(game.RockPlates[0].HasRivets);
+        }
+
+        [Test]
+        public void FirstPairIsReachableBeforeCrackingTheRealGate()
+        {
+            var game=Start();
+            var gate=game.RockPlates[0];
+            Assert.AreEqual(326,ClimbRoute.Meters(gate.LeftRivet.y,0));
+            Assert.AreEqual(350,ClimbRoute.Meters(gate.Y,0));
+            for(int i=0;i<3000 && game.PosU.y<gate.LeftRivet.y+30;i++)
+            {
+                if(game.VelU.y < -70 && !game.ActiveCord.IsActive)
+                {
+                    var mid=game.PosU+new Vector2(22,-8);
+                    game.SetOrUpdateCord(mid-Vector2.right*53,mid+Vector2.right*53);
+                }
+                game.StepFixed();
+            }
+            Assert.AreEqual(RunState.Playing,game.State);
+            Assert.AreSame(gate,game.SetOrUpdateCord(gate.RightRivet,gate.LeftRivet).RivetGate);
+            for(int i=0;i<240 && !gate.IsSmashed;i++) game.StepFixed();
+            Assert.IsTrue(gate.IsSmashed && !gate.IsCracked);
+        }
+
+        [Test]
+        public void TiltedPairPreservesTwoPerfectCatchesWithoutTriggeringWings()
+        {
+            var game=Start();
+            for(int i=0;i<600 && game.RocketStack<2;i++) AutoPlay(game);
+            Assert.AreEqual(2,game.RocketStack);
+            var gate=game.RockPlates[2];
+            Assert.AreNotEqual(gate.LeftRivet.y,gate.RightRivet.y);
+            for(int i=0;i<200 && game.VelU.y>0;i++) game.StepFixed();
+            gate.Y=game.PosU.y+100;
+            var a=gate.LeftRivet;
+            var b=gate.RightRivet;
+            var cord=game.SetOrUpdateCord(a+Vector2.up*7,b-Vector2.up*6);
+            Assert.AreSame(gate,cord.RivetGate);
+            Assert.AreEqual(a,cord.PointA);
+            Assert.AreEqual(b,cord.PointB);
+            for(int i=0;i<200 && !gate.IsSmashed;i++) game.StepFixed();
+            Assert.IsTrue(gate.IsSmashed && !gate.IsCracked);
+            Assert.AreEqual(2,game.RocketStack);
+            Assert.IsFalse(game.IsInvincibleRush);
+        }
+
+        [Test]
+        public void TwinLaunchDoublesHeightNotVelocityAndCannotBreakTheNextStone()
+        {
+            float Rise(bool charge)
+            {
+                var game=Start();
+                var gate=LowRivets(game);
+                var a=gate.LeftRivet;
+                var b=gate.RightRivet;
+                if(!charge)
+                {
+                    // Equal length but deliberately land outside the perfect zone.
+                    a.x+=28;
+                    b.x+=28;
+                    gate.IsSmashed=true;
+                }
+                game.SetOrUpdateCord(a,b);
+                for(int i=0;i<200 && game.ActiveCord.IsActive;i++) game.StepFixed();
+                Assert.IsFalse(game.ActiveCord.IsActive);
+                for(int i=0;i<200 && game.VelU.y>0;i++) game.StepFixed();
+                return game.PosU.y-a.y;
+            }
+            Assert.AreEqual(2f,Rise(true)/Rise(false),.03f);
+
+            var game=Start();
+            var first=LowRivets(game);
+            var next=game.RockPlates[1];
+            next.Y=first.Y+160;
+            next.GapCenterX=0;
+            game.SetOrUpdateCord(first.LeftRivet,first.RightRivet);
+            for(int i=0;i<150 && !next.IsCracked;i++) game.StepFixed();
+            Assert.IsTrue(first.IsSmashed && next.IsCracked && !next.IsSmashed);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void MissedRivetsStillCatchAndOnlyCrackTheGate(int touched)
+        {
+            var game=Start();
+            var gate=LowRivets(game);
+            Vector2 a=gate.LeftRivet;
+            Vector2 b=gate.RightRivet;
+            game.SetOrUpdateCord(a,b);
+            var miss=touched==1 ? game.SetOrUpdateCord(a,b-Vector2.right*35) :
+                game.SetOrUpdateCord(a+Vector2.up*22,b+Vector2.up*22);
+            Assert.IsTrue(miss.IsActive);
+            Assert.IsNull(miss.RivetGate);
+            for(int i=0;i<160 && !gate.IsCracked;i++) game.StepFixed();
+            Assert.IsTrue(gate.IsCracked && !gate.IsSmashed);
+            Assert.AreEqual(0,game.CrystalsCollected);
+            for(int i=0;i<160 && !gate.IsSmashed;i++) AutoPlay(game);
+            Assert.IsTrue(gate.IsSmashed);
+            Assert.AreEqual(5,game.CrystalsCollected);
+        }
+
         private static BrittleRockPlate PlaceStone(BlazePhysicsEngine game,float y)
         {
             var stone=game.RockPlates[0];
@@ -160,21 +303,32 @@ namespace BlazeRush.Tests
             Assert.AreEqual(0,game.OverdriveGauge);
         }
 
-        [Test]
-        public void MovingGapKeepsDamageUntilItsShelfIsRecycled()
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void MovingGapKeepsDamageUntilItsShelfIsRecycled(int side)
         {
             var game=Start();
-            var stone=game.RockPlates[0];
+            var stone=game.RockPlates[1];
             float oldY=stone.Y;
             stone.Moving=true;
-            stone.Hit(180,game.ElapsedSec,false);
-            float oldX=stone.GapCenterX;
             game.StepFixed();
+            float oldX=stone.GapCenterX;
+            float hitX=oldX+side*(stone.GapHalfWidth+12);
+            stone.Hit(hitX,game.ElapsedSec,false);
+            for(int i=0;i<24;i++) game.StepFixed();
             Assert.AreNotEqual(oldX,stone.GapCenterX);
             Assert.IsTrue(stone.IsCracked);
+            Assert.AreEqual(hitX-oldX,stone.CrackOffset,.001f);
+            Assert.AreEqual(hitX,stone.ImpactX,"The first chips must not follow the sliding rock.");
+            float secondX=stone.GapCenterX-stone.GapHalfWidth-8;
+            stone.Hit(secondX,game.ElapsedSec,false);
+            Assert.IsTrue(stone.IsSmashed);
+            Assert.AreEqual(secondX,stone.ImpactX);
+            Assert.AreEqual(hitX-oldX,stone.CrackOffset,.001f,"The second impact must not move the first fracture.");
             for(int i=0;i<2400 && stone.Y==oldY;i++) AutoPlay(game);
             Assert.Greater(stone.Y,oldY);
             Assert.IsFalse(stone.IsCracked || stone.IsSmashed);
+            Assert.AreEqual(0,stone.CrackOffset);
             Assert.Less(stone.ImpactTime,0);
         }
 
@@ -193,6 +347,16 @@ namespace BlazeRush.Tests
                     Assert.IsTrue(game.InFurnace, "lost furnace at " + game.PeakMeters);
                     Assert.AreEqual(10*BlazePhysicsEngine.CoinsPerTrail,game.Crystals.Count);
                     Assert.AreEqual(4,game.RockPlates.Count);
+                    foreach(var gate in game.RockPlates)
+                    {
+                        if(!gate.HasRivets) continue;
+                        Assert.IsFalse(game.IsFork(gate.LeftRivet.y) || gate.Moving);
+                        Assert.LessOrEqual(Vector2.Distance(gate.LeftRivet,gate.RightRivet),game.CordLimit);
+                        game.GetCorridorBounds(gate.LeftRivet.y,out float left,out _);
+                        game.GetCorridorBounds(gate.RightRivet.y,out _,out float right);
+                        Assert.Greater(gate.LeftRivet.x-left,BrittleRockPlate.RivetRadius);
+                        Assert.Greater(right-gate.RightRivet.x,BrittleRockPlate.RivetRadius);
+                    }
                     Assert.IsTrue(game.Crystals.Exists(c => c.PosU.y > game.PosU.y + 800));
                     Assert.IsTrue(game.RockPlates.Exists(g => g.Y > game.PosU.y + 800));
                 }

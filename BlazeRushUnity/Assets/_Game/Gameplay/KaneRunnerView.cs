@@ -16,30 +16,48 @@ namespace BlazeRush.Gameplay
         private static readonly int HashWallKick = Animator.StringToHash("WallKick");
         private static readonly int HashIsJetWing = Animator.StringToHash("IsJetWing");
 
-        private Transform _visualRoot;
+        private GameObject model;
         private FireSwallowMotion motion;
+        private Animator originalAnimator;
+        public RunnerId Current { get; private set; }
 
         public void InitializeView()
         {
-            if (_visualRoot != null) return;
+            if (!model) SelectRunner(RunnerId.Kane);
+        }
 
-            GameObject rootObj = new GameObject("Kane_3D_Root");
-            _visualRoot = rootObj.transform;
-            _visualRoot.SetParent(transform, false);
+        public void SelectRunner(RunnerId runner)
+        {
+            if (runner != RunnerId.Mio) runner = RunnerId.Kane;
+            if (model && runner == Current) return;
+            if (!model) originalAnimator = characterAnimator;
 
-            var prefab = Resources.Load<GameObject>("KaneFireSwallow");
-            if (humanoidModelPrefab != null && humanoidModelPrefab != prefab)
+            var prefab = Resources.Load<GameObject>(runner == RunnerId.Mio ? "MioEchoBat" : "KaneFireSwallow");
+            if (!prefab && runner == RunnerId.Mio)
             {
-                GameObject inst = Instantiate(humanoidModelPrefab, _visualRoot);
-                inst.transform.localPosition = Vector3.zero;
-                if (characterAnimator == null)
-                    characterAnimator = inst.GetComponentInChildren<Animator>();
+                SelectRunner(RunnerId.Kane);
+                return;
             }
-            else
+            bool external = runner == RunnerId.Kane && humanoidModelPrefab && humanoidModelPrefab != prefab;
+            if (model)
             {
-                var model = Instantiate(prefab, _visualRoot, false);
-                motion = new FireSwallowMotion(model.GetComponent<SkinnedMeshRenderer>());
+                model.SetActive(false);
+                if (Application.isPlaying) Destroy(model);
+                else DestroyImmediate(model);
             }
+
+            Current = runner;
+            model = Instantiate(external ? humanoidModelPrefab : prefab, transform, false);
+            model.transform.localPosition = Vector3.zero;
+            characterAnimator = runner == RunnerId.Kane ? originalAnimator : null;
+            if (external && !characterAnimator) characterAnimator = model.GetComponentInChildren<Animator>();
+            motion = external ? null : new FireSwallowMotion(model.GetComponent<SkinnedMeshRenderer>());
+        }
+
+        public void Preview(Vector3 worldPos, float dt)
+        {
+            transform.position = worldPos;
+            motion?.Preview(dt, Current == RunnerId.Mio);
         }
 
         public static Material CreateSafeLitMaterial(Color albedo, float metallic = 0.1f, float smoothness = 0.45f, Color? emission = null)

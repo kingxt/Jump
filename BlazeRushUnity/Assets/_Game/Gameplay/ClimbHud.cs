@@ -121,12 +121,12 @@ namespace BlazeRush.Gameplay
                     fontStyle=FontStyle.Normal
                 };
             }
-            if(page!=Page.Home && page!=Page.Running)
+            if(page!=Page.Home && page!=Page.Characters && page!=Page.Running)
                 PanelArt.Draw("Veil",new Rect(0,0,Screen.width,Screen.height));
             switch(page)
             {
                 case Page.Home: DrawHome(); break;
-                case Page.Adventure: DrawAdventure(); break;
+                case Page.Characters: DrawCharacters(); break;
                 case Page.Board: DrawBoard(); break;
                 case Page.Challenge: DrawChallenge(); break;
                 case Page.Running: DrawGame(); break;
@@ -235,19 +235,6 @@ namespace BlazeRush.Gameplay
             }
             if(records.weekly>0 && Button(R(-140,82,280,47),Copy.shareWeekly)) Share(records.weekly);
             if(Button(R(-140,178,280,46),Copy.home)) Home();
-        }
-
-        private void DrawAdventure()
-        {
-            Header("01   /   02   /   03",Copy.stages);
-            for(int i=0;i<_config.levels.Count;i++)
-            {
-                Rect cell=R(-140+(i%4)*71,-128+(i/4)*48,65,41);
-                if(i>=records.opened) { PanelArt.Draw("Button-Secondary",cell,true);Number(cell,(i+1).ToString("00"),14,Fog); }
-                else if(Button(cell,(i+1).ToString("00")+((records.medals & (1<<i))!=0?" ★":""),true))
-                    StartRun(_config.levels[i]);
-            }
-            if(Button(R(-140,180,280,46),Copy.home)) Home();
         }
     }
 }

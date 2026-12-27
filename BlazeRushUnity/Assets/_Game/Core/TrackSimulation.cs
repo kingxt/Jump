@@ -40,6 +40,8 @@ namespace BlazeRush.Core
             int h = 300 + i * 400;
             // Keep the lowest crystal clear of the fracture and the stone lip.
             if (h >= FirstGateU && (h-FirstGateU) % GateSpacingU == 0) h += 40;
+            // Keep the last coin of a trail below the two sockets and their guide.
+            if (IsRivetShelf(h+400)) h -= 48;
             // An arc of five coins leads the eye up the lane. Use the local
             // bounds at each height so a bend never buries a coin in rock.
             float lane=Mathf.Sin(i%20 * Mathf.PI * .3f) * (i<4 ? .25f : .82f);
@@ -56,16 +58,36 @@ namespace BlazeRush.Core
             }
         }
 
+        private bool OmitShelf(int height) => IsFork(ClimbRoute.StartY+height) ||
+            (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
+
+        private bool IsRivetShelf(int height)
+        {
+            return height >= FirstGateU && (height-FirstGateU) % (2*GateSpacingU) == 0 &&
+                !OmitShelf(height) && !IsFork(ClimbRoute.StartY+height-BrittleRockPlate.RivetDrop);
+        }
+
         private void SpawnGate()
         {
             int i = _nextPlate++;
             var p = _gates[i % _gates.Length];
-            p.Y = ClimbRoute.StartY + FirstGateU + GateSpacingU * i;
-            p.ResetDamage(IsFork(p.Y) || (i >= 21 && (p.Y - ClimbRoute.StartY) % 8000 >= 6000));
+            int height = FirstGateU + GateSpacingU * i;
+            p.Y = ClimbRoute.StartY + height;
+            p.ResetDamage(OmitShelf(height));
             p.Moving = i >= 5 && i % 2 == 1;
             p.Side = i % 2 == 0 ? -1 : 1;
-            p.GapHalfWidth = 46;
-            SetGap(p);
+            // Every other shelf is stationary. Skip omitted shelves and forks where
+            // the divider would sit between the anchors. Eight shelves per rebase.
+            if (IsRivetShelf(height))
+            {
+                GetCorridorBounds(p.Y-BrittleRockPlate.RivetDrop, out float l, out float r);
+                p.SetRivets((l+r)*.5f, i == 0 ? 0 : (i % 4 == 2 ? 4 : -4));
+            }
+            else
+            {
+                p.GapHalfWidth = 46;
+                SetGap(p);
+            }
         }
 
         private void SetGap(BrittleRockPlate p)
