@@ -157,7 +157,8 @@ namespace BlazeRush.Gameplay
             heading=inward;
             descent=sail=0;
             hips.localPosition=Vector3.zero;
-            var run=Quaternion.AngleAxis(-90*inward,Vector3.forward)*Quaternion.Euler(0,84*inward,0);
+            var run=Quaternion.AngleAxis(-90*inward,Vector3.forward)*Quaternion.Euler(0,80*inward,0);
+            hips.localPosition=Vector3.right*(inward*(.034f-.050f*bob));
             hips.localRotation=Quaternion.Slerp(wallTransition,run,Ease(0,.085f,elapsed));
             Rotate(chest,-23-4*bob,12*Mathf.Sin(cycle*2*Mathf.PI),0,follow);
             Rotate(head,-10+3*bob,-12*inward,0,follow);
@@ -168,17 +169,17 @@ namespace BlazeRush.Gameplay
                 float recover=Mathf.Clamp01((phase-.15f)/.85f);
                 float reach=BlazePhysicsEngine.WallStride*.15f/unitsPerLocal;
                 float forward=phase<=.15f ? reach*(1-2*phase/.15f) :
-                    reach*(-Mathf.Cos(recover*Mathf.PI)-.84f*Mathf.Sin(recover*Mathf.PI*2));
-                float drop=depth-.18f*Mathf.Sin(recover*Mathf.PI)-.016f*bob;
+                    reach*(-Mathf.Cos(recover*Mathf.PI)-.43f*Mathf.Sin(recover*Mathf.PI*2));
+                float drop=depth-.20f*Mathf.Sin(recover*Mathf.PI)-.016f*bob;
                 float bend=Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(drop*drop+forward*forward)/.438f))*Mathf.Rad2Deg;
                 float thigh=Mathf.Atan2(forward,drop)*Mathf.Rad2Deg+bend;
                 int s=i*2-1;
                 limb.thigh.localRotation=Quaternion.Euler(thigh,0,s*3);
                 limb.knee.localRotation=Quaternion.Euler(-2*bend,0,0);
                 limb.foot.localRotation=Quaternion.Euler(2*bend-thigh-40*Mathf.Sin(recover*Mathf.PI),0,0);
-                float swing=Mathf.Sin((phase+.08f)*Mathf.PI*2);
-                Rotate(limb.arm,-5+64*swing,0,s*13,follow);
-                Rotate(limb.elbow,78+16*swing,0,-s*8,follow);
+                float swing=Mathf.Sin((phase+.04f)*Mathf.PI*2);
+                Rotate(limb.arm,-19+74*swing,0,s*13,follow);
+                Rotate(limb.elbow,82+16*swing,0,-s*8,follow);
                 Rotate(limb.wrist,7,0,0,follow);
                 limb.wing.localScale=Vector3.one*.001f;
                 for(int j=0;j<6;j++)
