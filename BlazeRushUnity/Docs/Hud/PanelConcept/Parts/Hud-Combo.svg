@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 91 28" width="273" height="84">
+<defs>
+<linearGradient id="veil"><stop stop-color="#10101d" stop-opacity="0"/><stop offset=".35" stop-color="#10101d" stop-opacity=".88"/><stop offset="1" stop-color="#080814" stop-opacity=".58"/></linearGradient>
+<linearGradient id="rail"><stop stop-color="#ffdeab" stop-opacity="0"/><stop offset=".55" stop-color="#fbe5bd" stop-opacity=".4"/><stop offset="1" stop-color="#ffdeab" stop-opacity="0"/></linearGradient><linearGradient id="socket" x2="0" y2="1"><stop offset="0.000" stop-color="#77778b"/><stop offset="1.000" stop-color="#3a3947"/></linearGradient>
+<linearGradient id="off" x2="0" y2="1"><stop offset="0.000" stop-color="#393949"/><stop offset="1.000" stop-color="#201e2c"/></linearGradient>
+</defs>
+<path d="M4 1H83Q94 1 88 11L82 21Q79 26 73 26H0Z" fill="url(#veil)" />
+<path d="M2 2H82M0 25H76" stroke="url(#rail)" stroke-width=".7"/>
+<g transform="translate(13 6)"><path d="M0 15L9 0H24L15 15Z" fill="#0c0c15" />
+<path d="M1 14L9.5 1H23L14.5 14Z" fill="url(#off)" stroke="url(#socket)" stroke-width="1.05"/>
+</g>
+<g transform="translate(33 6)"><path d="M0 15L9 0H24L15 15Z" fill="#0c0c15" />
+<path d="M1 14L9.5 1H23L14.5 14Z" fill="url(#off)" stroke="url(#socket)" stroke-width="1.05"/>
+</g>
+<g transform="translate(53 6)"><path d="M0 15L9 0H24L15 15Z" fill="#0c0c15" />
+<path d="M1 14L9.5 1H23L14.5 14Z" fill="url(#off)" stroke="url(#socket)" stroke-width="1.05"/>
+</g>
+</svg>

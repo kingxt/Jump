@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="96" height="96">
+<defs>
+</defs>
+<g transform="translate(16 16) skewX(-10)" >
+<path d="M6 -5A8 8 0 1 0 7 4" fill="none" stroke="#1c1320" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M8 -10V-2H0Z" fill="#1c1320" opacity="1"/>
+</g>
+</svg>

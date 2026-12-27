@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 260" width="12" height="780">
+<defs>
+<linearGradient id="fade" x2="0" y2="1">
+<stop offset="0.0" stop-color="#04091b" stop-opacity="0.816"/>
+<stop offset="0.333" stop-color="#080c19" stop-opacity="0.000"/>
+<stop offset="0.667" stop-color="#070613" stop-opacity="0.000"/>
+<stop offset="1.0" stop-color="#0a0410" stop-opacity="0.416"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="4" height="260" rx="0" fill="url(#fade)" opacity="1"/>
+</svg>

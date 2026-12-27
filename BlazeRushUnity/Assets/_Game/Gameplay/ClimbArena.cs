@@ -102,7 +102,8 @@ namespace BlazeRush.Gameplay
             for(int j=0;j<size;j++)
             for(int i=0;i<size;i++)
             {
-                float x=(i+.5f-size*.5f)/44f,y=(j+.5f-size*.5f)/44f;
+                const float rim=size*.5f*CoinContact.RimFraction;
+                float x=(i+.5f-size*.5f)/rim,y=(j+.5f-size*.5f)/rim;
                 float radius=Mathf.Sqrt(x*x+y*y);
                 float sun=Mathf.Clamp01(.53f+.55f*y-.32f*x);
                 float shine=Mathf.Clamp01(1-Mathf.Abs(x-y+.75f)*3.7f);
@@ -131,12 +132,12 @@ namespace BlazeRush.Gameplay
 
         void Coin(Vector2 pos,float time)
         {
-            float phase=time*3.2f+pos.y*(Mathf.PI/200);
-            float w=17*(.76f+.24f*Mathf.Cos(phase));
+            const float h=CoinContact.SpriteHalfSize;
+            float w=h*CoinContact.WidthScale(pos.y,time);
             int i=points.Count;
             // Pack texture coordinates into red/green on this submesh.
-            V(pos.x-w,pos.y-17,0x000000); V(pos.x+w,pos.y-17,0xff0000);
-            V(pos.x+w,pos.y+17,0xffff00); V(pos.x-w,pos.y+17,0x00ff00);
+            V(pos.x-w,pos.y-h,0x000000); V(pos.x+w,pos.y-h,0xff0000);
+            V(pos.x+w,pos.y+h,0xffff00); V(pos.x-w,pos.y+h,0x00ff00);
             foreach(int index in Horizon) coinIndices.Add(i+index);
         }
 
@@ -218,7 +219,7 @@ namespace BlazeRush.Gameplay
             {
                 foreach(var c in game.Crystals)
                     if(!c.Collected && c.PosU.y>lo && c.PosU.y<hi)
-                        Coin(c.PosU,time);
+                        Coin(c.PosU,game.ElapsedSec);
             }
             heatIndices.Clear();
             heat.SetFloat("_Clock",time);

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 50" width="432" height="150">
+<defs>
+<linearGradient id="slate" x2="0" y2="1">
+<stop offset="0.0" stop-color="#35415d" stop-opacity="1.000"/>
+<stop offset="0.5" stop-color="#242c43" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#181c30" stop-opacity="1.000"/>
+</linearGradient>
+<linearGradient id="edge" x2="0" y2="1">
+<stop offset="0.0" stop-color="#7b8dab" stop-opacity="1.000"/>
+<stop offset="0.5" stop-color="#384358" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#494c67" stop-opacity="1.000"/>
+</linearGradient>
+</defs>
+<g transform="translate(3.5 3.0) " >
+<g transform="translate(0 2) " >
+<path d="M7 0H130L137 7V35L130 42H7L0 35V7Z" fill="#0a0c1c" stroke="#080d1c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<path d="M7 0H130L137 7V35L130 42H7L0 35V7Z" fill="url(#slate)" stroke="url(#edge)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M7 1H129L132 4Z" fill="#dae8ff" opacity="0.16"/>
+</g>
+</svg>

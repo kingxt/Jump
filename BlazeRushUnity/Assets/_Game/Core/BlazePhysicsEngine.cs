@@ -115,6 +115,7 @@ namespace BlazeRush.Core
         public PlasmaCordSegment ActiveCord;
         public readonly List<BrittleRockPlate> RockPlates = new List<BrittleRockPlate>(16);
         public readonly List<FlameCrystalItem> Crystals = new List<FlameCrystalItem>(128);
+        public readonly CoinContact CoinBody = new CoinContact();
 
         // Events emitted during a 1/120s step for View/Audio/Haptics consumption
         public event Action<RunnerActionEvent, Vector2, int> OnActionEvent;
@@ -148,6 +149,7 @@ namespace BlazeRush.Core
             OverdriveTimer = 0f;
             OverdriveGauge = 0f;
             CrystalsCollected = 0;
+            CoinBody.Clear();
             SmashedDomeLayers = 0;
             ClearRank = "";
 
@@ -405,19 +407,15 @@ namespace BlazeRush.Core
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
                 CheckpointReached = true;
 
-            // 5. Collect Flame Crystals (140u magnetic pull radius during Supernova/Overdrive!)
-            float pickupRadius = IsInvincibleRush ? 140f : 62f;
+            // 5. A rush moves nearby coins. Only body contact awards them.
             for (int i = 0; i < Crystals.Count; i++)
             {
                 FlameCrystalItem c = Crystals[i];
-                if (c.Collected) continue;
-                float dist = Vector2.Distance(PosU, c.PosU);
-                if (dist > 34f && dist <= pickupRadius)
-                {
-                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, (IsInvincibleRush ? 2800f : 950f) * FIXED_DT);
-                    dist = Vector2.Distance(PosU, c.PosU);
-                }
-                if (dist <= 34f)
+                if (c.Collected || Mathf.Abs(c.PosU.y - PosU.y) > 160f) continue;
+                Vector2 from = c.PosU - PrevPosU;
+                if (IsInvincibleRush && (c.PosU - PosU).sqrMagnitude <= 140f * 140f)
+                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, 2800f * FIXED_DT);
+                if (CoinBody.Touches(from, c.PosU - PosU, CoinContact.WidthScale(c.PosU.y, ElapsedSec)))
                 {
                     c.Collected = true;
                     CollectCoins(c.PosU,1);

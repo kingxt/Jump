@@ -8,9 +8,9 @@ namespace BlazeRush.Gameplay
     {
         struct PickupFlight
         {
-            public Vector2 origin;
+            public Vector2 origin,contactOffset,contactSize;
             public float start;
-            public bool active,scoreOnly;
+            public bool active,scoreOnly,attachToRunner;
         }
 
         readonly PickupFlight[] flights=new PickupFlight[16];
@@ -19,12 +19,12 @@ namespace BlazeRush.Gameplay
         bool wasReady;
         BoostTap boostTap;
 
-        Texture2D crest,cells,glow,scorePlate;
+        Texture2D crest,cells,glow;
 
         // Logical coordinates measured down from the top of the safe area.
         Rect HudRect(float x,float y,float w,float h) => new Rect(Mid+x*U,Top+y*U,w*U,h*U);
         Rect BoostRect => HudRect(-177,9,64,184);
-        Vector2 CoinTarget => HudRect(37,49,28,28).center;
+        Vector2 CoinTarget => HudRect(84,56,28,28).center;
 
         void ResetNitro()
         {
@@ -33,7 +33,6 @@ namespace BlazeRush.Gameplay
                 crest=Resources.Load<Texture2D>("NitroCrest");
                 cells=Resources.Load<Texture2D>("NitroCells");
                 glow=Resources.Load<Texture2D>("NitroGlow");
-                scorePlate=Resources.Load<Texture2D>("ClimbPlate");
             }
             boostTap=default;
             System.Array.Clear(flights,0,flights.Length);
@@ -45,12 +44,16 @@ namespace BlazeRush.Gameplay
         void Pickup(Vector2 pos,int count)
         {
             if(practice) return;
-            Vector3 pixel=_mainCam.WorldToScreenPoint(Configs.ConfigLoader.LogicalToWorld(pos));
+            bool single=count==1;
+            Vector3 pixel=single ? default : _mainCam.WorldToScreenPoint(Configs.ConfigLoader.LogicalToWorld(pos));
+            float diameter=CoinContact.SpriteHalfSize*Configs.ConfigLoader.U_TO_WORLD*_mainCam.pixelHeight/_mainCam.orthographicSize;
             // Keep a short, bounded burst even when the magnet collects a whole row.
             for(int i=0;i<Mathf.Min(3,count);i++)
             {
                 flights[nextFlight]=new PickupFlight {
                     origin=new Vector2(pixel.x,Screen.height-pixel.y),
+                    attachToRunner=single,contactOffset=pos-_engine.PosU,
+                    contactSize=single ? new Vector2(CoinContact.WidthScale(pos.y,_engine.ElapsedSec),1)*diameter : Vector2.one*(17*U),
                     start=sceneClock+i*.044f,active=true,scoreOnly=_engine.IsInvincibleRush
                 };
                 nextFlight=(nextFlight+1)%flights.Length;
@@ -89,6 +92,17 @@ namespace BlazeRush.Gameplay
             {
                 var f=flights[i];
                 if(!f.active) continue;
+                // Physics may run several steps before the camera and runner
+                // are rendered. Show the contact frame before flying to the HUD.
+                if(f.attachToRunner)
+                {
+                    Vector3 contact=_kaneView.transform.position+(Vector3)f.contactOffset*Configs.ConfigLoader.U_TO_WORLD;
+                    Vector3 pixel=_mainCam.WorldToScreenPoint(contact);
+                    f.origin=new Vector2(pixel.x,Screen.height-pixel.y);
+                    f.start=sceneClock;
+                    f.attachToRunner=false;
+                    flights[i]=f;
+                }
                 float t=(sceneClock-f.start)/.36f;
                 if(t<0) continue;
                 if(t>=1) { flights[i].active=false; continue; }
@@ -96,7 +110,9 @@ namespace BlazeRush.Gameplay
                 var end=f.scoreOnly?CoinTarget:target;
                 var bend=new Vector2(end.x,-12*U+f.origin.y);
                 var pos=Vector2.Lerp(Vector2.Lerp(f.origin,bend,t),Vector2.Lerp(bend,end,t),t);
-                CoinIcon(pos,Mathf.Lerp(17,8,t)*U);
+                // Preserve the rim and spin at contact, then shrink into the HUD.
+                var size=Vector2.Lerp(f.contactSize,Vector2.one*(Mathf.Lerp(17,8,t)*U),t*6);
+                GUI.DrawTexture(new Rect(pos-size*.5f,size),arena.CoinIcon);
             }
         }
 
@@ -126,8 +142,8 @@ namespace BlazeRush.Gameplay
                 GUI.DrawTexture(new Rect(frame.center.x-40*u,frame.y-14.5f*u,80*u,80*u),
                     glow,ScaleMode.StretchToFill,true,0,tint,0,0);
             }
-            string value=active?_engine.OverdriveTimer.ToString("0.0")+"s":(int)_engine.OverdriveGauge+"%";
-            Label(new Rect(frame.x+12*u,frame.y+44*u,40*u,19*u),value,12,active?Mint:ready?Gold:Color.white,true);
+            string value=active?_engine.OverdriveTimer.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"s":(int)_engine.OverdriveGauge+"%";
+            Number(new Rect(frame.x+12*u,frame.y+44*u,40*u,19*u),value,14,active?Mint:ready?Gold:Color.white);
             DrawFlights(surface);
         }
     }

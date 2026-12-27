@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="96" height="96">
+<defs>
+<linearGradient id="gold" x2="0" y2="1">
+<stop offset="0.0" stop-color="#fffac4" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#ffdf65" stop-opacity="1.000"/>
+<stop offset="0.667" stop-color="#ffab1c" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#fe7020" stop-opacity="1.000"/>
+</linearGradient>
+<linearGradient id="amber" x2="0" y2="1">
+<stop offset="0.0" stop-color="#ffe984" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#ffca43" stop-opacity="1.000"/>
+<stop offset="0.667" stop-color="#ffaa1e" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff8a0e" stop-opacity="1.000"/>
+</linearGradient>
+</defs>
+<g transform="translate(16 16) " >
+<g transform="translate(0 0) scale(1)" >
+<path d="M-6 -7H-12Q-12 1 -5 1" fill="none" stroke="#ffae28" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-6 -7H-12" fill="none" stroke="#fff796" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<g transform="translate(0 0) scale(-1 1)" >
+<path d="M-6 -7H-12Q-12 1 -5 1" fill="none" stroke="#ffae28" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-6 -7H-12" fill="none" stroke="#fff796" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<path d="M-2 1H2V6L6 8V10H-6V8L-2 6Z" fill="url(#gold)" opacity="1"/>
+<path d="M-8 -10H8L7 -2Q6 3 0 4Q-6 3 -7 -2Z" fill="url(#amber)" stroke="#ffe88b" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-7 -9H-4L-3.6 0L-5 -1Z" fill="#fff4ac" opacity="1"/>
+<rect x="-9" y="-11" width="18" height="2" rx="0.6" fill="#fff39d" opacity="1"/>
+<path d="M0 -8L1 -5 4 -5 1.6 -3 2.5 0 0 -1.9 -2.5 0 -1.6 -3 -4 -5 -1 -5Z" fill="#bd5618" opacity="1"/>
+</g>
+</g>
+</svg>

@@ -8,6 +8,32 @@ namespace BlazeRush.Tests
 {
     public class ClimbTests : Phase1PhysicsVerificationTests
     {
+        [TestCase("NitroJet")]
+        [TestCase("WingRush")]
+        public void RushAudioMatchesConfiguredDuration(string name)
+        {
+            var settings=ConfigLoader.LoadFromStreamingAssets().physicsConstants;
+            var clip=Resources.Load<AudioClip>(name);
+            Assert.IsNotNull(clip);
+            float seconds=name=="NitroJet" ? settings.overdriveDurationSec : settings.jetWingSupernovaDurationSec;
+            Assert.AreEqual(seconds,clip.length,.002f);
+            Assert.IsTrue(clip.preloadAudioData);
+            Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType);
+        }
+
+        [Test]
+        public void MusicLoopUsesCompleteBarsAndStaysCompressed()
+        {
+            var track=Resources.Load<AudioClip>("MagmaRise");
+            Assert.IsNotNull(track);
+            Assert.AreEqual(AudioClipLoadType.CompressedInMemory,track.loadType);
+            Assert.AreEqual(2,track.channels);
+            const float barSeconds=4*60f/128;
+            float bars=track.length/barSeconds;
+            Assert.GreaterOrEqual(bars,4);
+            Assert.AreEqual(Mathf.Round(bars),bars,.001f);
+        }
+
         [Test]
         public void RunnerUsesPackagedShaderWithEmissionAndArmorColors()
         {
@@ -208,6 +234,56 @@ namespace BlazeRush.Tests
             Assert.IsFalse(tap.Sample(p+Vector2.right*75,.12f,true,true));
             tap.Begin(p,.3f,true);
             Assert.IsTrue(tap.Sample(p,.37f,true,true));
+        }
+
+        [Test]
+        public void NearMissDoesNotMoveCoinOrAwardFuel()
+        {
+            var game=Start();
+            game.Crystals.Clear();
+            Vector2 start=game.PosU+new Vector2(26,32);
+            var coin=new FlameCrystalItem { PosU=start };
+            game.Crystals.Add(coin);
+            for(int i=0;i<24;i++) game.StepFixed();
+            Assert.Greater(game.PosU.y,start.y);
+            Assert.AreEqual(start,coin.PosU);
+            Assert.IsFalse(coin.Collected);
+            Assert.AreEqual(0,game.CrystalsCollected);
+            Assert.AreEqual(0,game.OverdriveGauge);
+        }
+
+        [Test]
+        public void ContactUsesSpinningRimAndSweepsFastCrossings()
+        {
+            var body=new CoinContact();
+            body.Add(Vector2.zero,6);
+            Vector2 edge=new Vector2(16,0);
+            Assert.IsTrue(body.Touches(edge,edge,CoinContact.WidthScale(0,0)));
+            Assert.IsFalse(body.Touches(edge,edge,CoinContact.WidthScale(200,0)));
+            Vector2 glow=new Vector2(20,0);
+            Assert.IsFalse(body.Touches(glow,glow,1));
+            Assert.IsTrue(body.Touches(Vector2.up*20,Vector2.down*20,1));
+        }
+
+        [Test]
+        public void RushPullsCoinBeforeAwardingIt()
+        {
+            var game=Start();
+            game.Crystals.Clear();
+            for(int i=0;i<50;i++) game.Crystals.Add(new FlameCrystalItem { PosU=game.PosU });
+            game.StepFixed();
+            Assert.IsTrue(game.TryTriggerOverdrive());
+            Vector2 start=game.PosU+new Vector2(100,60);
+            var coin=new FlameCrystalItem { PosU=start };
+            game.Crystals.Add(coin);
+            game.StepFixed();
+            Assert.Less(coin.PosU.x,start.x);
+            Assert.IsFalse(coin.Collected);
+            Assert.AreEqual(50,game.CrystalsCollected);
+            for(int i=0;i<12;i++) game.StepFixed();
+            Assert.IsTrue(coin.Collected);
+            Assert.AreEqual(51,game.CrystalsCollected);
+            Assert.AreEqual(0,game.OverdriveGauge);
         }
 
         [Test]

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 44" width="336" height="132">
+<defs>
+<linearGradient id="metal" x2="0" y2="1"><stop offset="0.000" stop-color="#fff0b1"/><stop offset="0.200" stop-color="#f5b957"/><stop offset="0.400" stop-color="#9b5c2a"/><stop offset="0.600" stop-color="#67371f"/><stop offset="0.800" stop-color="#a06030"/><stop offset="1.000" stop-color="#4b281e"/></linearGradient>
+<linearGradient id="lip" x2="1" y2="0"><stop offset="0.000" stop-color="#ffda91"/><stop offset="0.250" stop-color="#a45d2d"/><stop offset="0.500" stop-color="#fff2af"/><stop offset="0.750" stop-color="#ca7f3c"/><stop offset="1.000" stop-color="#ffe2a2"/></linearGradient>
+<linearGradient id="edge" x2="0" y2="1"><stop offset="0.000" stop-color="#ffffdd"/><stop offset="0.250" stop-color="#ffb96b"/><stop offset="0.500" stop-color="#5f2f17"/><stop offset="0.750" stop-color="#441b12"/><stop offset="1.000" stop-color="#bd773c"/></linearGradient>
+<linearGradient id="inner" x2="0" y2="1"><stop offset="0.000" stop-color="#ffda81"/><stop offset="0.333" stop-color="#b86e34"/><stop offset="0.667" stop-color="#693117"/><stop offset="1.000" stop-color="#ffc987"/></linearGradient>
+<linearGradient id="enamel" x2="0" y2="1"><stop offset="0.000" stop-color="#2c354c"/><stop offset="0.333" stop-color="#1b2135"/><stop offset="0.667" stop-color="#141628"/><stop offset="1.000" stop-color="#0f101d"/></linearGradient>
+<linearGradient id="stroke" x2="0" y2="1"><stop offset="0.000" stop-color="#6c7994"/><stop offset="0.333" stop-color="#393e56"/><stop offset="0.667" stop-color="#211f33"/><stop offset="1.000" stop-color="#383044"/></linearGradient>
+<radialGradient id="shine"><stop stop-color="#fffefa"/><stop offset="1" stop-color="#fff0ae" stop-opacity="0"/></radialGradient>
+<linearGradient id="bridge" x2="0" y2="1"><stop offset="0.000" stop-color="#48251a"/><stop offset="0.333" stop-color="#9d6039"/><stop offset="0.667" stop-color="#4b2921"/><stop offset="1.000" stop-color="#140e18"/></linearGradient>
+</defs>
+<path d="M1 1H44L56 13 20 34Z" fill="url(#bridge)" stroke="#49271d" stroke-width="1.2"/>
+<path d="M3 1L21 31 21 28 5 1Z" fill="#f6b470" opacity=".55"/>
+<path d="M25 8H102l7 7v18l-7 7H25l-7 -7v-18Z" fill="#060714" transform="translate(0 2.3)" opacity=".65"/>
+<path d="M25 8H102l7 7v18l-7 7H25l-7 -7v-18Z" fill="#361a13" transform="translate(0 1.2)"/>
+<path d="M25 8H102l7 7v18l-7 7H25l-7 -7v-18Z" fill="url(#metal)" stroke="#2a1717" stroke-width=".85"/>
+<path d="M25 8H102L101 9.584H26Z" fill="url(#lip)" />
+<path d="M18 15l7 -7 0.7128000000000001 1.584L19.584 15.7128Z" fill="#fff2b5" opacity=".64"/>
+<path d="M109 15l-7 -7 -0.7128000000000001 1.584L107.416 15.7128Z" fill="#ffc875" opacity=".55"/>
+<path d="M25.05904 8.144H101.94095999999999l6.91504 6.91504v17.88192l-6.91504 6.91504H25.05904l-6.91504 -6.91504v-17.88192Z" fill="#000000" fill-opacity="0" stroke="url(#edge)" stroke-width=".5"/>
+<path d="M25.67896 9.656H101.32104l6.02296 6.02296v16.64208l-6.02296 6.02296H25.67896l-6.02296 -6.02296v-16.64208Z" fill="#401e18" stroke="url(#inner)" stroke-width=".55"/>
+<path d="M26.003680000000003 10.448H100.99632l5.555680000000001 5.555680000000001v15.992639999999998l-5.555680000000001 5.555680000000001H26.003680000000003l-5.555680000000001 -5.555680000000001v-15.992639999999998Z" fill="url(#enamel)" stroke="url(#stroke)" stroke-width=".8"/>
+<ellipse cx="65" cy="8.7" rx="20" ry="1.1" fill="url(#shine)" opacity="1"/>
+</svg>

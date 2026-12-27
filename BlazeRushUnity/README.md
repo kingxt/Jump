@@ -2,18 +2,29 @@
 
 用 Unity 6000.0.0f1 打开本目录，打开 [主场景](Assets/_Game/Scenes/Phase1_Level01_Kane.unity)，将 Game 视图设为竖屏，按 Play。首次点「开始攀登」可练习三次接弹，随时能跳过。进入正式局后从 0 米起算，掉落不会扣掉已经达到的最高米数。
 
+## 原创配乐《熔脉跃升》
+
+一轮 60 秒，128 BPM，4/4 拍，共 32 小节。开头用拨弦短句和低鼓呼应弹索起跳，中段留出空间，后半段加密打击乐，再回到第一拍。
+
+- 主菜单和暂停页右上角的音符按钮可以单独开关音乐，设置保存在本机。金币、弹索和碎岩音效独立播放。
+- [按钮点击音](Assets/_Game/Resources/ButtonClick.wav) 为 82 毫秒的单声道短音。界面按钮通过 [ClickArea](Assets/_Game/Gameplay/ClimbHud.cs) 在有效松手时播放一次，滑出取消和禁用项保持安静。点击音使用独立音源，关闭配乐后仍能听到。
+- 菜单里音乐较轻，开局后逐渐打开高频。冲刺时略微提高音乐音量，重要提示响起时暂时压低。暂停会保留播放位置，再来一局时沿用同一段音乐。
+- [游戏音频](Assets/_Game/Resources/MagmaRise.ogg) 为 48 kHz 立体声，Unity 使用压缩内存模式。[播放与混音](Assets/_Game/Gameplay/ClimbMusic.cs) 由 ClimbSession 控制。试听文件和无损母带位于本机 Docs/Music，已从 Git 排除。
+- [氮气点火与喷射](Assets/_Game/Resources/NitroJet.wav) 持续 2.5 秒，[翼装展开与破风](Assets/_Game/Resources/WingRush.wav) 持续 1.8 秒。两种冲刺共用独立音源，吃金币和碎岩时音高不变。暂停和倒计时期间保留播放位置，结束或放弃本局时停止。
+
 ## 闪电金币与氮气
 
 | 吃金币蓄能 | 满槽提示 | 氮气冲刺 |
 |---|---|---|
 | ![拾取](Docs/Nitro-Pickup.jpg) | ![满槽](Docs/Nitro-Ready.jpg) | ![冲刺](Docs/Nitro-Rush.jpg) |
 
-[从收集金币到双击冲刺的模拟器录像](Docs/Nitro-Run.mp4)
+[金币接触判定慢放（模拟器，自动画索）](Docs/Coin-Contact.mp4) · [双击冲刺的模拟器录像（旧版拾取范围）](Docs/Nitro-Run.mp4)
 
-- 左上角火焰徽章下方有 20 格氮气刻度，右上角显示高度、金币和三次完美接弹的进度。底部留给角色、弹索与熔岩。
-- 每串 5 枚，靠近时金币吸向角色，随后飞往左侧刻度。普通状态每枚增加 2% 氮气，每串点亮两格，累计 50 枚充满。普通状态击碎石板奖励 5 枚，也增加 10%。满槽后继续计数，不能存第二次冲刺。
+- 左上角火焰徽章下方有 20 格氮气刻度。右上角按 Option B 分层显示高度、金币和三次完美接弹进度。右下角的八角按钮用于暂停。[普通攀登](Docs/Hud/PanelConcept/Run-Tiered.jpg) · [翼装冲刺](Docs/Hud/PanelConcept/Run-Tiered-Rush.jpg)（模拟器自动画索）
+- 普通状态没有磁吸。判定跟随头部、躯干和四肢的动画，金币的实体边缘接触身体后才计数并飞往左侧刻度。光晕、围巾和翼装不参与判定。
+- 每串 5 枚，普通状态每枚增加 2% 氮气，收齐一串点亮两格，累计 50 枚充满。普通状态击碎石板奖励 5 枚，也增加 10%。满槽后继续计数，不能存第二次冲刺。
 - 满槽时火焰徽章发光。在空中双击游戏区或轻点徽章、刻度，松手时启动 2.5 秒氮气冲刺。从刻度上滑出仍可画索。压下弹索时满槽提示保持亮起，离开弹索后可以冲刺。
-- 氮气冲刺时刻度变为青色，由上向下消退，百分比切换为剩余秒数。氮气和翼装冲刺都会扩大吸附范围，此时金币飞往右上角，仅增加数量。完美接弹负责翼装连击，不额外增加氮气。
+- 氮气冲刺时刻度变为青色，由上向下消退，百分比切换为剩余秒数。氮气和翼装冲刺会吸引附近的金币，接触身体后才飞往右上角，仅增加数量。完美接弹负责翼装连击，不额外增加氮气。
 - 金币计数仅限本局，高度仍是无尽模式的排名依据。录像由临时演示版自动画索和模拟两次轻点，正式版由玩家操作。
 
 ![同样长度的弹索，左侧为旧版，右侧为新版](Docs/Cord-Precision.jpg)
@@ -46,6 +57,8 @@
 
 无尽模式全程沿用地心深井，原有的弯道、侧风、分岔和追击速度仍随高度变化。雷鹰峡谷和星轨天阙只在进入对应冒险章节时加载。
 
+**辨认侧风**　看浅色风痕、橙色火星和灰烬飘向哪边，角色在空中就会被推向那边。无尽模式首次在 1600 米遇到右吹的风，1675 米转向左吹，1750 米风停，此后每 800 米重复。[实速演示](Docs/Crosswind.mp4) 从 1590 米附近开始，临时脚本负责画索。[半速回放](Docs/Crosswind-Slow.mp4) 可看清火星拖尾与风向变化。[风效](Assets/_Game/Gameplay/ClimbArena.Wind.cs) 按每个高度的实际风向绘制，靠近角色与弹索时淡出。
+
 **如何蹬墙**　压低弹索右端向右跳，压低左端向左跳。斜向撞上峭壁，凯恩会自动蹬墙，向场内上方弹回。青色箭头之间的岩壁同样可以借力。轻擦岩壁只改变横向速度，避免侧风把角色连续弹起。蹬墙不增加完美连击，下一次下落仍要用弹索接住。
 
 演示来自 iPhone 16 Pro Max 模拟器。另有[蹬墙慢放](Docs/Furnace-Slow.mp4)和[旧版高处试跑](Docs/Furnace-Loop.mp4)供核对地形。高处试跑分三段，分别快进至 763 米、1563 米和 3963 米，再以正常速度越过原切图高度和[首次坐标重置](Docs/Furnace-4000.jpg)。演示版用脚本放置弹索，碰撞、弹跳和镜头都由游戏计算。正式版由玩家画索。
@@ -63,7 +76,7 @@
 - 在角色下方拖动鼠标或手指画线。短线弹得更高，压低右端向右弹，压低左端向左弹。每条线只接一次，连续三次落在金色中心才会自动展开翼装。落在两侧青色区域依然能弹起，连击归零。
 - 金色区沿弹索量取，从中点向两边各延伸线长的 8%，每侧最短 5、最长 10 个逻辑单位。画线时计算一次，显示和碰撞共用这个宽度。短线仍有可瞄准的中心，拉长弹索主要增加普通接弹范围。
 - [弹索演示，原速和四倍慢放](Docs/ElasticBand.mp4)。触点出现后横划至两端成形，松手即可。踩上去后不用再按，凯恩会屈膝压低弹索，随后自动弹起。靠近端点时压得浅，长索压得更深，短索回弹更快。弹出后残留的振动没有碰撞，不会阻挡下一次划线。
-- 氮气满后连续轻点两次游戏区，或轻点左上角氮气槽。无尽冲刺期间暂停充能，结束后先手动接弹一次才可再用氮气。右上角可以暂停、关闭目标提示或放弃本局。
+- 氮气满后连续轻点两次游戏区，或轻点左上角氮气槽。无尽冲刺期间暂停充能，结束后先手动接弹一次才可再用氮气。轻点右下角暂停键后，可以关闭目标提示或放弃本局。
 - 主场景的 Level01SessionController 已绑定 KaneFireSwallow。默认启动 ClimbSession，勾选 Preview Level Only 可预览旧版第一关。角色位移由物理驱动，骨骼由 [FireSwallowMotion](Assets/_Game/Gameplay/FireSwallowMotion.cs) 驱动。替换为外部 Humanoid 时，保持模型原点在角色中心，Animator 沿用 IsFalling、SpeedY、FlipGood、SpinPerfect、WallKick、IsJetWing。
 - 无尽模式使用 [ClimbRoute](Assets/_Game/Core/ClimbRoute.cs) 与 [TrackSimulation](Assets/_Game/Core/TrackSimulation.cs)，循环复用场景中的金币与机关。改动计分或赛道时更新规则版本、记录键与线上榜单 ID，避免混榜。
 - 冒险读取 [24 关配置](Assets/StreamingAssets/level_config.json)。依次解锁关卡，第 9 关起支持中继重试。现阶段多种机关共用移动开口、挡板和破障逻辑，专属 Boss、完整角色养成、广告和商店尚未完成。
@@ -86,6 +99,23 @@ Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor
 1. 在对应应用的开发者配置中启用 Game Center，创建 ID 为 `com.kingxt.blazerush.height.v3` 的循环排行榜。按最高整数成绩降序，每周一 00:00 UTC 开始，每期持续 7 天。如果使用其他 ID，需同时更新桥接代码。
 2. 在 iOS 的 Scripting Define Symbols 增加 `BLAZE_GAME_CENTER` 后重新导出。导出脚本加入 GameKit、签名权限和 URL scheme。用户主动从「本周排行」连接，上传本机当周最高分。仅使用测试账号和测试成绩联调。
 3. 检查好友和全球两种范围、相同分数、跨周、断网恢复与双账号回邀。当前查询前 100 名和本人记录，未接自有服务端回放验分。发布前需确认账号切换、签名与正式榜单配置。
+
+## 面板与语言资源
+
+[中文界面](Docs/Hud/PanelConcept/Runtime-zh-Hans.jpg) · [英文界面](Docs/Hud/PanelConcept/Runtime-en.jpg) · [设计尺寸与组件](Docs/Hud/PanelConcept/README.md)
+
+- [ClimbPanels](Assets/_Game/Gameplay/ClimbPanels.cs) 负责布局和点击。标题、按钮文字、提示、成绩均在运行时绘制。预览来自 macOS Unity 测试构建，成绩为示例值。
+- [PanelArt](Assets/_Game/Gameplay/PanelArt.cs) 只绘制 [无字贴图](Assets/_Game/Resources/Panels)。更新美术时修改 [Parts](Docs/Hud/PanelConcept/Parts) 的 SVG，在 Node 可加载 sharp 的环境下运行 `node Tools/render_panels.cjs`。完整设计稿含转曲文字，只作参考。
+- [PanelText](Assets/_Game/Gameplay/PanelText.cs) 启动时按系统语言选取 [中文](Assets/_Game/Resources/Locales/zh-Hans.json) 或 [英文](Assets/_Game/Resources/Locales/en.json)。暂时沿用繁体环境显示简体的行为，其他语言回退到英文。两个语言包目前共用同一组正文字体，独立计分使用 Blaze Digits。
+- 新增语言时，从英文 JSON 复制相同字段，翻译文案并保留格式占位符。将 `regularFont` 和 `boldFont` 写成对应字体的 Resources 相对路径，省略扩展名。在 `PanelText.Locale` 补充系统语言映射，扩展 [PanelTests](Assets/_Game/Editor/PanelTests.cs) 的测试用例。运行 EditMode 测试和实机排版检查后重新导出 Xcode 工程。
+
+## 计分字体 Blaze Digits
+
+![数字字样、局内新旧对比和氮气状态](Docs/Hud/BlazeDigits.png)
+
+[首页、结算与倒数预览](Docs/Hud/BlazeDigits-Panels.jpg) 使用临时 macOS 构建和演示数值。正式游戏使用同一份 [BlazeDigits.ttf](Assets/_Game/Resources/BlazeDigits.ttf)。十个数字等宽，单位缩小，计分牌按实际文字宽度缩放字号。
+
+[ClimbHud.cs](Assets/_Game/Gameplay/ClimbHud.cs) 中的 `Number` 只用于独立数值，支持数字、空格及 `m s % . / #`。倒计时小数点固定为 `.`。含翻译、玩家昵称或字母评级的文本继续用 `Label`。调整字形时，安装 Python 的 fonttools 后运行 `python3 Tools/build_blaze_digits.py`，再运行 HudFontTests 检查字符与等宽间距。
 
 ## 回归测试
 

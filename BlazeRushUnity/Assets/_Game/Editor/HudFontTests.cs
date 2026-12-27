@@ -6,6 +6,33 @@ namespace BlazeRush.Tests
 {
     public class HudFontTests
     {
+        [Test]
+        public void BlazeDigitsHasTabularNumeralsAndHudUnits()
+        {
+            var font = Resources.Load<Font>("BlazeDigits");
+            Assert.IsNotNull(font);
+            var importer = (TrueTypeFontImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(font));
+            Assert.IsTrue(importer.includeFontData);
+            Assert.IsTrue(font.dynamic);
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+
+            const string glyphs = "0123456789 ms%./#";
+            foreach (int size in new[] { 14, 38, 52, 150 })
+            {
+                font.RequestCharactersInTexture(glyphs, size, FontStyle.Normal);
+                int digitWidth = 0;
+                foreach (char ch in glyphs)
+                {
+                    Assert.IsTrue(font.GetCharacterInfo(ch, out var glyph, size, FontStyle.Normal),
+                        $"Missing {ch} at {size}px");
+                    Assert.Greater(glyph.advance, 0);
+                    if (ch != ' ') Assert.Greater(glyph.glyphWidth, 0, $"Blank {ch} at {size}px");
+                    if (ch == '0') digitWidth = glyph.advance;
+                    if (char.IsDigit(ch)) Assert.AreEqual(digitWidth, glyph.advance, $"Uneven {ch} at {size}px");
+                }
+            }
+        }
+
         [TestCase("BlazeHUD")]
         [TestCase("BlazeHUDBold")]
         public void HudFontEmbedsChineseLatinAndScoreGlyphs(string resource)

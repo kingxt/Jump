@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 172" width="1080" height="516">
+<defs>
+<linearGradient id="rim" x2="0" y2="1">
+<stop offset="0.0" stop-color="#fff3ae" stop-opacity="1.000"/>
+<stop offset="0.2" stop-color="#ffb743" stop-opacity="1.000"/>
+<stop offset="0.4" stop-color="#bd5222" stop-opacity="1.000"/>
+<stop offset="0.6" stop-color="#713030" stop-opacity="1.000"/>
+<stop offset="0.8" stop-color="#d05920" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff9e31" stop-opacity="1.000"/>
+</linearGradient>
+<linearGradient id="amber" x2="0" y2="1">
+<stop offset="0.0" stop-color="#ffe984" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#ffca43" stop-opacity="1.000"/>
+<stop offset="0.667" stop-color="#ffaa1e" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff8a0e" stop-opacity="1.000"/>
+</linearGradient>
+<radialGradient id="spark" >
+<stop offset="0.0" stop-color="#ffffff" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#fff491" stop-opacity="0.753"/>
+<stop offset="0.667" stop-color="#ffaf39" stop-opacity="0.565"/>
+<stop offset="1.0" stop-color="#fc5000" stop-opacity="0.000"/>
+</radialGradient>
+<radialGradient id="halo" >
+<stop offset="0.0" stop-color="#ffb829" stop-opacity="0.408"/>
+<stop offset="0.5" stop-color="#ff7a11" stop-opacity="0.110"/>
+<stop offset="1.0" stop-color="#ff5600" stop-opacity="0.000"/>
+</radialGradient>
+</defs>
+<g transform="translate(0 -71) " >
+<ellipse cx="180" cy="157" rx="164" ry="85" fill="url(#halo)" opacity="0.54"/>
+<g transform="translate(190.2 136.8) scale(0.23)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.9"/>
+</g>
+<g transform="translate(304.0 113.7) scale(0.52)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.99"/>
+</g>
+<g transform="translate(170.0 204.4) scale(1.04)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.42"/>
+</g>
+<g transform="translate(310.0 196.2) scale(0.89)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.95"/>
+</g>
+<g transform="translate(302.8 171.8) scale(0.65)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.64"/>
+</g>
+<g transform="translate(114.6 163.0) scale(0.44)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.74"/>
+</g>
+<g transform="translate(225.2 170.3) scale(0.96)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.77"/>
+</g>
+<g transform="translate(292.8 121.4) scale(0.46)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.55"/>
+</g>
+<g transform="translate(70.9 132.3) scale(0.47)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.65"/>
+</g>
+<g transform="translate(245.0 137.9) scale(0.65)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.68"/>
+</g>
+<g transform="translate(136.1 152.3) scale(0.76)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.71"/>
+</g>
+<g transform="translate(67.7 199.0) scale(1.0)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.93"/>
+</g>
+<g transform="translate(118.0 155.0) scale(0.69)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.93"/>
+</g>
+<g transform="translate(94.2 126.8) scale(0.36)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.65"/>
+</g>
+<g transform="translate(108.6 129.5) scale(0.51)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.94"/>
+</g>
+<g transform="translate(261.9 137.7) scale(1.01)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.78"/>
+</g>
+<g transform="translate(149.4 185.5) scale(0.75)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.68"/>
+</g>
+<g transform="translate(130.7 122.3) scale(0.33)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.72"/>
+</g>
+<g transform="translate(133.4 175.2) scale(0.3)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.74"/>
+</g>
+<g transform="translate(201.2 197.3) scale(0.92)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.87"/>
+</g>
+<g transform="translate(215.2 112.5) scale(0.58)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.49"/>
+</g>
+<g transform="translate(204.7 167.7) scale(0.52)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.89"/>
+</g>
+<g transform="translate(86.0 192.3) scale(0.53)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.85"/>
+</g>
+<g transform="translate(136.4 111.5) scale(0.55)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.4"/>
+</g>
+<g transform="translate(303.2 201.5) scale(0.25)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.86"/>
+</g>
+<g transform="translate(247.7 182.9) scale(0.72)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.61"/>
+</g>
+<g transform="translate(174.4 152.0) scale(0.29)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.97"/>
+</g>
+<g transform="translate(174.1 178.9) scale(0.3)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ffe577" opacity="0.69"/>
+</g>
+<g transform="translate(77.5 128.3) scale(0.83)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#ff9a25" opacity="0.64"/>
+</g>
+<g transform="translate(94.8 176.4) scale(0.49)" >
+<path d="M0 0L3 -5 2 -1 0 1Z" fill="#fa672b" opacity="0.8"/>
+</g>
+<g transform="translate(180 153) " >
+<path d="M-130 23L-107 40 -62 41 -41 32 -104 32Z" fill="url(#rim)" stroke="#351122" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-132 29L-106 43 -78 43 -98 46 -113 43Z" fill="#f74b19" opacity="1"/>
+<path d="M-148 9L-110 26 -81 28 -102 37Z" fill="url(#amber)" stroke="#47182a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<g transform="translate(0 0) scale(-1 1)" >
+<path d="M-130 23L-107 40 -62 41 -41 32 -104 32Z" fill="url(#rim)" stroke="#351122" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-132 29L-106 43 -78 43 -98 46 -113 43Z" fill="#f74b19" opacity="1"/>
+<path d="M-148 9L-110 26 -81 28 -102 37Z" fill="url(#amber)" stroke="#47182a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</g>
+<g transform="translate(118 125) scale(0.82)" >
+<ellipse cx="0" cy="0" rx="19" ry="8" fill="url(#spark)" opacity="1"/>
+<path d="M-13 0L-1 -1 0 -7 1 -1 13 0 1 1 0 7 -1 1Z" fill="#fffbd2" opacity="1"/>
+</g>
+<g transform="translate(265 166) scale(0.6)" >
+<ellipse cx="0" cy="0" rx="19" ry="8" fill="url(#spark)" opacity="1"/>
+<path d="M-13 0L-1 -1 0 -7 1 -1 13 0 1 1 0 7 -1 1Z" fill="#fffbd2" opacity="1"/>
+</g>
+</g>
+</svg>

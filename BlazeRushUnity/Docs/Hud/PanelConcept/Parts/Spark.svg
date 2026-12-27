@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 16" width="114" height="48">
+<defs>
+<radialGradient id="spark" >
+<stop offset="0.0" stop-color="#ffffff" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#fff491" stop-opacity="0.753"/>
+<stop offset="0.667" stop-color="#ffaf39" stop-opacity="0.565"/>
+<stop offset="1.0" stop-color="#fc5000" stop-opacity="0.000"/>
+</radialGradient>
+</defs>
+<g transform="translate(19 8) scale(1)" >
+<ellipse cx="0" cy="0" rx="19" ry="8" fill="url(#spark)" opacity="1"/>
+<path d="M-13 0L-1 -1 0 -7 1 -1 13 0 1 1 0 7 -1 1Z" fill="#fffbd2" opacity="1"/>
+</g>
+</svg>

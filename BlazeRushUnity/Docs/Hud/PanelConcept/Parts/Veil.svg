@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 260" width="12" height="780">
+<defs>
+<linearGradient id="veil" x2="0" y2="1">
+<stop offset="0.0" stop-color="#030916" stop-opacity="0.549"/>
+<stop offset="0.5" stop-color="#050714" stop-opacity="0.737"/>
+<stop offset="1.0" stop-color="#080715" stop-opacity="0.439"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="4" height="260" rx="0" fill="url(#veil)" opacity="1"/>
+</svg>

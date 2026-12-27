@@ -44,11 +44,12 @@ namespace BlazeRush.Gameplay
         private bool friendGoal;
         private string queuedLink;
         private int Today => HeightChallenge.WeekOf(DateTime.UtcNow);
-        private static bool Chinese => Application.systemLanguage == SystemLanguage.Chinese ||
-            Application.systemLanguage == SystemLanguage.ChineseSimplified || Application.systemLanguage == SystemLanguage.ChineseTraditional;
-        private static string L(string cn,string en) => Chinese ? cn : en;
         private AudioSource _sfxSource;
+        private AudioSource _buttonSource;
         private AudioClip _baseToneClip;
+        private AudioSource _rushSource;
+        private AudioClip _nitroJet, _wingRush;
+        private bool _rushPaused;
         private static readonly int[] ComboSemitones = { 0,4,7,12 };
 
         private void Awake()
@@ -67,6 +68,7 @@ namespace BlazeRush.Gameplay
             records.Refresh(Today);
             SetupCamera();
             SetupSynthAudio();
+            SetupMusic();
             SetupArenaVisuals();
             cameraY = ClimbRoute.StartY+60;
             Application.deepLinkActivated += Receive;
@@ -114,6 +116,20 @@ namespace BlazeRush.Gameplay
             _sfxSource = gameObject.AddComponent<AudioSource>();
             _sfxSource.playOnAwake = false;
 
+            // UI taps keep a fixed pitch, including while the music or a rush is paused.
+            _buttonSource=gameObject.AddComponent<AudioSource>();
+            _buttonSource.playOnAwake=false;
+            _buttonSource.spatialBlend=0;
+            _buttonSource.clip=Resources.Load<AudioClip>("ButtonClick");
+
+            // Pickup and bounce tones change pitch on every hit. Keep the rush independent.
+            _rushSource=gameObject.AddComponent<AudioSource>();
+            _rushSource.playOnAwake=false;
+            _rushSource.loop=false;
+            _rushSource.spatialBlend=0;
+            _nitroJet=Resources.Load<AudioClip>("NitroJet");
+            _wingRush=Resources.Load<AudioClip>("WingRush");
+
             // Generate a punchy 140ms synth pluck clip at C4 (261.63 Hz) in memory (zero external wav needed!)
             int sampleRate = 44100;
             int samples = Mathf.RoundToInt(sampleRate * 0.14f);
@@ -155,9 +171,9 @@ namespace BlazeRush.Gameplay
             invite = default;
             rival = null;
             if (!HeightChallenge.TryRead(link,out var parsed))
-                Notice(L("无法识别挑战链接","Invalid invitation"));
+                Notice(Copy.invalidInvite);
             else if(parsed.Week != Today)
-                Notice(L("邀请已过期，本周赛道已更新","Expired · A new week has started"));
+                Notice(Copy.newWeek);
             else invite = parsed;
         }
 
@@ -243,10 +259,13 @@ namespace BlazeRush.Gameplay
 
         private void OnApplicationPause(bool paused)
         {
+            musicSuspended=paused;
+            if(paused && music && music.isPlaying) music.Pause();
             if (paused && (page==Page.Running || page==Page.Countdown))
             {
                 boostTap=default;
                 page=Page.Paused;
+                UpdateRushAudio();
                 _isDragging=false;
             }
             if (!paused && records!=null)
@@ -266,7 +285,7 @@ namespace BlazeRush.Gameplay
                 if (page==Page.Challenge && invite.Active && invite.Week!=Today)
                 {
                     invite=default;
-                    Notice(L("邀请已过期","Invitation expired"));
+                    Notice(Copy.expired);
                 }
             }
             if (Splashing) lavaAge=Mathf.Min(SplashDuration,lavaAge+dt);
@@ -293,7 +312,7 @@ namespace BlazeRush.Gameplay
                 if(_engine.Endless && !practice && !exceeded && _engine.PeakMeters>goal && goal>0)
                 {
                     exceeded=true;
-                    if(records.markers) Notice(friendGoal ? L("超越好友！","RIVAL PASSED") : L("个人新高！","NEW BEST"));
+                    if(records.markers) Notice(friendGoal ? Copy.passedRival : Copy.newBest);
                     PlayChordTone(12,.85f);
                 }
                 if(_engine.State!=RunState.Playing || (practice && catches>=3)) Finish();
@@ -303,6 +322,7 @@ namespace BlazeRush.Gameplay
                     iOSHapticsBridge.Play(HapticPreset.GuardianHeartbeat);
                 }
             }
+            UpdateRushAudio();
             RenderFrame(dt);
         }
 
@@ -343,6 +363,7 @@ namespace BlazeRush.Gameplay
             _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
             _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                 _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,_engine.CordLoad);
+            if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
             // Keep both drag points under the fingers as the camera scrolls.
             if (_isDragging && moving) UpdateStroke();
             if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
@@ -394,7 +415,7 @@ namespace BlazeRush.Gameplay
             Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
             if (pressed)
             {
-                if ((practice && R(-142,223,284,46).Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
+                if ((practice && SkipRect.Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
                 {
                     boostTap=default;
                     return;
@@ -488,9 +509,9 @@ namespace BlazeRush.Gameplay
                 case RunnerActionEvent.JetWingTriggered:
                     _shakeTimer = 0.35f;
                     _shakeIntensity = 0.22f;
-                    PlayChordTone(12, 1.0f);
+                    PlayRush(_wingRush,_engine.Consts.jetWingSupernovaDurationSec);
                     iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
-                    _bannerPopup = L("三连 · 翼装冲刺","JET WINGS");
+                    _bannerPopup = Copy.wings;
                     _bannerTimer = 1.8f;
                     break;
 
@@ -500,9 +521,9 @@ namespace BlazeRush.Gameplay
                     displayedFuel=0;
                     _shakeTimer = 0.35f;
                     _shakeIntensity = 0.20f;
-                    PlayChordTone(12, 1.0f);
+                    PlayRush(_nitroJet,_engine.Consts.overdriveDurationSec);
                     iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
-                    _bannerPopup = L("氮气冲刺","OVERDRIVE");
+                    _bannerPopup = Copy.nitro;
                     _bannerTimer = 2.0f;
                     break;
 
@@ -512,7 +533,7 @@ namespace BlazeRush.Gameplay
                     _shakeIntensity=.12f;
                     PlayChordTone(-9,.68f);
                     iOSHapticsBridge.Play(HapticPreset.GoodBounce);
-                    _bannerPopup=L("岩石裂开了，再顶一次！","CRACKED  /  HIT AGAIN");
+                    _bannerPopup=Copy.cracked;
                     _bannerTimer=1.2f;
                     break;
 
@@ -522,7 +543,7 @@ namespace BlazeRush.Gameplay
                     _shakeTimer = 0.18f;
                     _shakeIntensity = 0.18f;
                     PlayChordTone(7, 0.9f);
-                    _bannerPopup = L("碎岩  +5","SHATTER  +5");
+                    _bannerPopup = Copy.shattered;
                     _bannerTimer = 0.9f;
                     break;
 
@@ -554,11 +575,41 @@ namespace BlazeRush.Gameplay
             }
         }
 
+        private void PlayRush(AudioClip clip,float seconds)
+        {
+            if(!clip || seconds<=0) return;
+            musicDuck=.3f;
+            _rushPaused=false;
+            _rushSource.clip=clip;
+            _rushSource.pitch=clip.length/seconds;
+            _rushSource.volume=.56f;
+            _rushSource.Play();
+        }
+
+        private void UpdateRushAudio()
+        {
+            if(!_rushSource || !_rushSource.clip) return;
+            if(!_engine.IsInvincibleRush || (page!=Page.Running && page!=Page.Paused && page!=Page.Countdown))
+            {
+                _rushSource.Stop();
+                _rushSource.clip=null;
+                _rushPaused=false;
+                return;
+            }
+            bool paused=page!=Page.Running;
+            if(paused==_rushPaused) return;
+            if(paused) _rushSource.Pause();
+            else _rushSource.UnPause();
+            _rushPaused=paused;
+        }
+
         private void PlayChordTone(int semitoneOffset, float vol)
         {
             if (_sfxSource == null || _baseToneClip == null) return;
+            if(vol>=.8f) musicDuck=.24f;
             _sfxSource.pitch = Mathf.Pow(1.059463f, semitoneOffset);
-            _sfxSource.PlayOneShot(_baseToneClip, vol);
+            // Keep quiet coin ticks intact and leave headroom for overlapping rushes and impacts.
+            _sfxSource.PlayOneShot(_baseToneClip, Mathf.Min(vol,.65f));
         }
 
     }

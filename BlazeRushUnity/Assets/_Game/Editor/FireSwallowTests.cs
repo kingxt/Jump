@@ -8,6 +8,37 @@ namespace BlazeRush.Tests
     public class FireSwallowTests
     {
         [Test]
+        public void CoinContactFollowsTheVisiblePose()
+        {
+            var host=new GameObject("Kane contact test");
+            try
+            {
+                host.transform.localScale=Vector3.one*1.374f;
+                var view=host.AddComponent<KaneRunnerView>();
+                view.InitializeView();
+                var body=new CoinContact();
+                var bones=host.GetComponentInChildren<SkinnedMeshRenderer>().bones;
+                var head=System.Array.Find(bones,b=>b.name=="Head");
+                var hand=System.Array.Find(bones,b=>b.name=="HandL");
+                Vector3 root=new Vector3(-1,10,0);
+                Vector2 Offset(Transform joint) => (joint.position-root)*Configs.ConfigLoader.WORLD_TO_U;
+                view.SyncFrame(root,Vector2.down*400,false,false,1f/60);
+                view.CaptureCoinBody(body);
+                Vector2 above=Offset(head),side=Offset(hand);
+                Assert.IsTrue(body.Touches(above,above,1));
+                Assert.IsTrue(body.Touches(side,side,1));
+                Vector2 miss=new Vector2(32,0);
+                Assert.IsFalse(body.Touches(miss,miss,1));
+                view.TriggerAction(RunnerActionEvent.BounceGood);
+                for(int i=0;i<16;i++) view.SyncFrame(root,Vector2.up*810,false,false,1f/60);
+                view.CaptureCoinBody(body);
+                Assert.IsFalse(body.Touches(above,above,1));
+                Assert.IsTrue(body.Touches(Offset(head),Offset(head),1));
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
         public void BundledRigCanDeployAndResetWithoutMovingPhysicsRoot()
         {
             var host = new GameObject("Kane test");

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 294 68" width="882" height="204">
+<defs>
+<linearGradient id="amber" x2="0" y2="1">
+<stop offset="0.0" stop-color="#ffe984" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#ffca43" stop-opacity="1.000"/>
+<stop offset="0.667" stop-color="#ffaa1e" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff8a0e" stop-opacity="1.000"/>
+</linearGradient>
+</defs>
+<g transform="translate(-33 0) " >
+<g transform="translate(180 33) " id="primary">
+<g transform="translate(0 3) " >
+<path d="M-133 -26H134L142 -18 135 18 126 26H-134L-142 18 -135 -20Z" fill="#8c3610" stroke="#120d1d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<g transform="translate(0 2) " >
+<path d="M-133 -26H134L142 -18 135 18 126 26H-134L-142 18 -135 -20Z" fill="#cf4e0c" stroke="#d35b15" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<path d="M-133 -26H134L142 -18 135 18 126 26H-134L-142 18 -135 -20Z" fill="url(#amber)" stroke="#ffed92" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M-132 -24H133L139 -18 136 -5 -139 6 -134 -21Z" fill="#fff3a5" opacity="0.23"/>
+<path d="M-130 -24H129L111 -21H-122Z" fill="#fff7ba" opacity="1"/>
+<path d="M-132 23H122L136 10 134 18 126 25H-131Z" fill="#f38114" opacity="1"/>
+<path d="M-121 -16L-108 0 -121 16H-114L-101 0 -114 -16Z M-109 -16L-96 0 -109 16H-102L-89 0 -102 -16Z" fill="#dc5c10" opacity="0.45"/>
+<g transform="translate(0 0) scale(-1 1)" >
+<path d="M-121 -16L-108 0 -121 16H-114L-101 0 -114 -16Z M-109 -16L-96 0 -109 16H-102L-89 0 -102 -16Z" fill="#dc5c10" opacity="0.45"/>
+</g>
+</g>
+</g>
+</svg>

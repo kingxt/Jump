@@ -50,17 +50,16 @@ namespace BlazeRush.Gameplay
         {
             if(meters<=0 || startWeek!=Today && page==Page.Results)
             {
-                Notice(L("请先完成本周攀登","Finish a run this week"));
+                Notice(Copy.runFirst);
                 return;
             }
             var link=new HeightChallenge(Today,meters).Link;
-            string message=L($"赤焰冲顶  ·  我爬到了 {meters} 米，你能超过我吗？",
-                $"Blaze Rush  ·  I climbed {meters} m. Can you beat me?")+"\n"+link;
+            string message=string.Format(Copy.shareMessage,meters)+"\n"+link;
 #if UNITY_IOS && !UNITY_EDITOR
             BlazeShare(message);
 #else
             GUIUtility.systemCopyBuffer=message;
-            Notice(L("挑战链接已复制","Challenge copied"));
+            Notice(Copy.copied);
 #endif
         }
 
@@ -87,7 +86,7 @@ namespace BlazeRush.Gameplay
             timeout=Time.realtimeSinceStartup+30;
             BlazeScores(gameObject.name,records.week,records.weekly,global,login);
 #else
-            Notice(L("本机构建未连接 Game Center","Game Center unavailable in this build"));
+            Notice(Copy.unavailable);
 #endif
         }
 
@@ -99,7 +98,7 @@ namespace BlazeRush.Gameplay
             if(response==null || response.failed || response.week!=Today)
             {
                 board=null;
-                Notice(L("暂未同步，已保留本机成绩","Offline · Local best saved"));
+                Notice(Copy.offline);
                 return;
             }
             connected=true;
@@ -114,10 +113,10 @@ namespace BlazeRush.Gameplay
 
         private void DrawBoard()
         {
-            Header("WEEKLY   /   "+records.week,L("高度周榜","Weekly heights"));
-            if(Button(R(-141,-141,137,38),L("好友","Friends"),!global) && !loading)
+            Header(string.Format(Copy.week,records.week),Copy.boardTitle);
+            if(Button(R(-141,-141,137,38),Copy.friends,!global,!loading))
             { global=false;SyncRecord(true); }
-            if(Button(R(4,-141,137,38),L("全球","Global"),global) && !loading)
+            if(Button(R(4,-141,137,38),Copy.global,global,!loading))
             { global=true;SyncRecord(true); }
             bool current=board!=null && board.global==global && board.week==Today;
             int count=current && board.entries!=null ? board.entries.Length:0;
@@ -129,26 +128,26 @@ namespace BlazeRush.Gameplay
                     if(index>=count) break;
                     var entry=board.entries[index];
                     Rect row=R(-141,-93+39*i,282,36);
-                    if(GUI.Button(row,GUIContent.none,GUIStyle.none) && !global && !entry.me)
+                    if(ClickArea(row,!global && !entry.me))
                     {
                         invite=new HeightChallenge(records.week,entry.score);
                         rival=entry.alias;
                         page=Page.Challenge;
                     }
                     Panel(row,entry.me?Tile:new Color(.12f,.14f,.22f));
-                    Label(R(-141,-93+39*i,48,36),"#"+entry.rank,12,Fog);
+                    Number(R(-141,-93+39*i,48,36),"#"+entry.rank,13,Fog);
                     Label(R(-91,-93+39*i,136,36),entry.alias,13,Color.white,true,TextAnchor.MiddleLeft);
-                    Label(R(45,-93+39*i,88,36),entry.score+" m",14,Mint,true,TextAnchor.MiddleRight);
+                    Number(R(45,-93+39*i,88,36),entry.score+" m",16,Mint,TextAnchor.MiddleRight);
                 }
                 if(boardPage>0 && Button(R(-141,66,44,30),"‹")) boardPage--;
                 if((boardPage+1)*4<count && Button(R(97,66,44,30),"›")) boardPage++;
             }
-            else Label(R(-150,-80,300,103),loading?L("正在同步…","Loading…"):current?
-                L("暂无成绩","No scores yet"):L("连接 Game Center 上传本周最佳","Connect to submit your weekly best"),13,Fog);
+            else Label(R(-150,-80,300,103),loading?Copy.loading:current?
+                Copy.empty:Copy.signIn,13,Fog);
             string rank=current && board.rank>0?"#"+board.rank+"    ":"";
-            Label(R(-94,65,188,32),rank+L("我  ","Me  ")+records.weekly+" m",15,Gold,true);
-            if(Button(R(-140,108,280,45),connected?L("同步周榜","Refresh scores"):L("连接 Game Center","Connect Game Center"),true)) SyncRecord(true);
-            if(Button(R(-140,178,280,46),L("返回首页","Home"))) Home();
+            Label(R(-94,65,188,32),rank+string.Format(Copy.me,records.weekly),15,Gold,true);
+            if(Button(R(-140,108,280,45),connected?Copy.refresh:Copy.connect,true)) SyncRecord(true);
+            if(Button(R(-140,178,280,46),Copy.home)) Home();
         }
     }
 }

@@ -40,6 +40,38 @@ namespace BlazeRush.Gameplay
             Reset();
         }
 
+        // Orthographic gameplay camera. Keep the contact samples inside the
+        // skinned body, excluding the scarf, wings, hair and effects.
+        public void CaptureCoinBody(CoinContact body, Transform root)
+        {
+            body.Clear();
+            Vector3 origin=root.position;
+            float scale=root.lossyScale.x*Configs.ConfigLoader.WORLD_TO_U;
+            Vector2 Project(Vector3 p) => (p-origin)*Configs.ConfigLoader.WORLD_TO_U;
+            void Joint(Transform bone,float radius) => body.Add(Project(bone.position),radius*scale);
+            void Mid(Transform a,Transform b,float radius) =>
+                body.Add(Project((a.position+b.position)*.5f),radius*scale);
+
+            Joint(hips,.075f);
+            Joint(chest,.08f);
+            Mid(chest,head,.085f);
+            Joint(head,.065f);
+            body.Add(Project(head.TransformPoint(0,.08f,0)),.083f*scale);
+            foreach (var limb in sides)
+            {
+                Joint(limb.arm,.035f);
+                Mid(limb.arm,limb.elbow,.035f);
+                Joint(limb.elbow,.03f);
+                Mid(limb.elbow,limb.wrist,.03f);
+                Joint(limb.wrist,.035f);
+                Mid(limb.thigh,limb.knee,.045f);
+                Joint(limb.knee,.04f);
+                Mid(limb.knee,limb.foot,.035f);
+                Joint(limb.foot,.04f);
+                body.Add(Project(limb.foot.TransformPoint(0,-.04f,-.045f)),.042f*scale);
+            }
+        }
+
         public void Reset()
         {
             trick=RunnerActionEvent.None;

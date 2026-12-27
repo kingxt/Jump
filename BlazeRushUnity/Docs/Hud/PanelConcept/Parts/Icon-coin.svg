@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="96" height="96">
+<defs>
+<linearGradient id="rim" x2="0" y2="1">
+<stop offset="0.0" stop-color="#fff3ae" stop-opacity="1.000"/>
+<stop offset="0.2" stop-color="#ffb743" stop-opacity="1.000"/>
+<stop offset="0.4" stop-color="#bd5222" stop-opacity="1.000"/>
+<stop offset="0.6" stop-color="#713030" stop-opacity="1.000"/>
+<stop offset="0.8" stop-color="#d05920" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff9e31" stop-opacity="1.000"/>
+</linearGradient>
+<linearGradient id="amber" x2="0" y2="1">
+<stop offset="0.0" stop-color="#ffe984" stop-opacity="1.000"/>
+<stop offset="0.333" stop-color="#ffca43" stop-opacity="1.000"/>
+<stop offset="0.667" stop-color="#ffaa1e" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ff8a0e" stop-opacity="1.000"/>
+</linearGradient>
+</defs>
+<g transform="translate(16 16) " >
+<g transform="translate(0 0) scale(1)" >
+<ellipse cx="0" cy="0" rx="10.4" ry="10.4" fill="url(#rim)" opacity="1"/>
+<ellipse cx="0" cy="0" rx="8.5" ry="8.5" fill="#ae4c08" opacity="1"/>
+<ellipse cx="0" cy="0.5" rx="7.7" ry="7.7" fill="url(#amber)" opacity="1"/>
+<path d="M0 -6H4L1 -1H4L-3 7 -1 2 -4 2Z" fill="#fffdda" opacity="1"/>
+</g>
+</g>
+</svg>

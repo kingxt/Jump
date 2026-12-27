@@ -77,6 +77,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void ResetPose() => motion?.Reset();
+        public void CaptureCoinBody(CoinContact body) => motion?.CaptureCoinBody(body, transform);
 
         public void SyncFrame(Vector3 worldPos, Vector2 velU, bool isArmorPiercing, bool isInvincibleRush, float dt, bool showcase = false, bool onCord = false, float load = 0)
         {

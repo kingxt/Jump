@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 12" width="690" height="36">
+<defs>
+<linearGradient id="copper" x2="0" y2="1">
+<stop offset="0.0" stop-color="#ffe686" stop-opacity="1.000"/>
+<stop offset="0.25" stop-color="#e58232" stop-opacity="1.000"/>
+<stop offset="0.5" stop-color="#7f4140" stop-opacity="1.000"/>
+<stop offset="0.75" stop-color="#683e40" stop-opacity="1.000"/>
+<stop offset="1.0" stop-color="#ffb148" stop-opacity="1.000"/>
+</linearGradient>
+</defs>
+<g transform="translate(-65 0) " >
+<g transform="translate(180 6) " >
+<path d="M-115 1L-67 -1V2Z" fill="url(#copper)" opacity="1"/>
+<path d="M-67 0L-63 -3 -60 0 -63 3Z" fill="#ffc355" opacity="1"/>
+<g transform="translate(0 0) scale(-1 1)" >
+<path d="M-115 1L-67 -1V2Z" fill="url(#copper)" opacity="1"/>
+<path d="M-67 0L-63 -3 -60 0 -63 3Z" fill="#ffc355" opacity="1"/>
+</g>
+</g>
+</g>
+</svg>
