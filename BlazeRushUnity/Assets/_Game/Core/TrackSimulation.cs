@@ -47,6 +47,9 @@ namespace BlazeRush.Core
             if (h >= FirstGateU && (h-FirstGateU) % GateSpacingU == 0) h += 40;
             // Keep the last coin of a trail below the two sockets and their guide.
             float trailY = ClimbRoute.StartY+h;
+            // End the approach trail below the swing, without changing its value.
+            if(h>=RockHammer.FirstU-100 && (h+100-RockHammer.FirstU)%ClimbRoute.CycleU==0)
+                trailY-=130;
             if (IsRivetShelf(h+TrailSpacingU))
                 trailY += TrailSpacingU - BrittleRockPlate.RivetDrop - RivetClearanceU - (CoinsPerTrail-1)*CoinSpacingU;
             // An arc of five coins leads the eye up the lane. Use the local
@@ -76,7 +79,9 @@ namespace BlazeRush.Core
         private bool OmitShelf(int height)
         {
             float y=ClimbRoute.StartY+height;
+            // Leave a clear approach instead of launching from rivets into the hammer.
             return IsFork(y) || WallRunZone.At(y).Contains(y) ||
+                (height>=RockHammer.FirstU-500 && (height+500-RockHammer.FirstU)%ClimbRoute.CycleU==0) ||
                 (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
         }
 

@@ -22,6 +22,7 @@ namespace BlazeRush.Gameplay
         public string runFirst, copied, unavailable, offline, shareMessage;
         public string stage, rising, swipe, aim, jaws, nitroFull, firstGoal, rival, bestLabel, tie, toBeat, bestStreak;
         public string wallApproach, wallJump;
+        public string hammerApproach, hammerHit, hammerBroken;
         public string runeGold, runeMagnet, runeGuard, runeThunder, runeBreaker, runeFlame, runeSaved;
 
         public static string Locale(SystemLanguage language)

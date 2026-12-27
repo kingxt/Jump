@@ -213,6 +213,7 @@ namespace BlazeRush.Gameplay
             }
             DrawCrosswind(game,lo,hi,time,runner,span);
             DrawRockPlates(game,lo,hi);
+            if(!home && game.Hammer.Active) DrawHammer(game,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
             runeIndices.Clear();
             if(!home && game.Endless && lavaAge<0) DrawRunes(game,runner,lo,hi,time);

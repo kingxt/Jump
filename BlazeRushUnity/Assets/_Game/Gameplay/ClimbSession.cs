@@ -49,7 +49,7 @@ namespace BlazeRush.Gameplay
         private AudioSource _buttonSource;
         private AudioClip _baseToneClip;
         private AudioSource wallAudio;
-        private AudioClip wallStep,wallLeap;
+        private AudioClip wallStep,wallLeap,hammerThud;
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
@@ -98,6 +98,7 @@ namespace BlazeRush.Gameplay
             if (_baseToneClip) Destroy(_baseToneClip);
             if(wallStep) Destroy(wallStep);
             if(wallLeap) Destroy(wallLeap);
+            if(hammerThud) Destroy(hammerThud);
             if(runeSound) Destroy(runeSound);
             if(runeRing) Destroy(runeRing);
             ReleasePortrait();
@@ -156,6 +157,26 @@ namespace BlazeRush.Gameplay
             return clip;
         }
 
+        static AudioClip HammerSound()
+        {
+            const int rate=44100;
+            var data=new float[rate*4/10];
+            var noise=new System.Random(812);
+            float grit=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=i/(float)rate;
+                grit+=.19f*((float)noise.NextDouble()*2-1-grit);
+                float body=Mathf.Sin(2*Mathf.PI*(78*t+.87f*(1-Mathf.Exp(-100*t))));
+                float clang=Mathf.Sin(2*Mathf.PI*391*t)+.6f*Mathf.Sin(2*Mathf.PI*876*t);
+                data[i]=Mathf.Clamp((.62f*body+.12f*clang+grit*1.7f*Mathf.Exp(-24*t))*
+                    Mathf.Exp(-14*t)*Mathf.Min(1,t*1800),-.95f,.95f);
+            }
+            var clip=AudioClip.Create("Hammer impact",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
         private void SetupSynthAudio()
         {
             _sfxSource = gameObject.AddComponent<AudioSource>();
@@ -164,6 +185,7 @@ namespace BlazeRush.Gameplay
             wallAudio.playOnAwake=false;
             wallStep=WallSound(false);
             wallLeap=WallSound(true);
+            hammerThud=HammerSound();
 
             // UI taps keep a fixed pitch, including while the music or a rush is paused.
             _buttonSource=gameObject.AddComponent<AudioSource>();
@@ -567,6 +589,15 @@ namespace BlazeRush.Gameplay
                 RuneFeedback(evt==RunnerActionEvent.GuardBroken);
                 return;
             }
+            if(evt==RunnerActionEvent.HammerWallImpact)
+            {
+                if(Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f)
+                {
+                    wallAudio.PlayOneShot(hammerThud,.46f);
+                    if(_shakeTimer<=0) { _shakeTimer=.075f; _shakeIntensity=.065f; }
+                }
+                return;
+            }
             _kaneView.TriggerAction(evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
@@ -643,6 +674,17 @@ namespace BlazeRush.Gameplay
                     iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
                     _bannerPopup = Copy.nitro;
                     _bannerTimer = 2.0f;
+                    break;
+
+                case RunnerActionEvent.HammerHit:
+                case RunnerActionEvent.HammerSmashed:
+                    bool smashed=evt==RunnerActionEvent.HammerSmashed;
+                    wallAudio.PlayOneShot(hammerThud,.92f);
+                    iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
+                    _hitstopTimer=smashed ? .035f : .065f;
+                    _shakeTimer=.16f;
+                    _shakeIntensity=.17f;
+                    Notice(smashed ? Copy.hammerBroken : Copy.hammerHit,.95f);
                     break;
 
                 case RunnerActionEvent.BrittleRockBlocked:

@@ -181,6 +181,7 @@ namespace BlazeRush.Gameplay
             else if(_engine.WallRunning) hint=Copy.wallJump;
             else if(_engine.ShowWallApproach) hint=Copy.wallApproach;
             else if(danger) hint=Copy.jaws;
+            else if(_engine.ShowHammerApproach) hint=Copy.hammerApproach;
             else if(_engine.BoostReady && sceneClock-readyAt<1.65f) hint=Copy.nitroFull;
             else if(_bannerTimer>0) hint=_bannerPopup;
             else if(_engine.Endless && records.markers && !exceeded)

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 208" width="960" height="624">
+<title>朔 · 月鸦</title>
+<defs>
+  <linearGradient id="feather" x2="0" y2="1">
+    <stop stop-color="#2a827f"/><stop offset=".45" stop-color="#1b3d57"/><stop offset="1" stop-color="#10132e"/>
+  </linearGradient>
+  <linearGradient id="jade" x2=".3" y2="1">
+    <stop stop-color="#effff1"/><stop offset=".42" stop-color="#72ffd1"/><stop offset="1" stop-color="#04ad98"/>
+  </linearGradient>
+  <linearGradient id="moon" x2=".25" y2="1">
+    <stop stop-color="#fff9bd"/><stop offset=".4" stop-color="#ffe35e"/><stop offset=".76" stop-color="#ffb72f"/><stop offset="1" stop-color="#ee7717"/>
+  </linearGradient>
+  <g id="wing" stroke-linejoin="round">
+    <path fill="#0b1028" stroke="#0b1028" stroke-width="10" d="M142 83L108 57Q52 58 12 32Q19 68 46 81L27 79Q37 109 69 116L53 117Q74 148 119 150L145 134Z"/>
+    <path fill="url(#feather)" stroke="#5bb7bd" stroke-width="2" d="M139 88L106 61Q50 61 12 32Q22 82 99 88L124 109Z"/>
+    <path fill="url(#feather)" stroke="#528ba4" stroke-width="2" d="M129 113L100 95Q52 92 27 79Q44 114 91 117L126 135Z"/>
+    <path fill="url(#feather)" stroke="#466681" stroke-width="2" d="M122 138L93 123L53 117Q79 150 123 146Z"/>
+    <path fill="#a0ffdd" d="M12 32Q43 58 106 61L126 78L100 69Q40 63 12 32Z"/>
+    <path fill="#c8fa53" d="M39 88L97 102L110 113L70 105Z"/>
+    <path fill="#090f29" d="M38 61L98 80L117 99L98 88Q63 83 38 61Z"/>
+  </g>
+</defs>
+<use xlink:href="#wing"/>
+<use xlink:href="#wing" transform="translate(320 0) scale(-1 1)"/>
+<path fill="#14152d" stroke="#0d1023" stroke-width="8" stroke-linejoin="round" d="M160 18L182 44L218 63L221 124L160 188L99 124L102 63L138 44Z"/>
+<path fill="#12293f" stroke="#377782" stroke-width="3" d="M160 35L209 72V125L160 179L111 125V72Z"/>
+<path fill="#ddf856" d="M139 149L160 162L181 149L160 179Z"/>
+<path fill="#a94812" stroke="#0b1028" stroke-width="5" d="M108 51C95 124 225 124 212 51C259 103 222 159 160 159C98 159 61 103 108 51Z"/>
+<path fill="url(#moon)" stroke="#ffe491" stroke-width="2" d="M108 51C98 123 222 123 212 51C254 101 221 151 160 151C99 151 66 101 108 51Z"/>
+<path fill="#fff1ac" d="M108 51Q88 104 160 111Q232 104 212 51C222 123 98 123 108 51Z"/>
+<path fill="#d96f14" d="M92 88Q105 133 160 133Q215 133 228 88Q222 139 160 151Q98 139 92 88Z"/>
+<path fill="url(#jade)" stroke="#0a1a32" stroke-width="5" stroke-linejoin="round" d="M160 18L190 68L160 104L130 68Z"/>
+<path fill="#e8ffea" d="M160 23L159 63L134 68Z"/>
+<path fill="#10c998" d="M160 23L186 68L159 63Z"/>
+<path fill="#0b817d" d="M186 68L160 100L159 63Z"/>
+<path fill="#7effdb" d="M134 68L159 63L160 100Z"/>
+<path fill="#fff" d="M151 50L154 60L166 62L154 65L151 77L148 65L136 62L148 60Z"/>
+</svg>

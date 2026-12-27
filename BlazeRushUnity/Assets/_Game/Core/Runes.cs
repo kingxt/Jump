@@ -48,6 +48,9 @@ namespace BlazeRush.Core
         // canyon the fork is already open, so offer one stone in each lane.
         static bool Pocket(int m)
         {
+            // Move the two pockets near the hammer into the vacated shelf approach.
+            if(m>=1600 && m%800==538) return true;
+            if(m>=1600 && m%800>=570 && m%800<=630) return false;
             int slot=m%200;
             if(slot!=18 && slot!=60 && slot!=180) return false;
             if(m<1600) return m<950 || m>1080;

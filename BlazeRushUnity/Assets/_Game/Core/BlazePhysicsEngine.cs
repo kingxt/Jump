@@ -34,7 +34,10 @@ namespace BlazeRush.Core
         WallFootstep,
         WallRunEnded,
         RuneTaken,
-        GuardBroken
+        GuardBroken,
+        HammerWallImpact,
+        HammerHit,
+        HammerSmashed
     }
 
     public class BrittleRockPlate
@@ -194,6 +197,7 @@ namespace BlazeRush.Core
             WallDistance = wallEnd = 0;
             OnCord = false;
             CordLoad = 0;
+            Hammer.Reset();
             ResetRunes(week);
             BuildTrackEntities(level);
         }
@@ -482,6 +486,7 @@ namespace BlazeRush.Core
                 }
             }
 
+            if(Endless) StepHammer(candidatePos);
             PosU = candidatePos;
             PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)

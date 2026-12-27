@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 512 512">
+<title>朔 · 月鸦　选角头像</title>
+<defs>
+  <linearGradient id="hair" x1=".3" y1=".1" x2=".7" y2="1"><stop stop-color="#fffffd"/><stop offset=".28" stop-color="#dfeef6"/><stop offset=".66" stop-color="#a3b7d5"/><stop offset="1" stop-color="#505582"/></linearGradient>
+  <linearGradient id="shade" x2=".3" y2="1"><stop stop-color="#b9def1"/><stop offset=".48" stop-color="#6979a2"/><stop offset="1" stop-color="#232647"/></linearGradient>
+  <linearGradient id="teal" x2=".2" y2="1"><stop stop-color="#67ffcf"/><stop offset=".42" stop-color="#0baf91"/><stop offset=".73" stop-color="#02746d"/><stop offset="1" stop-color="#0c314c"/></linearGradient>
+  <linearGradient id="gold" x2=".35" y2="1"><stop stop-color="#fffbcd"/><stop offset=".48" stop-color="#ffcf42"/><stop offset="1" stop-color="#f57b19"/></linearGradient>
+  <linearGradient id="mask" x2=".8" y2=".6"><stop stop-color="#355775"/><stop offset=".45" stop-color="#223556"/><stop offset="1" stop-color="#101931"/></linearGradient>
+  <linearGradient id="eye" x2="0" y2="1"><stop stop-color="#031c32"/><stop offset=".56" stop-color="#008a7b"/><stop offset="1" stop-color="#6fffd1"/></linearGradient>
+  <radialGradient id="skin" cx=".5" cy=".51" r=".56"><stop stop-color="#ffdb9e"/><stop offset=".55" stop-color="#efa574"/><stop offset=".85" stop-color="#c56b48"/><stop offset="1" stop-color="#7b3937"/></radialGradient>
+  <g id="left">
+    <path fill="url(#teal)" d="M244 450L147 385 90 403Q41 414 23 497L30 512H246Z"/>
+    <path fill="#112945" d="M37 512Q44 438 98 428L127 441 97 512Z"/>
+    <path fill="#52ecc6" d="M23 497Q37 421 92 401L68 432Z"/>
+    <path fill="#91ffdb" d="M39 493L67 447 104 435 76 450Z"/>
+    <path fill="#183853" d="M90 512L125 411 176 406 216 512Z"/>
+    <path fill="url(#gold)" d="M105 470L121 423 149 432 132 479Z"/>
+    <path fill="#12304a" d="M116 464L125 436 138 439 129 468Z"/>
+    <path fill="url(#skin)" d="M142 281C85 246 105 316 136 338Q151 345 157 321Z"/>
+    <path fill="#913e38" d="M135 293Q104 273 128 314Q128 301 141 320Z"/>
+    <path fill="#eeaf7c" d="M138 290Q105 264 119 300Q115 276 138 290Z"/>
+  </g>
+  <g id="gaze">
+    <path fill="#ab5041" d="M158 261Q190 244 241 289L231 300Q171 305 158 261"/>
+    <path fill="#fff3de" d="M164 268Q194 261 233 290Q185 305 164 268"/>
+    <path fill="#172034" d="M184 270Q195 264 218 279C224 306 180 301 184 270Z"/>
+    <path fill="url(#eye)" d="M187 270L215 279C218 300 183 299 187 270Z"/>
+    <ellipse cx="202" cy="282" rx="7" ry="9" fill="#081425"/>
+    <path fill="#181326" d="M154 259C177 271 180 244 235 291Q201 271 174 272L183 286Q165 280 154 259"/>
+    <path fill="#371e30" d="M167 244Q197 235 224 264Q196 244 167 244"/>
+    <circle cx="195" cy="276" r="4" fill="white"/>
+    <circle cx="209" cy="290" r="2" fill="#afffea"/>
+    <path fill="#ffcb90" d="M183 295Q201 301 222 296Q202 306 183 295"/>
+  </g>
+</defs>
+<path fill="#07122c" d="M108 512L139 380 151 352H361L371 380 409 512Z"/>
+<use xlink:href="#left"/><use xlink:href="#left" transform="translate(512 0) scale(-1 1)"/>
+<path fill="url(#mask)" d="M163 355L341 357 370 422 245 510 134 416Z"/>
+<path fill="#071429" d="M150 319L362 316 346 378 256 443 167 382Z"/>
+<path fill="url(#mask)" d="M120 367Q165 365 303 492L271 512H222L128 429Z"/>
+<path fill="#103048" d="M132 387L248 488 210 479 136 430Z"/>
+<path fill="url(#gold)" d="M125 367Q177 373 291 486Q181 397 125 376Z"/>
+<path fill="url(#mask)" d="M392 359Q301 409 189 512H296L389 428Z"/>
+<path fill="#103048" d="M379 389L239 512H294L379 423Z"/>
+<path fill="url(#gold)" d="M390 359Q299 407 188 512H206Q335 401 390 369Z"/>
+<path fill="url(#gold)" d="M304 477L342 445 353 460 317 492Z"/>
+<!-- Tied white brush plume -->
+<path fill="url(#hair)" d="M233 145C170 72 225 29 287 26Q347 22 355 4Q351 38 318 53Q361 53 390 26Q375 90 302 96L335 103Q313 126 259 119Z"/>
+<path fill="url(#shade)" d="M238 123Q249 67 325 55Q266 82 273 114L256 133Z"/>
+<path fill="#fff" d="M214 81Q244 22 333 29Q251 46 214 81M287 88Q345 60 366 60Q347 79 287 88"/>
+<path fill="url(#teal)" d="M195 126L212 92Q259 84 305 117L295 141Z"/>
+<path fill="#b5ff6e" d="M210 96Q260 96 301 122Q251 104 207 105Z"/>
+<path fill="url(#shade)" d="M116 277Q74 216 124 145Q147 116 228 112C340 94 420 144 401 237L418 226Q407 264 374 284L380 261L357 321 147 321 123 248Z"/>
+<path fill="url(#skin)" d="M137 229Q153 151 253 152Q336 151 378 224L364 323Q353 377 269 408Q256 414 243 408Q156 375 147 323Z"/>
+<path fill="#873937" opacity=".48" d="M137 217L265 146L368 188 376 265Q334 259 296 214Q277 233 236 243L249 219Q198 265 155 261L142 291Z"/>
+<use xlink:href="#gaze"/><use xlink:href="#gaze" transform="translate(512 0) scale(-1 1)"/>
+<path fill="#22182c" d="M157 240Q172 220 189 229L242 258L237 269Q225 267 184 240Q171 233 157 240M272 257L329 231Q345 229 356 247Q338 238 329 245Q304 262 278 268Z"/>
+<path fill="#ffc890" d="M243 293L253 266L259 283L258 294Z"/>
+<path fill="#522233" d="M138 280Q188 317 236 292L256 286L276 292Q322 315 374 280L359 339L164 343Z"/>
+<path fill="url(#mask)" d="M139 286Q186 323 247 292Q256 287 265 292Q328 323 373 286L359 347C352 369 302 394 272 410Q257 419 240 410C204 393 164 370 153 348Z"/>
+<path fill="#12213d" d="M142 300Q185 334 255 297L236 315L158 339ZM365 310Q328 345 267 309L283 331L357 344Z"/>
+<path fill="#4e7691" d="M141 287Q191 322 247 292Q258 286 270 297Q249 295 240 301Q182 327 141 287"/>
+<path fill="#0b162f" d="M162 346Q201 386 258 387Q309 384 356 345Q319 391 258 411Q193 391 162 346"/>
+<path fill="#314867" d="M170 345Q225 325 247 332Q215 331 170 345M269 344L345 353L318 360Z"/>
+<path fill="url(#gold)" transform="translate(512 0) scale(-1 1)" d="M330 315C297 311 295 361 331 353Q343 350 346 336C328 357 306 326 330 315"/>
+<!-- Layered bangs reveal the eyes at small size -->
+<path fill="url(#hair)" d="M127 300C121 253 78 248 81 181L108 205Q89 126 194 114Q227 94 291 119C383 99 417 180 412 206L384 188Q410 233 374 299L363 247Q330 236 304 191L278 203Q266 223 226 235L250 198Q204 238 153 243Z"/>
+<path fill="url(#shade)" d="M125 286Q125 222 155 208L146 236Q226 207 268 156Q253 205 181 235L154 243L126 300ZM292 186L303 162Q321 205 375 224L374 289L361 246Q318 229 292 186"/>
+<path fill="url(#hair)" d="M317 150Q288 93 219 108Q159 116 126 160Q97 196 64 177Q82 213 135 203Q113 229 80 216Q125 268 199 220L186 239Q247 211 273 167Q264 202 231 229Q284 213 317 150"/>
+<path fill="#f8ffff" d="M91 191Q123 198 162 152Q211 105 278 118Q209 123 158 174Q126 204 91 191M121 228Q165 220 215 169Q192 213 121 228M318 130Q367 134 389 176L365 157L373 177Z"/>
+<path fill="#abc1db" d="M106 240Q190 240 271 138Q193 258 106 240M269 172L300 157L242 218Z"/>
+<path fill="#fff" d="M153 150Q201 94 273 113Q205 111 153 150"/>
+</svg>

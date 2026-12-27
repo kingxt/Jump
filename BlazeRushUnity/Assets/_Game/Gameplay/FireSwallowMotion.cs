@@ -93,6 +93,7 @@ namespace BlazeRush.Gameplay
                     duration=.38f;
                     break;
                 case RunnerActionEvent.CordLoaded: duration=0; break;
+                case RunnerActionEvent.HammerHit: duration=.36f; break;
                 case RunnerActionEvent.BounceGood: duration=.53f; break;
                 case RunnerActionEvent.BouncePerfect: duration=.61f; break;
                 case RunnerActionEvent.WallKickLeft:
@@ -229,6 +230,7 @@ namespace BlazeRush.Gameplay
             float lateral=Mathf.Clamp(velocity.x/480,-1,1);
             float yaw=showcase ? -52+wave*4 : -heading*(49-26*descent-26*sail+12*kick);
             float lean=showcase ? -5 : -lateral*14-6*heading*(1-descent)-heading*12*kick;
+            if(trick==RunnerActionEvent.HammerHit) lean+=face*38*Ease(0,.15f,t)*(1-Ease(.15f,1,t));
             // Keep the feet near the contact point on approach. Roll around the pelvis in flight.
             offset=Mathf.Lerp(offset,showcase?0:.45f*descent+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
             hips.localPosition=new Vector3(0,offset,0);
