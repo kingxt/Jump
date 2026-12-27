@@ -37,7 +37,11 @@ namespace BlazeRush.Core
         GuardBroken,
         HammerWallImpact,
         HammerHit,
-        HammerSmashed
+        HammerSmashed,
+        CrystalPulse,
+        CrystalBurst,
+        CrystalHit,
+        CrystalShattered
     }
 
     public class BrittleRockPlate
@@ -198,6 +202,7 @@ namespace BlazeRush.Core
             OnCord = false;
             CordLoad = 0;
             Hammer.Reset();
+            Crystal.Reset();
             ResetRunes(week);
             BuildTrackEntities(level);
         }
@@ -486,7 +491,11 @@ namespace BlazeRush.Core
                 }
             }
 
-            if(Endless) StepHammer(candidatePos);
+            if(Endless)
+            {
+                StepHammer(candidatePos);
+                StepCrystal(candidatePos);
+            }
             PosU = candidatePos;
             PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
@@ -553,6 +562,22 @@ namespace BlazeRush.Core
         }
 
         public bool InFurnace => Endless || (Level != null && Level.chapter == 1);
+
+        void KnockBack(int direction)
+        {
+            RocketStack=TotalPerfectCombo=0;
+            ArmorPierceTimer=0;
+            chargedTarget=null;
+            // A cord already drawn below the runner can still save them.
+            if(OnCord)
+            {
+                OnCord=false;
+                CordLoad=0;
+                contact=default;
+                ActiveCord=default;
+            }
+            VelU=new Vector2(135*direction,-190);
+        }
 
         private void ResolveWall(ref Vector2 candidate, float edge, int inward)
         {

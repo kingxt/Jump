@@ -116,18 +116,7 @@ namespace BlazeRush.Core
                 return;
             }
             Hammer.Protect();
-            RocketStack=TotalPerfectCombo=0;
-            ArmorPierceTimer=0;
-            chargedTarget=null;
-            // A cord already drawn below the runner can still save them.
-            if(OnCord)
-            {
-                OnCord=false;
-                CordLoad=0;
-                contact=default;
-                ActiveCord=default;
-            }
-            VelU=new Vector2(135*Hammer.Direction,-190);
+            KnockBack(Hammer.Direction);
             OnActionEvent?.Invoke(RunnerActionEvent.HammerHit,candidate,Hammer.Direction);
         }
     }

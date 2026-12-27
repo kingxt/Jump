@@ -39,6 +39,7 @@ namespace BlazeRush.Core
         {
             int i = _nextCluster++;
             int h = 300 + i * TrailSpacingU;
+            int safeLane=BurstCrystal.SafeLane(h,out bool crossesCrystal);
             var zone = WallRunZone.At(ClimbRoute.StartY+h);
             // Reposition one existing five-coin trail per face. No extra fuel.
             float entry = ClimbRoute.StartY+h-zone.Start;
@@ -50,7 +51,10 @@ namespace BlazeRush.Core
             // End the approach trail below the swing, without changing its value.
             if(h>=RockHammer.FirstU-100 && (h+100-RockHammer.FirstU)%ClimbRoute.CycleU==0)
                 trailY-=130;
-            if (IsRivetShelf(h+TrailSpacingU))
+            // Centre the safe trail on the crystal and keep it below the next rivets.
+            if(crossesCrystal)
+                trailY-=100+(CoinsPerTrail-1)*CoinSpacingU*.5f;
+            else if (IsRivetShelf(h+TrailSpacingU))
                 trailY += TrailSpacingU - BrittleRockPlate.RivetDrop - RivetClearanceU - (CoinsPerTrail-1)*CoinSpacingU;
             // An arc of five coins leads the eye up the lane. Use the local
             // bounds at each height so a bend never buries a coin in rock.
@@ -63,6 +67,7 @@ namespace BlazeRush.Core
                 GetCorridorBounds(y,out float l,out float r);
                 float bend = 13*Mathf.Sin(k*Mathf.PI/(CoinsPerTrail-1)) * (i%2==0 ? 1 : -1);
                 float x = (l+r)*.5f + lane*((r-l)*.5f-30) + bend;
+                if(safeLane!=0) x=Mathf.Lerp(l,r,.5f+.3f*safeLane)+bend*.3f;
                 if (IsFork(y)) x=264;
                 if (alongWall) x=zone.Lane(l,r);
                 else if(zone.Contains(y))

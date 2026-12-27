@@ -7,6 +7,32 @@ namespace BlazeRush.Tests
 {
     public class FireSwallowTests
     {
+        [Test]
+        public void SakuClosesHandAfterPreviewAndCanSwitchBack()
+        {
+            var host=new GameObject("Moon Crow test");
+            try
+            {
+                var view=host.AddComponent<KaneRunnerView>();
+                view.SelectRunner(RunnerId.Saku);
+                var skin=host.GetComponentInChildren<SkinnedMeshRenderer>();
+                var fingers=System.Array.Find(skin.bones,b=>b.name=="SealFingers");
+                var sash=System.Array.Find(skin.bones,b=>b.name=="Scarf0_0");
+                Assert.AreEqual("Hips",sash.parent.name);
+                var closed=fingers.localRotation;
+                view.Preview(Vector3.zero,1.35f);
+                Assert.Greater(Quaternion.Angle(closed,fingers.localRotation),60);
+                view.SyncFrame(Vector3.zero,Vector2.up*810,false,false,1f/60);
+                Assert.Less(Quaternion.Angle(closed,fingers.localRotation),.01f);
+                view.SelectRunner(RunnerId.Mio);
+                view.SelectRunner((RunnerId)999);
+                Assert.AreEqual(RunnerId.Kane,view.Current);
+                Assert.AreEqual(1,host.GetComponentsInChildren<SkinnedMeshRenderer>().Length);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [TestCase("SakuMoonCrow","MoonCrowFace")]
         [TestCase("MioEchoBat","EchoBatFace")]
         [TestCase("KaneFireSwallow","FireSwallowFace")]
         public void PortraitLayerAndFaceMapAreBundled(string model,string face)
@@ -34,6 +60,7 @@ namespace BlazeRush.Tests
 
         [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
+        [TestCase(RunnerId.Saku)]
         public void CoinContactFollowsTheVisiblePose(RunnerId id)
         {
             var host=new GameObject("Kane contact test");
@@ -64,22 +91,24 @@ namespace BlazeRush.Tests
             finally { Object.DestroyImmediate(host); }
         }
 
-        [Test]
-        public void RunnerChoiceSurvivesSaveAndWeekChange()
+        [TestCase(RunnerId.Mio)]
+        [TestCase(RunnerId.Saku)]
+        public void RunnerChoiceSurvivesSaveAndWeekChange(RunnerId id)
         {
             var records = new HeightRecords();
             JsonUtility.FromJsonOverwrite("{\"best\":82,\"opened\":5}",records);
             Assert.AreEqual(RunnerId.Kane,records.runner);
-            records.runner = RunnerId.Mio;
+            records.runner = id;
             var loaded = JsonUtility.FromJson<HeightRecords>(JsonUtility.ToJson(records));
             loaded.Refresh(987);
-            Assert.AreEqual(RunnerId.Mio,loaded.runner);
+            Assert.AreEqual(id,loaded.runner);
             Assert.AreEqual(82,loaded.best);
             Assert.AreEqual(5,loaded.opened);
         }
 
         [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
+        [TestCase(RunnerId.Saku)]
         public void BundledRigCanDeployAndResetWithoutMovingPhysicsRoot(RunnerId id)
         {
             var host = new GameObject("Kane test");
@@ -96,7 +125,7 @@ namespace BlazeRush.Tests
                 var skins = host.GetComponentsInChildren<SkinnedMeshRenderer>();
                 Assert.AreEqual(1, skins.Length);
                 var skin = skins[0];
-                Assert.AreEqual(id == RunnerId.Mio ? "EchoBat" : "FireSwallow",skin.sharedMesh.name);
+                Assert.AreEqual(id == RunnerId.Saku ? "MoonCrow" : id == RunnerId.Mio ? "EchoBat" : "FireSwallow",skin.sharedMesh.name);
                 Assert.AreEqual("BlazeRush/FireSwallow", skin.sharedMaterial.shader.name);
                 Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(skin.sharedMaterial.shader));
                 Assert.AreEqual(skin.bones.Length, skin.sharedMesh.bindposes.Length);

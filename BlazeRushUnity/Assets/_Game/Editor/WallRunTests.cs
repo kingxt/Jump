@@ -117,6 +117,7 @@ namespace BlazeRush.Tests
 
         [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
+        [TestCase(RunnerId.Saku)]
         public void WallPoseAlternatesFeetAndCollectsOnlyItsFiveCoins(RunnerId id)
         {
             var host=new GameObject("Wall stride test");

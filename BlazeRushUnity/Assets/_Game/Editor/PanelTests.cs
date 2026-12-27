@@ -87,7 +87,7 @@ namespace BlazeRush.Tests
             foreach(string layer in new[]{"Frame-Home","Frame-Pause","Frame-Result","Button-Primary",
                 "Button-Secondary","Button-Tile","Heading","Divider","LogoWings","Spark","ToggleOn",
                 "ToggleOff","Fade","Veil","Icon-swords","Icon-cup","Icon-peak","Icon-pen","Icon-music",
-                "Icon-characters","Icon-zoom","Portrait-Kane","Portrait-Mio","Icon-play","Icon-retry","Icon-coin","Icon-share","Icon-home"})
+                "Icon-characters","Icon-zoom","Portrait-Kane","Portrait-Mio","Portrait-Saku","Icon-play","Icon-retry","Icon-coin","Icon-share","Icon-home"})
                 Assert.IsNotNull(Resources.Load<Texture2D>("Panels/"+layer),layer);
         }
     }

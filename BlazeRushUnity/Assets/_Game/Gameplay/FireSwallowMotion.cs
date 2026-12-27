@@ -7,6 +7,8 @@ namespace BlazeRush.Gameplay
     internal sealed class FireSwallowMotion
     {
         readonly Transform hips, chest, head, compass;
+        readonly RunnerId runner;
+        readonly Transform sealFingers;
         readonly Transform[,] tails = new Transform[2,6];
         readonly Side[] sides = new Side[2];
         readonly SkinnedMeshRenderer skin;
@@ -22,12 +24,14 @@ namespace BlazeRush.Gameplay
             public Transform arm, elbow, wrist, thigh, knee, foot, wing;
         }
 
-        public FireSwallowMotion(SkinnedMeshRenderer renderer)
+        public FireSwallowMotion(SkinnedMeshRenderer renderer, RunnerId runner)
         {
+            this.runner=runner;
             skin = renderer;
             var bones = skin.bones;
             Transform Joint(string name) => System.Array.Find(bones, b => b.name == name);
             hips = Joint("Hips"); chest = Joint("Chest"); head = Joint("Head"); compass = Joint("Core");
+            if(runner==RunnerId.Saku) sealFingers=Joint("SealFingers");
             for (int i=0; i<2; i++)
             {
                 string side = i==0 ? "R" : "L";
@@ -75,6 +79,7 @@ namespace BlazeRush.Gameplay
 
         public void Reset()
         {
+            if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68);
             trick=RunnerActionEvent.None;
             time=elapsed=duration=sail=descent=offset=0;
             heading=1;
@@ -113,17 +118,20 @@ namespace BlazeRush.Gameplay
 
         // The selection screen presents the same skin at rest. Reset all animated
         // joints when leaving, even if the following page has a frozen clock.
-        public void Preview(float dt,bool mio)
+        public void Preview(float dt)
         {
             if (!previewing) { Reset(); previewing=true; }
             time+=dt;
             float wave=Mathf.Sin(time*2.4f);
             float turn=Ease(0,.76f,time);
+            bool mio=runner==RunnerId.Mio;
+            float seal=runner==RunnerId.Saku ? Ease(.56f,1.02f,time)*(1-Ease(2.4f,2.9f,time)) : 0;
+            if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68*(1-seal));
             float listen=mio ? Ease(.65f,1.1f,time)*(1-Ease(1.8f,2.35f,time)) : 0;
             hips.localPosition=Vector3.zero;
             hips.localRotation=Quaternion.Euler(0,360*turn-16+wave*4,0);
             chest.localRotation=Quaternion.Euler(wave*1.6f,3,-2);
-            head.localRotation=Quaternion.Euler((mio?2:6)+wave*2,8,-3-10*listen);
+            head.localRotation=Quaternion.Euler((mio?2:6)+wave*2-5*seal,8,-3-10*listen+5*seal);
             compass.localScale=Vector3.one;
             for(int i=0;i<2;i++)
             {
@@ -133,6 +141,12 @@ namespace BlazeRush.Gameplay
                 limb.arm.localRotation=Quaternion.Euler(10+lift*101,0,s*(14+wave*2+lift*37));
                 limb.elbow.localRotation=Quaternion.Euler(12+lift*112,0,-s*(5+lift*19));
                 limb.wrist.localRotation=Quaternion.identity;
+                if(i==1 && seal>0)
+                {
+                    Rotate(limb.arm,87,0,7,seal);
+                    Rotate(limb.elbow,95,0,-16,seal);
+                    Rotate(limb.wrist,0,81,0,seal);
+                }
                 limb.thigh.localRotation=Quaternion.Euler(4*s,0,6*s);
                 limb.knee.localRotation=Quaternion.Euler(-5,0,0);
                 limb.foot.localRotation=Quaternion.Euler(0,-s*10,0);
@@ -140,6 +154,13 @@ namespace BlazeRush.Gameplay
                 for(int j=0;j<6;j++)
                 {
                     float ripple=Mathf.Sin(time*4-j*.9f+i)*6;
+                    if(runner==RunnerId.Saku)
+                    {
+                        // The split sash starts at the hip, clear of the knees.
+                        tails[i,j].localRotation=Quaternion.Euler(0,j==0?-37-i*20:0,
+                            j==0?-58+i*21+ripple:1.4f*ripple);
+                        continue;
+                    }
                     float sweep=mio ? -90+s*67 : -135-i*11;
                     tails[i,j].localRotation=Quaternion.Euler(0,j==0?sweep:0,ripple-(j==0?10+i*12:0));
                 }
@@ -318,6 +339,7 @@ namespace BlazeRush.Gameplay
                 hips.localPosition=new Vector3(0,offset,0);
             }
             float charge=showcase ? .3f : Mathf.Max(armor ? .5f : 0, sail);
+            if(runner==RunnerId.Saku && spin) charge=Mathf.Max(charge,1-Ease(.17f,.75f,t));
             compass.localScale=Vector3.one*(1+charge*(.13f+wave*.1f));
             properties.SetFloat(Charge,Mathf.Max(load,charge));
             skin.SetPropertyBlock(properties);

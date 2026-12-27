@@ -28,12 +28,18 @@ namespace BlazeRush.Gameplay
 
         public void SelectRunner(RunnerId runner)
         {
-            if (runner != RunnerId.Mio) runner = RunnerId.Kane;
+            string prefabName;
+            switch (runner)
+            {
+                case RunnerId.Saku: prefabName="SakuMoonCrow"; break;
+                case RunnerId.Mio: prefabName="MioEchoBat"; break;
+                default: runner=RunnerId.Kane; prefabName="KaneFireSwallow"; break;
+            }
             if (model && runner == Current) return;
             if (!model) originalAnimator = characterAnimator;
 
-            var prefab = Resources.Load<GameObject>(runner == RunnerId.Mio ? "MioEchoBat" : "KaneFireSwallow");
-            if (!prefab && runner == RunnerId.Mio)
+            var prefab = Resources.Load<GameObject>(prefabName);
+            if (!prefab && runner != RunnerId.Kane)
             {
                 SelectRunner(RunnerId.Kane);
                 return;
@@ -51,7 +57,7 @@ namespace BlazeRush.Gameplay
             model.transform.localPosition = Vector3.zero;
             characterAnimator = runner == RunnerId.Kane ? originalAnimator : null;
             if (external && !characterAnimator) characterAnimator = model.GetComponentInChildren<Animator>();
-            motion = external ? null : new FireSwallowMotion(model.GetComponent<SkinnedMeshRenderer>());
+            motion = external ? null : new FireSwallowMotion(model.GetComponent<SkinnedMeshRenderer>(), runner);
         }
 
         // The bundled skins have one renderer on the root. External FBX rigs
@@ -61,7 +67,7 @@ namespace BlazeRush.Gameplay
         public void Preview(Vector3 worldPos, float dt)
         {
             transform.position = worldPos;
-            motion?.Preview(dt, Current == RunnerId.Mio);
+            motion?.Preview(dt);
         }
 
         public static Material CreateSafeLitMaterial(Color albedo, float metallic = 0.1f, float smoothness = 0.45f, Color? emission = null)

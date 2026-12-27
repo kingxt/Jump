@@ -127,20 +127,24 @@ namespace BlazeRush.Gameplay
 
         private void RunnerCard(float x,float y,RunnerId id,string portrait,string name,string title)
         {
-            var hit=At(x,y,136,90);
+            var hit=At(x,y,90,100);
             if(ClickArea(hit)) ChooseRunner(id);
             bool selected=records.runner==id;
-            Color accent=id==RunnerId.Kane ? Gold : Mint;
+            Color accent=id==RunnerId.Kane ? Gold : id==RunnerId.Mio ? Mint : new Color32(206,244,73,255);
             if(Pressed(hit)) y+=1;
-            Panel(At(x,y,136,90),selected?accent:new Color32(75,83,112,255),11);
-            Panel(At(x,y,132,86),selected?Color.Lerp(Ink,accent,.13f):Tile,9);
-            PanelArt.Draw(portrait,At(x-32,y,65,65));
-            DisplayText(At(x+32,y-15,57,27),name,18,Color.white);
-            Label(At(x+32,y+6,62,18),title,11,selected?accent:Fog,true);
+            Panel(At(x,y,90,100),selected?accent:new Color32(75,83,112,255),10);
+            Panel(At(x,y,86,96),selected?Color.Lerp(Ink,accent,.13f):Tile,8);
+            PanelArt.Draw(portrait,At(x,y-19,56,56));
+            DisplayText(At(x,y+19,80,22),name,16,Color.white);
+            Label(At(x,y+37,81,16),title,11,selected?accent:Fog,true);
             if(selected)
             {
-                Panel(At(x+32,y+28,56,16),accent,5);
-                Label(At(x+32,y+28,51,16),Copy.selected,10,Ink,true);
+                Panel(At(x+30,y-35,16,16),accent,8);
+                Matrix4x4 saved=GUI.matrix;
+                GUIUtility.RotateAroundPivot(-45,hit.center+new Vector2(30,-35)*U);
+                Panel(At(x+29,y-33,9,2),Ink,1);
+                Panel(At(x+25.5f,y-35,2,5),Ink,1);
+                GUI.matrix=saved;
             }
         }
 
@@ -156,8 +160,9 @@ namespace BlazeRush.Gameplay
             DisplayText(At(0,logo,198,61),Copy.characters,36,Ivory,true);
             float y=CharacterTrayY;
             PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
-            RunnerCard(-73,y+66,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
-            RunnerCard(73,y+66,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
+            RunnerCard(-97,y+62,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
+            RunnerCard(0,y+62,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
+            RunnerCard(97,y+62,RunnerId.Saku,"Portrait-Saku",Copy.saku,Copy.moonCrow);
             if(Primary(y+155,Copy.start)) StartRun(null,!records.tutorialDone);
             var back=At(0,y+212,220,44);
             if(ClickArea(back)) Home();

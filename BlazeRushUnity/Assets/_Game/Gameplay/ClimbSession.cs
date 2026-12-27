@@ -49,7 +49,7 @@ namespace BlazeRush.Gameplay
         private AudioSource _buttonSource;
         private AudioClip _baseToneClip;
         private AudioSource wallAudio;
-        private AudioClip wallStep,wallLeap,hammerThud;
+        private AudioClip wallStep,wallLeap,hammerThud,crystalBurst;
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
@@ -99,6 +99,7 @@ namespace BlazeRush.Gameplay
             if(wallStep) Destroy(wallStep);
             if(wallLeap) Destroy(wallLeap);
             if(hammerThud) Destroy(hammerThud);
+            if(crystalBurst) Destroy(crystalBurst);
             if(runeSound) Destroy(runeSound);
             if(runeRing) Destroy(runeRing);
             ReleasePortrait();
@@ -177,6 +178,28 @@ namespace BlazeRush.Gameplay
             return clip;
         }
 
+        static AudioClip CrystalBurstSound()
+        {
+            const int rate=44100;
+            var data=new float[rate/2];
+            var noise=new System.Random(607);
+            float low=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=i/(float)rate;
+                float n=(float)noise.NextDouble()*2-1;
+                low+=.12f*(n-low);
+                float crack=.56f*n*Mathf.Exp(-53*t)+1.5f*low*Mathf.Exp(-8*t);
+                float bass=Mathf.Sin(2*Mathf.PI*(69*t+1.7f*(1-Mathf.Exp(-65*t))));
+                float glass=Mathf.Sin(2*Mathf.PI*1650*t)+Mathf.Sin(2*Mathf.PI*2281*t);
+                data[i]=Mathf.Clamp((crack+.59f*bass*Mathf.Exp(-13*t)+.09f*glass*Mathf.Exp(-16*t))*
+                    Mathf.Min(1,t*2100)*(1-2*t),-.95f,.95f);
+            }
+            var clip=AudioClip.Create("Crystal burst",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
         private void SetupSynthAudio()
         {
             _sfxSource = gameObject.AddComponent<AudioSource>();
@@ -186,6 +209,7 @@ namespace BlazeRush.Gameplay
             wallStep=WallSound(false);
             wallLeap=WallSound(true);
             hammerThud=HammerSound();
+            crystalBurst=CrystalBurstSound();
 
             // UI taps keep a fixed pitch, including while the music or a rush is paused.
             _buttonSource=gameObject.AddComponent<AudioSource>();
@@ -589,6 +613,15 @@ namespace BlazeRush.Gameplay
                 RuneFeedback(evt==RunnerActionEvent.GuardBroken);
                 return;
             }
+            if(evt==RunnerActionEvent.CrystalPulse || evt==RunnerActionEvent.CrystalBurst)
+            {
+                if(Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f+BurstCrystal.Radius)
+                {
+                    if(evt==RunnerActionEvent.CrystalPulse) PlayChordTone(6+param/6,.35f);
+                    else wallAudio.PlayOneShot(crystalBurst,.72f);
+                }
+                return;
+            }
             if(evt==RunnerActionEvent.HammerWallImpact)
             {
                 if(Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f)
@@ -598,7 +631,8 @@ namespace BlazeRush.Gameplay
                 }
                 return;
             }
-            _kaneView.TriggerAction(evt);
+            // Both obstacle hits use the same airborne recoil.
+            _kaneView.TriggerAction(evt==RunnerActionEvent.CrystalHit ? RunnerActionEvent.HammerHit : evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
                 band.Release(_engine);
@@ -674,6 +708,21 @@ namespace BlazeRush.Gameplay
                     iOSHapticsBridge.Play(HapticPreset.JetWingRoar);
                     _bannerPopup = Copy.nitro;
                     _bannerTimer = 2.0f;
+                    break;
+
+                case RunnerActionEvent.CrystalShattered:
+                    wallAudio.PlayOneShot(crystalBurst,.6f);
+                    PlayChordTone(14,.56f);
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    Notice(Copy.crystalBroken,.9f);
+                    break;
+
+                case RunnerActionEvent.CrystalHit:
+                    iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
+                    _hitstopTimer=.055f;
+                    _shakeTimer=.15f;
+                    _shakeIntensity=.16f;
+                    Notice(Copy.crystalHit,.95f);
                     break;
 
                 case RunnerActionEvent.HammerHit:

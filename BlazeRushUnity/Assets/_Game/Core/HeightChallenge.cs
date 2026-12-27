@@ -35,7 +35,7 @@ namespace BlazeRush.Core
     }
 
     // Published values are persisted in the existing height save. Old saves default to Kane.
-    public enum RunnerId { Kane = 0, Mio = 1 }
+    public enum RunnerId { Kane = 0, Mio = 1, Saku = 2 }
 
     [Serializable]
     public class HeightRecords
