@@ -32,7 +32,9 @@ namespace BlazeRush.Core
         CoinsCollected,
         WallRunStarted,
         WallFootstep,
-        WallRunEnded
+        WallRunEnded,
+        RuneTaken,
+        GuardBroken
     }
 
     public class BrittleRockPlate
@@ -157,7 +159,7 @@ namespace BlazeRush.Core
             Consts = consts ?? new PhysicsConstants();
         }
 
-        public void ResetForLevel(LevelConfig level)
+        public void ResetForLevel(LevelConfig level,int week=0)
         {
             Level = level;
             Endless = level == null;
@@ -192,6 +194,7 @@ namespace BlazeRush.Core
             WallDistance = wallEnd = 0;
             OnCord = false;
             CordLoad = 0;
+            ResetRunes(week);
             BuildTrackEntities(level);
         }
 
@@ -369,7 +372,11 @@ namespace BlazeRush.Core
         {
             if (State != RunState.Playing) return;
 
-            if (Endless) UpdateStream();
+            if (Endless)
+            {
+                UpdateStream();
+                if(runeTicks>0 && --runeTicks==0) TimedRune=RuneKind.None;
+            }
             PrevPosU = PosU;
             ElapsedSec += FIXED_DT;
 
@@ -456,7 +463,7 @@ namespace BlazeRush.Core
                 float hitX = Mathf.Lerp(PosU.x, candidatePos.x, t);
                 if (plate.GapHalfWidth > 0 && Mathf.Abs(hitX - plate.GapCenterX) <= plate.GapHalfWidth) continue;
 
-                plate.Hit(hitX, ElapsedSec, IsInvincibleRush || plate == chargedTarget);
+                plate.Hit(hitX, ElapsedSec, IsInvincibleRush || plate == chargedTarget || TimedRune==RuneKind.Breaker);
                 chargedTarget = null;
                 var impact = new Vector2(hitX,plate.Y - 14);
                 if (plate.IsSmashed)
@@ -480,14 +487,14 @@ namespace BlazeRush.Core
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
                 CheckpointReached = true;
 
-            // 5. A rush moves nearby coins. Only body contact awards them.
+            if(Endless) CheckRunes();
+            // 5. A rush or magnet moves nearby coins. Only body contact awards them.
             for (int i = 0; i < Crystals.Count; i++)
             {
                 FlameCrystalItem c = Crystals[i];
                 if (c.Collected || Mathf.Abs(c.PosU.y - PosU.y) > 160f) continue;
                 Vector2 from = c.PosU - PrevPosU;
-                if (IsInvincibleRush && (c.PosU - PosU).sqrMagnitude <= 140f * 140f)
-                    c.PosU = Vector2.MoveTowards(c.PosU, PosU, 2800f * FIXED_DT);
+                PullCoin(c);
                 if (CoinBody.Touches(from, c.PosU - PosU, CoinContact.WidthScale(c.PosU.y, ElapsedSec)))
                 {
                     c.Collected = true;
@@ -521,11 +528,18 @@ namespace BlazeRush.Core
             // 7. Advance the rising hazard, including the rubber-band floor.
             float chaseSpeed = Endless ? ClimbRoute.ChaseSpeed(PeakMeters) : Level.chaserBaseSpeedU;
             if (!Endless && PosU.y > Level.targetHeightU * 0.75f) chaseSpeed *= 1.12f; // Final 25% frenzy roar
-            ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
+            // Let the shield shock wave push the lava down over 0.45 s.
+            if(retreatTicks>0)
+            {
+                ChaserYU-=600f*retreatTicks/(RetreatSteps*(RetreatSteps+1));
+                retreatTicks--;
+            }
+            else ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
 
             if (FloorClearance <= 0)
             {
                 WallInward = 0;
+                if(Guarded) { Rescue(); return; }
                 State = InFurnace ? RunState.FellIntoLava : RunState.DefeatedByChaser;
                 if (InFurnace) ActiveCord = default;
                 OnActionEvent?.Invoke(InFurnace ? RunnerActionEvent.LavaImpact :
@@ -613,6 +627,8 @@ namespace BlazeRush.Core
                 OnActionEvent?.Invoke(RunnerActionEvent.BounceGood, hit.HitPointU, 0);
             }
 
+            if(TimedRune==RuneKind.Flame && chargedTarget==null && !IsInvincibleRush)
+                vyOut*=Mathf.Sqrt(1.5f);
             float tiltRad = cord.TiltDeg * Mathf.Deg2Rad;
             float vxOut = 0.35f * incomingX + vyOut * Mathf.Sin(tiltRad) * 0.75f;
             VelU = new Vector2(vxOut, vyOut);
@@ -622,10 +638,10 @@ namespace BlazeRush.Core
 
         private void CollectCoins(Vector2 position,int count)
         {
-            CrystalsCollected += count;
+            CrystalsCollected += count*(TimedRune==RuneKind.Gold ? 2 : 1);
             // A rush attracts more coins, but cannot pay for the next rush.
             if (!IsInvincibleRush)
-                OverdriveGauge = Mathf.Min(100,OverdriveGauge + count*NitroPerCoin);
+                OverdriveGauge = Mathf.Min(100,OverdriveGauge + count*NitroPerCoin*(TimedRune==RuneKind.Thunder ? 2 : 1));
             OnActionEvent?.Invoke(RunnerActionEvent.CoinsCollected,position,count);
         }
     }

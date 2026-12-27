@@ -14,7 +14,7 @@ Shader "BlazeRush/Coin"
             #pragma fragment frag
             #include "UnityCG.cginc"
             sampler2D _MainTex;
-            float _Clock;
+            float _Clock, _Double;
             struct V { float4 pos:POSITION; float4 color:COLOR; };
             struct P { float4 pos:SV_POSITION; float3 uv:TEXCOORD0; };
             P vert(V v)
@@ -30,6 +30,13 @@ Shader "BlazeRush/Coin"
                 float phase=frac(_Clock*.69+i.uv.z);
                 half glint=saturate(1-abs(i.uv.x+.4*i.uv.y+1-4*phase)*7);
                 c.rgb+=glint*glint*c.a*half3(.36,.48,.4);
+                if(_Double>.5)
+                {
+                    float ring=1-smoothstep(.012,.045,abs(length(i.uv.xy-.5)-.42));
+                    c.rgb+=half3(.23,.15,.025)*c.a;
+                    c.rgb=lerp(c.rgb,half3(1,.79,.21),ring);
+                    c.a=max(c.a,ring*.95);
+                }
                 return c;
             }
             ENDCG

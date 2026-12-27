@@ -216,7 +216,7 @@ namespace BlazeRush.Gameplay
             {
                 if(Button(SkipRect,Copy.skip,true)) StartRun();
             }
-            else DrawNitro();
+            else { DrawNitro(); DrawRuneHud(); }
         }
 
         private void DrawChallenge()

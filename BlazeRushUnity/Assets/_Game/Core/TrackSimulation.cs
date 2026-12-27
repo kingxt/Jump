@@ -126,6 +126,7 @@ namespace BlazeRush.Core
                 PrevPosU -= delta;
                 PosU -= delta;
                 ChaserYU -= delta.y;
+                RuneBurstPosition -= delta;
                 if (OnCord) contact.hit.HitPointU -= delta;
                 ActiveCord.PointA -= delta;
                 ActiveCord.PointB -= delta;

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="576" height="384" viewBox="0 0 576 384">
+ <defs>
+  <linearGradient id="bronze" x2=".28" y2="1">
+   <stop stop-color="#ffefba"/><stop offset=".22" stop-color="#e99b55"/><stop offset=".43" stop-color="#704028"/><stop offset=".52" stop-color="#fbc376"/><stop offset=".8" stop-color="#874126"/><stop offset="1" stop-color="#e49242"/>
+  </linearGradient>
+  <linearGradient id="ice" x2=".2" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#ffffed"/><stop offset="1" stop-color="#ffffff" stop-opacity=".45"/></linearGradient>
+  <radialGradient id="shadow"><stop stop-color="#101129" stop-opacity=".32"/><stop offset=".88" stop-color="#05081c" stop-opacity=".94"/><stop offset="1" stop-color="#0d1025"/></radialGradient>
+  <path id="hex" d="M0-84 73-42 73 42 0 84-73 42-73-42Z" stroke-linejoin="round"/>
+  <g id="crown"><path d="M-23-67 0-84 23-67 0-55Z" fill="url(#bronze)" stroke="#341c20" stroke-width="2"/><path d="M-9-70 0-78 9-70 0-62Z" stroke="#452323" stroke-width="3"/><path d="M-6-70 0-76 5-70Z" fill="#fff" opacity=".8"/></g>
+  <g id="stone">
+   <use xlink:href="#hex" stroke="#0c0b1e" stroke-width="10"/>
+   <use xlink:href="#hex" stroke="url(#bronze)" stroke-width="9"/>
+   <use xlink:href="#hex" transform="scale(.91)" fill="url(#shadow)" stroke="#2e1920" stroke-width="5"/>
+   <use xlink:href="#hex" transform="scale(.84)" fill="none" stroke="currentColor" stroke-width="3"/>
+   <path d="M-59-33 0-68 59-33 7-23-59 8Z" fill="#fff" opacity=".095"/>
+   <use xlink:href="#crown"/><use xlink:href="#crown" transform="rotate(180)"/>
+   <path d="M-74-17-63 0-74 17 M74-17 63 0 74 17" stroke="#ffe1a1" stroke-width="2"/>
+  </g>
+  <path id="bolt" d="M5-45-34 8-8 8-19 46 35-12 8-12 25-45Z"/>
+  <g id="coin"><circle r="32" fill="#aa4906" stroke="#301620" stroke-width="7"/><circle r="30" stroke="#fff4b0" stroke-width="5"/><circle r="23" fill="#d86500" stroke="#f8b511" stroke-width="3"/><use xlink:href="#bolt" fill="#fffde0" transform="scale(.43)"/></g>
+ </defs>
+ <g fill="#ffb52a" color="#ffc538" transform="translate(96 96)">
+  <use xlink:href="#stone"/><use xlink:href="#coin" x="-14" y="-10"/><use xlink:href="#coin" x="13" y="11"/>
+ </g>
+ <g fill="#b865ff" color="#d89aff" transform="translate(288 96)">
+  <use xlink:href="#stone"/>
+  <g transform="rotate(35)">
+   <path d="M-39-11V6A39 39 0 0 0 39 6V-11H16V6A16 16 0 0 1-16 6V-11Z" stroke="#efd5ff" stroke-width="4"/>
+   <path d="M-39-35H-16V-17H-39Z M16-35H39V-17H16Z" fill="#fff3ff"/>
+   <use xlink:href="#bolt" transform="translate(0 -14) scale(.34)" fill="white"/>
+  </g>
+ </g>
+ <g fill="#21e490" color="#52ffc8" transform="translate(480 96)">
+  <use xlink:href="#stone"/>
+  <path d="M0-43Q13-30 41-29Q40 21 0 48Q-40 21-41-29Q-13-30 0-43Z" stroke="#dcfff5" stroke-width="5"/>
+  <path d="M0-34V38Q-27 15-32-21Z" fill="#047866"/>
+  <path d="M0-23 7-5 23 1 7 7 0 26-7 7-23 1-7-5Z" fill="white"/>
+ </g>
+ <g fill="#2985ff" color="#71dfff" transform="translate(96 288)">
+  <use xlink:href="#stone"/>
+  <use xlink:href="#bolt" transform="scale(1.05)" stroke="#7cfaff" stroke-width="9" stroke-linejoin="round"/>
+  <use xlink:href="#bolt" fill="url(#ice)"/>
+ </g>
+ <g fill="#ff3434" color="#ff6044" transform="translate(288 288)">
+  <use xlink:href="#stone"/>
+  <path d="M-46 2-33-27-9-39 4-22-16-4-4 4-29 29Z M0-43 34-29 47 3 21 10 0-3 15-20Z M-19 34 8 6 21 20 43 13 28 35 8 45Z" stroke="#ffb271" stroke-width="3"/>
+  <path d="M-38 1-17-21-9-24-24-2Z M23-22 34-17 39-2Z M-3 32 10 20 16 31Z" fill="#ffdfb8"/>
+ </g>
+ <g fill="#ff6a10" color="#ffa32b" transform="translate(480 288)">
+  <use xlink:href="#stone"/>
+  <path d="M-9-46Q14-37 22-9L36-24Q59 15 17 40Q-15 57-36 20Q-49-5-24-25L-20-5Q-1-21-9-46Z" stroke="#ffd569" stroke-width="4"/>
+  <path d="M4-20Q32 11 10 38Q-20 41-20 6L-9 15Z" fill="#fff9ad"/>
+ </g>
+</svg>

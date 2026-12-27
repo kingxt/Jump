@@ -84,6 +84,7 @@ namespace BlazeRush.Gameplay
             records.Refresh(Today);
             SetupCamera();
             SetupSynthAudio();
+            SetupRunes();
             SetupMusic();
             SetupArenaVisuals();
             cameraY = ClimbRoute.StartY+60;
@@ -97,6 +98,8 @@ namespace BlazeRush.Gameplay
             if (_baseToneClip) Destroy(_baseToneClip);
             if(wallStep) Destroy(wallStep);
             if(wallLeap) Destroy(wallLeap);
+            if(runeSound) Destroy(runeSound);
+            if(runeRing) Destroy(runeRing);
             ReleasePortrait();
 
         }
@@ -231,6 +234,7 @@ namespace BlazeRush.Gameplay
 
         private void Home()
         {
+            rescueSlow=0;
             wallZoom=0;
             page=Page.Home;
             arena.ClearStrike();
@@ -256,6 +260,7 @@ namespace BlazeRush.Gameplay
 
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
+            rescueSlow=0;
             wallZoom=0;
             startWeek=Today;
             records.Refresh(startWeek);
@@ -268,7 +273,7 @@ namespace BlazeRush.Gameplay
             catches=0;
             friendGoal=invite.Active && level==null && !practice;
             goal=friendGoal ? invite.Meters : records.best;
-            if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level);
+            if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level,startWeek);
             page=Page.Running;
             cameraY=_engine.PosU.y+60;
             _accumulator=_hitstopTimer=_shakeTimer=_bannerTimer=_heartbeatCooldown=0;
@@ -348,7 +353,8 @@ namespace BlazeRush.Gameplay
                 else
                 {
                     bool guide=practice && !_engine.OnCord && _engine.VelU.y<0 && catches==0;
-                    _accumulator+=dt*(guide ? .25f : 1f);
+                    _accumulator+=dt*(guide ? .25f : rescueSlow>0 ? .38f : 1f);
+                    rescueSlow=Mathf.Max(0,rescueSlow-dt);
                     while(_accumulator>=BlazePhysicsEngine.FIXED_DT && _engine.State==RunState.Playing)
                     {
                         _engine.StepFixed();
@@ -556,6 +562,11 @@ namespace BlazeRush.Gameplay
                 Pickup(posU,param);
                 return;
             }
+            if(evt==RunnerActionEvent.RuneTaken || evt==RunnerActionEvent.GuardBroken)
+            {
+                RuneFeedback(evt==RunnerActionEvent.GuardBroken);
+                return;
+            }
             _kaneView.TriggerAction(evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
@@ -650,7 +661,7 @@ namespace BlazeRush.Gameplay
                     _shakeTimer = 0.18f;
                     _shakeIntensity = 0.18f;
                     PlayChordTone(7, 0.9f);
-                    _bannerPopup = Copy.shattered;
+                    _bannerPopup = string.Format(Copy.shattered,_engine.TimedRune==RuneKind.Gold ? 10 : 5);
                     _bannerTimer = 0.9f;
                     break;
 

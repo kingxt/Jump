@@ -34,12 +34,14 @@ namespace BlazeRush.Gameplay
             CoinIcon=MakeCoin();
             coins=new Material(Resources.Load<Shader>("ClimbCoin"));
             coins.mainTexture=CoinIcon;
-            gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { vista, material, heat, coins };
+            RuneAtlas=Resources.Load<Texture2D>("Panels/RuneAtlas");
+            runeMaterial=new Material(coins) {mainTexture=RuneAtlas};
+            gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { vista, material, heat, coins, runeMaterial };
             transform.localScale = Vector3.one * .02f;
             transform.position = new Vector3(-3.6f, 0, 0);
         }
 
-        void OnDestroy() { Destroy(mesh); Destroy(material); Destroy(vista); Destroy(heat); Destroy(coins); Destroy(CoinIcon); DestroyFurnace(); }
+        void OnDestroy() { Destroy(mesh); Destroy(material); Destroy(vista); Destroy(heat); Destroy(coins); Destroy(runeMaterial); Destroy(CoinIcon); DestroyFurnace(); }
 
         void V(float x, float y, int color, byte alpha=255)
         {
@@ -212,7 +214,10 @@ namespace BlazeRush.Gameplay
             DrawCrosswind(game,lo,hi,time,runner,span);
             DrawRockPlates(game,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
+            runeIndices.Clear();
+            if(!home && game.Endless && lavaAge<0) DrawRunes(game,runner,lo,hi,time);
             coinIndices.Clear();
+            coins.SetFloat("_Double",game.TimedRune==RuneKind.Gold ? 1 : 0);
             coins.SetFloat("_Clock",time);
             z=54;
             if (!home)
@@ -235,11 +240,12 @@ namespace BlazeRush.Gameplay
                 for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
             mesh.Clear();
             mesh.SetVertices(points);mesh.SetColors(colors);
-            mesh.subMeshCount=4;
+            mesh.subMeshCount=5;
             mesh.SetTriangles(Horizon,0,false);
             mesh.SetTriangles(indices,1,false);
             mesh.SetTriangles(heatIndices,2,false);
-            mesh.SetTriangles(coinIndices,3);
+            mesh.SetTriangles(coinIndices,3,false);
+            mesh.SetTriangles(runeIndices,4);
         }
 
         void DrawGuardian(float jaws,float lo)
@@ -292,6 +298,12 @@ namespace BlazeRush.Gameplay
             float x=game.PosU.x,y=game.ChaserYU;
             heat.SetVector("_Surface",new Vector4(x,y,age,0));
             HeatQuad(-60,420,bottom,y+132,-110);
+            if(age<0 && game.RuneRescueBurst)
+            {
+                age=game.ElapsedSec-game.RuneBurstTime;
+                x=game.RuneBurstPosition.x;
+                y=game.RuneBurstPosition.y-BlazePhysicsEngine.LavaFootOffset;
+            }
             if(age<0 || age>.72f) return;
             // Ballistic droplets start at the actual contact, then fall back
             // through the surface. They share the scene mesh with the pickups.

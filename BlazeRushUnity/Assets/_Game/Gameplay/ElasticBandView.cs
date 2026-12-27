@@ -17,7 +17,7 @@ namespace BlazeRush.Gameplay
         PlasmaCordSegment released;
         float age, depth, fraction, opacity;
         int releaseOffset;
-        bool perfect;
+        bool perfect,flame,releaseFlame;
 
         // The most visible span wins when a new drag overlaps a fading rebound.
         public struct Footprint
@@ -49,6 +49,7 @@ namespace BlazeRush.Gameplay
 
         public void Release(BlazePhysicsEngine game)
         {
+            releaseFlame=game.TimedRune==RuneKind.Flame;
             released=game.ActiveCord;
             released.IsActive=true;
             releaseOffset=game.OffsetMeters;
@@ -155,13 +156,13 @@ namespace BlazeRush.Gameplay
                 normal[i]=new Vector2(-tangent.y,tangent.x).normalized;
             }
             float r=preview?1.4f:Mathf.Lerp(3.6f,2.5f,Mathf.InverseLerp(45,180,(b-a).magnitude))-.54f*load;
-            int tint=charged?0xffcb35:load>.77f?0xffbb44:0x48fadd;
+            int tint=charged?0xffcb35:flame?0xff6818:load>.77f?0xffbb44:0x48fadd;
             float halo=r+(charged?11:6)+load*6;
             Stroke(0,Steps,halo*.5f,halo*.5f,tint,tint,.32f+load*.21f,true);
             Stroke(0,Steps,-halo*.5f,-halo*.5f,tint,tint,.32f+load*.21f,true);
             Stroke(0,Steps,r+1,0,0x092035,0x1c5664);
-            Stroke(0,Steps,r,0,charged?0xf26806:0x048d9f,tint);
-            Stroke(0,Steps,r*.24f,r*.51f,charged?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
+            Stroke(0,Steps,r,0,charged?0xf26806:flame?0xde2104:0x048d9f,tint);
+            Stroke(0,Steps,r*.24f,r*.51f,charged||flame?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
             if(!preview && !charged)
             {
                 // Invert the split at the contact so the gold stays fixed on the rubber.
@@ -193,11 +194,13 @@ namespace BlazeRush.Gameplay
                 opacity=1-Mathf.SmoothStep(0,1,age/.32f);
                 var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
                 float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
+                flame=releaseFlame;
                 Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false,released.RivetGate!=null);
                 float ring=7+age*110;
                 Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect||released.RivetGate!=null?0xffd95e:0x8affea,.84f);
                 if(age>=.32f) released=default;
             }
+            flame=game.TimedRune==RuneKind.Flame;
             var c=game.ActiveCord;
             if(c.IsActive)
             {
@@ -205,6 +208,20 @@ namespace BlazeRush.Gameplay
                 var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
                 float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
                 Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false,c.RivetGate!=null);
+                if(flame && c.RivetGate==null)
+                {
+                    for(int i=0;i<10;i++)
+                    {
+                        var origin=path[2+i*5];
+                        float t=Mathf.Repeat(4*game.ElapsedSec+.37f*i,1);
+                        float height=(6+10*game.CordLoad)*(1-t);
+                        int n=vertices.Count;
+                        Point(origin+Vector2.left*2.3f,0xff4904,.9f);
+                        Point(origin+Vector2.right*2.3f,0xffea65,.95f);
+                        Point(origin+new Vector2(Mathf.Sin(i+t*5)*2,height),0xff7e18,0);
+                        triangles.Add(n); triangles.Add(n+1); triangles.Add(n+2);
+                    }
+                }
                 if(c.RivetGate!=null)
                 {
                     // Twin glints follow the sagging band toward the landing point.
