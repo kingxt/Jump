@@ -9,8 +9,8 @@ namespace BlazeRush.Tests
 {
     public class VistaTests
     {
-        [TestCase("NitroCrest",64,184)]
-        [TestCase("NitroCells",28,100)]
+        [TestCase("NitroCrest",108,182)]
+        [TestCase("NitroCells",40,120)]
         [TestCase("NitroGlow",80,80)]
         [TestCase("ClimbPlate",128,38)]
         public void HudArtworkKeepsItsAspectRatioAndAlpha(string key,int width,int height)

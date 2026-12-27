@@ -1,28 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="28" height="100">
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="120" viewBox="0 0 40 120">
 <defs>
-<linearGradient id="amber" x2="0" y2="1"><stop stop-color="#fff584"/><stop offset=".52" stop-color="#ffb815"/><stop offset="1" stop-color="#ff5910"/></linearGradient>
-<linearGradient id="boost" x2="0" y2="1"><stop stop-color="#dfffff"/><stop offset=".52" stop-color="#4cffe6"/><stop offset="1" stop-color="#02aecc"/></linearGradient>
+<linearGradient id="orange" x2="0" y2="1"><stop offset="0.000" stop-color="#fff091"/><stop offset="0.333" stop-color="#ffbe29"/><stop offset="0.667" stop-color="#ff930c"/><stop offset="1.000" stop-color="#f8770b"/></linearGradient>
+<linearGradient id="lit" x2="0" y2="1"><stop offset="0.000" stop-color="#fffddf"/><stop offset="0.333" stop-color="#ffc871"/><stop offset="0.667" stop-color="#ff9f2f"/><stop offset="1.000" stop-color="#ffda76"/></linearGradient>
+<linearGradient id="blue" x2="0" y2="1"><stop offset="0.000" stop-color="#e0ffff"/><stop offset="0.333" stop-color="#53ffed"/><stop offset="0.667" stop-color="#19eaca"/><stop offset="1.000" stop-color="#009ec9"/></linearGradient>
+<linearGradient id="aqua" x2="0" y2="1"><stop offset="0.000" stop-color="#ffffff"/><stop offset="0.333" stop-color="#65fffe"/><stop offset="0.667" stop-color="#0cf7f2"/><stop offset="1.000" stop-color="#9effff"/></linearGradient>
+<g id="hot"><path d="M.75 5.35L2.85 .65H19.25L17.15 5.35Z" fill="url(#orange)" stroke="url(#lit)" stroke-width=".42" stroke-linejoin="round"/>
+</g>
+<g id="cold"><path d="M.75 5.35L2.85 .65H19.25L17.15 5.35Z" fill="url(#blue)" stroke="url(#aqua)" stroke-width=".42" stroke-linejoin="round"/>
+</g>
 </defs>
-<path fill="url(#amber)" d="M0 0H14V100H0Z"/><path fill="url(#boost)" d="M14 0H28V100H14Z"/>
-<path fill="#430624" opacity=".24" d="M0 0H1V100H0Z M12 0H15V100H12Z M26 0H28V100H26Z"/>
-<path fill="white" opacity=".45" d="M2 0H4V100H2Z M16 0H18V100H16Z"/>
-<path d="M0 5h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 10h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 15h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 20h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
-<path d="M0 25h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 30h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 35h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 40h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
-<path d="M0 45h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 50h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 55h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 60h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
-<path d="M0 65h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 70h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 75h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 80h28" stroke="#160f20" stroke-opacity="0.94" stroke-width="1.5"/>
-<path d="M0 85h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 90h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
-<path d="M0 95h28" stroke="#160f20" stroke-opacity="0.52" stroke-width="0.52"/>
+<use href="#hot" y="0"/><use href="#cold" x="20" y="0"/>
+<use href="#hot" y="6"/><use href="#cold" x="20" y="6"/>
+<use href="#hot" y="12"/><use href="#cold" x="20" y="12"/>
+<use href="#hot" y="18"/><use href="#cold" x="20" y="18"/>
+<use href="#hot" y="24"/><use href="#cold" x="20" y="24"/>
+<use href="#hot" y="30"/><use href="#cold" x="20" y="30"/>
+<use href="#hot" y="36"/><use href="#cold" x="20" y="36"/>
+<use href="#hot" y="42"/><use href="#cold" x="20" y="42"/>
+<use href="#hot" y="48"/><use href="#cold" x="20" y="48"/>
+<use href="#hot" y="54"/><use href="#cold" x="20" y="54"/>
+<use href="#hot" y="60"/><use href="#cold" x="20" y="60"/>
+<use href="#hot" y="66"/><use href="#cold" x="20" y="66"/>
+<use href="#hot" y="72"/><use href="#cold" x="20" y="72"/>
+<use href="#hot" y="78"/><use href="#cold" x="20" y="78"/>
+<use href="#hot" y="84"/><use href="#cold" x="20" y="84"/>
+<use href="#hot" y="90"/><use href="#cold" x="20" y="90"/>
+<use href="#hot" y="96"/><use href="#cold" x="20" y="96"/>
+<use href="#hot" y="102"/><use href="#cold" x="20" y="102"/>
+<use href="#hot" y="108"/><use href="#cold" x="20" y="108"/>
+<use href="#hot" y="114"/><use href="#cold" x="20" y="114"/>
 </svg>

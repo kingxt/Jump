@@ -420,7 +420,7 @@ namespace BlazeRush.Gameplay
                     boostTap=default;
                     return;
                 }
-                if(!practice && _engine.CanBoost) boostTap.Begin(screenPos/U,Time.unscaledTime,BoostRect.Contains(gui));
+                if(!practice && _engine.CanBoost) boostTap.Begin(screenPos/U,Time.unscaledTime,OnBoostMeter(gui));
                 _isDragging=true;
                 dragStart=dragTip=screenPos;
                 drewValid=limitTick=false;
@@ -428,7 +428,7 @@ namespace BlazeRush.Gameplay
             if (_isDragging && (held || released))
             {
                 dragTip=screenPos;
-                if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,BoostRect.Contains(gui)) && _engine.TryTriggerOverdrive())
+                if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,OnBoostMeter(gui)) && _engine.TryTriggerOverdrive())
                 {
                     _isDragging=false;
                     return;

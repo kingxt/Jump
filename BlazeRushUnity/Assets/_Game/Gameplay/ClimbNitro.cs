@@ -21,9 +21,12 @@ namespace BlazeRush.Gameplay
 
         Texture2D crest,cells,glow;
 
-        // Logical coordinates measured down from the top of the safe area.
-        Rect HudRect(float x,float y,float w,float h) => new Rect(Mid+x*U,Top+y*U,w*U,h*U);
-        Rect BoostRect => HudRect(-177,9,64,184);
+        const float NitroLeft=-173, FlameX=NitroLeft+26;
+        // Only the header and the slim rail accept single taps. The space
+        // under the percentage stays available for drawing a cord.
+        bool OnBoostMeter(Vector2 point) =>
+            HudRect(NitroLeft,HudHeaderTop,108,52).Contains(point) ||
+            HudRect(FlameX-22,HudHeaderTop+52,44,130).Contains(point);
         Vector2 CoinTarget => HudRect(84,56,28,28).center;
 
         void ResetNitro()
@@ -123,27 +126,25 @@ namespace BlazeRush.Gameplay
             bool ready=_engine.BoostReady;
             float fuel=active ? _engine.OverdriveTimer/_engine.Consts.overdriveDurationSec : displayedFuel*.01f;
             float pulse=.5f+.5f*Mathf.Cos(7*(sceneClock-readyAt));
-            float u=U;
-            Rect frame=BoostRect;
-            GUI.DrawTexture(frame,crest);
-            var surface=new Vector2(frame.center.x,frame.y+(166-100*fuel)*u);
+            GUI.DrawTexture(HudRect(NitroLeft,HudHeaderTop,108,182),crest);
+            Rect track=HudRect(FlameX-10,HudHeaderTop+52,20,120);
+            var surface=new Vector2(track.center.x,track.yMax-track.height*fuel);
             if(fuel>0)
             {
                 // Two vertical strips in one texture. Reveal from the bottom without
                 // scaling the notches as the charge changes.
-                var bar=new Rect(surface.x-7*u,surface.y,14*u,100*fuel*u);
+                var bar=new Rect(track.x,surface.y,track.width,track.height*fuel);
                 GUI.DrawTextureWithTexCoords(bar,cells,new Rect(active?.5f:0,0,.5f,fuel));
-                Panel(new Rect(bar.x,bar.y,bar.width,Mathf.Min(1.25f*u,bar.height)),Color.white,0);
             }
             if(ready || active)
             {
                 var tint=active?Mint:Gold;
                 tint.a=.48f+.48f*pulse;
-                GUI.DrawTexture(new Rect(frame.center.x-40*u,frame.y-14.5f*u,80*u,80*u),
+                GUI.DrawTexture(HudRect(FlameX-40,HudHeaderTop-14.5f,80,80),
                     glow,ScaleMode.StretchToFill,true,0,tint,0,0);
             }
             string value=active?_engine.OverdriveTimer.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"s":(int)_engine.OverdriveGauge+"%";
-            Number(new Rect(frame.x+12*u,frame.y+44*u,40*u,19*u),value,14,active?Mint:ready?Gold:Color.white);
+            Number(HeaderNumber(NitroLeft+51,47),value,20,active?Mint:ready?Gold:Ivory);
             DrawFlights(surface);
         }
     }

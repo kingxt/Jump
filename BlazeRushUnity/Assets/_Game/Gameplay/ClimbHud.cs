@@ -18,6 +18,11 @@ namespace BlazeRush.Gameplay
         private float Bottom => Screen.height-Screen.safeArea.yMin;
         private float Center => (Top+Bottom)*.5f;
         private Rect R(float x,float y,float w,float h) => new Rect(Mid+x*U,Center+y*U,w*U,h*U);
+        // Both octagonal badges start at y=2.5 inside their artwork.
+        private const float HudHeaderTop=5f;
+        private Rect HudRect(float x,float y,float w,float h) => new Rect(Mid+x*U,Top+y*U,w*U,h*U);
+        private Rect HeaderNumber(float x,float w) => HudRect(x,HudHeaderTop+5,w,40);
+        private static readonly Color Ivory=new Color32(255,245,222,255);
         private Rect PauseRect => new Rect(Screen.safeArea.xMax-60*U,Bottom-61*U,50*U,50*U);
         private Rect SkipRect => R(-142,Mathf.Min(223,(Bottom-Center)/U-115),284,46);
         private static PanelText Copy => PanelText.Current;
@@ -144,16 +149,16 @@ namespace BlazeRush.Gameplay
             // The coin bracket sits behind the badge. Keep each counter independent
             // so long scores and adventure targets fit without shifting the icons.
             if(!practice) PanelArt.Draw("Hud-Coins",HudRect(59,46,112,44));
-            PanelArt.Draw("Hud-Height",HudRect(27,5,146,54));
+            PanelArt.Draw("Hud-Height",HudRect(27,HudHeaderTop,146,54));
             string score=meters+(_engine.Endless?" m":" / "+_engine.Level.targetHeightMeters);
-            Number(HudRect(78,10,84,40),score,28,new Color32(255,245,222,255));
+            Number(HeaderNumber(78,84),score,28,Ivory);
             if(!practice)
             {
                 float pop=Mathf.Clamp01(1-Mathf.Abs(sceneClock-lastPickup-.34f)*8);
                 CoinIcon(CoinTarget,(29+4*pop)*U);
                 Number(HudRect(111,55,49,30),_engine.CrystalsCollected.ToString(),22,Gold);
                 if(!_engine.Endless)
-                    Label(HudRect(-108,12,97,28),string.Format(Copy.stage,_engine.Level.id)+
+                    Label(HeaderNumber(-64,88),string.Format(Copy.stage,_engine.Level.id)+
                         (_engine.CheckpointReached?"   ½":""),13,Gold,true);
             }
             float row=practice?54:89;
