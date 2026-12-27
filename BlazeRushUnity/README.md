@@ -134,14 +134,31 @@
 - 氮气满后连续轻点两次游戏区，或轻点左上角氮气槽。无尽冲刺期间暂停充能，结束后先手动接弹一次才可再用氮气。轻点右下角暂停键后，可以关闭目标提示或放弃本局。
 - 主场景的 Level01SessionController 已绑定 KaneFireSwallow。默认启动 ClimbSession，勾选 Preview Level Only 可预览旧版第一关。角色位移由物理驱动，骨骼由 [FireSwallowMotion](Assets/_Game/Gameplay/FireSwallowMotion.cs) 驱动。替换为外部 Humanoid 时，保持模型原点在角色中心，Animator 沿用 IsFalling、SpeedY、FlipGood、SpinPerfect、WallKick、IsJetWing。
 - 无尽模式使用 [ClimbRoute](Assets/_Game/Core/ClimbRoute.cs) 与 [TrackSimulation](Assets/_Game/Core/TrackSimulation.cs)，循环复用场景中的金币与机关。改动计分或赛道时更新规则版本、记录键与线上榜单 ID，避免混榜。
-- 冒险读取 [24 关配置](Assets/StreamingAssets/level_config.json)。依次解锁关卡，第 9 关起支持中继重试。现阶段多种机关共用移动开口、挡板和破障逻辑，专属 Boss、完整角色养成、广告和商店尚未完成。
+- 冒险读取 [24 关配置](Assets/_Game/Resources/level_config.json)。依次解锁关卡，第 9 关起支持中继重试。现阶段多种机关共用移动开口、挡板和破障逻辑，专属 Boss、完整角色养成、广告和商店尚未完成。
 
 ## 两个人怎样比高度
 
-1. 一人完成正式局并选「分享高度」。在编辑器中会复制挑战文本，iOS 调出系统分享面板。
+1. 一人完成正式局并选「分享高度」。在编辑器中会复制挑战文本，iOS 和 Android 调出系统分享面板。
 2. 对方用同版客户端打开链接，或复制整条文本后点「好友挑战 → 粘贴挑战链接」。没有上架服务时也可通过这个方式试玩。首次收到链接不自动打开游戏时，可直接使用粘贴功能。
 3. 双方起点都是 0 米。邀请固定发出时的高度，追平后还要再爬 1 米才能反超。结算可再次发起挑战。每周一 UTC 零点换周，旧邀请过期。
 4. 本地挑战链接只提供目标米数，不证明成绩真实，也不会把邀请中的数字上传到榜单。未登录的本机记录按设备保存。
+
+## Android 真机试玩
+
+1. 在 Unity Hub 为 6000.0.0f1 安装 Android Build Support，包含 Android SDK & NDK Tools 和 OpenJDK。
+2. 在 File → Build Profiles 切换到 Android，再选 BlazeRush → Build Android APK。输出为 `Builds/Android/BlazeRush.apk`，使用项目当前签名配置，默认调试签名。包名为 `com.jzzz.blazerush`，支持 Android 6.0 起的 ARM64 设备。
+3. 也可在关闭该工程后，从本目录运行以下命令。安装前请确认 ADB 连接的是目标测试设备。
+
+```sh
+/Applications/Unity/Hub/Editor/6000.0.0f1/Unity.app/Contents/MacOS/Unity \
+  -batchmode -quit -projectPath "$PWD" -buildTarget Android \
+  -executeMethod BlazeRush.Editor.AndroidBuild.BuildApk -logFile -
+adb install -r Builds/Android/BlazeRush.apk
+```
+
+Android 构建菜单仅在打包期间启用单一的 Input System。局内按返回键或切到后台会暂停，暂停页再按返回键会倒数三秒继续。其他页面按返回键回首页，首页按返回键将游戏移到后台。
+
+Android 保存个人最佳和本周最高，支持系统分享、打开 `blazerush://climb/…` 挑战链接和手动粘贴。成绩保存在本机，尚未接入 Android 在线排行榜。两个平台均从 Resources 读取同一份关卡配置。
 
 ## iOS 与 Game Center
 
@@ -151,7 +168,7 @@ Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor
 
 默认可离线玩和分享链接。真实周榜通过 [GameKit 桥接](Assets/Plugins/iOS/ClimbSocial.mm) 接入，工程未默认要求 Game Center 签名权限。启用联调需要以下配置。
 
-1. 在对应应用的开发者配置中启用 Game Center，创建 ID 为 `com.kingxt.blazerush.height.v9` 的循环排行榜。按最高整数成绩降序，每周一 00:00 UTC 开始，每期持续 7 天。如果使用其他 ID，需同时更新桥接代码。
+1. 在对应应用的开发者配置中启用 Game Center，创建 ID 为 `com.jzzz.blazerush.height.v9` 的循环排行榜。按最高整数成绩降序，每周一 00:00 UTC 开始，每期持续 7 天。如果使用其他 ID，需同时更新桥接代码。
 2. 在 iOS 的 Scripting Define Symbols 增加 `BLAZE_GAME_CENTER` 后重新导出。导出脚本加入 GameKit、签名权限和 URL scheme。用户主动从「本周排行」连接，上传本机当周最高分。仅使用测试账号和测试成绩联调。
 3. 检查好友和全球两种范围、相同分数、跨周、断网恢复与双账号回邀。当前查询前 100 名和本人记录，未接自有服务端回放验分。发布前需确认账号切换、签名与正式榜单配置。
 

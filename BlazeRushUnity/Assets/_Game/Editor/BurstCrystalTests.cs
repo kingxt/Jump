@@ -24,7 +24,7 @@ namespace BlazeRush.Tests
 
         static BlazePhysicsEngine Approach()
         {
-            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
             At(game,new Vector2(180,ClimbRoute.StartY+BurstCrystal.FirstU-440));
             Assert.IsTrue(game.ShowCrystalApproach);
@@ -108,7 +108,7 @@ namespace BlazeRush.Tests
         [Test]
         public void AlternatingCoinLanesSurviveWorldRebase()
         {
-            var g=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var g=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             g.ResetEndless();
             int next=1500,side=-1;
             for(int tick=0;tick<18000 && next<=5500;tick++)

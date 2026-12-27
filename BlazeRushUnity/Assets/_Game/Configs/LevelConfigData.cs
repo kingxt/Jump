@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 namespace BlazeRush.Configs
@@ -94,7 +93,7 @@ namespace BlazeRush.Configs
     }
 
     /// <summary>
-    /// Loads StreamingAssets/level_config.json (or falls back to Level 1 defaults if missing).
+    /// Load the same packaged TextAsset on all platforms, including inside an Android APK.
     /// </summary>
     public static class ConfigLoader
     {
@@ -112,18 +111,16 @@ namespace BlazeRush.Configs
             return new Vector2(worldPos.x * WORLD_TO_U + 180f, worldPos.y * WORLD_TO_U);
         }
 
-        public static GameConfigRoot LoadFromStreamingAssets()
+        public static GameConfigRoot Load()
         {
-            string path = Path.Combine(Application.streamingAssetsPath, "level_config.json");
-            if (File.Exists(path))
+            var asset = Resources.Load<TextAsset>("level_config");
+            if (asset)
             {
-                string json = File.ReadAllText(path);
-                GameConfigRoot parsed = JsonUtility.FromJson<GameConfigRoot>(json);
-                if (parsed != null && parsed.levels != null && parsed.levels.Count > 0)
-                {
+                var parsed = JsonUtility.FromJson<GameConfigRoot>(asset.text);
+                if (parsed?.physicsConstants != null && parsed.levels?.Count > 0)
                     return parsed;
-                }
             }
+            Debug.LogError("[BlazeRush] Missing or invalid level_config. Using first-stage defaults.");
             return CreateFallbackPhase1Config();
         }
 

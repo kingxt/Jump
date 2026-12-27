@@ -14,7 +14,7 @@ namespace BlazeRush.NativeIOS
     }
 
     /// <summary>
-    /// iOS Core Haptics & Taptic feedback bridge (falls back gracefully on Mac Editor / Android).
+    /// Native haptic presets for iOS and Android.
     /// </summary>
     public static class iOSHapticsBridge
     {
@@ -41,6 +41,8 @@ namespace BlazeRush.NativeIOS
                 if (preset == HapticPreset.PerfectArmorSmash || preset == HapticPreset.JetWingRoar)
                     Handheld.Vibrate();
             }
+#elif UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPlatform.Feedback(preset == HapticPreset.PerfectArmorSmash || preset == HapticPreset.JetWingRoar);
 #endif
         }
     }

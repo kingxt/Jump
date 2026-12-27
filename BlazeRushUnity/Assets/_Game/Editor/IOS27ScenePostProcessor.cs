@@ -69,7 +69,7 @@ done";
             var urls = plist.root.values.TryGetValue("CFBundleURLTypes", out var existing)
                 ? existing.AsArray() : plist.root.CreateArray("CFBundleURLTypes");
             var scheme = urls.AddDict();
-            scheme.SetString("CFBundleURLName","com.kingxt.blazerush.climb");
+            scheme.SetString("CFBundleURLName","com.jzzz.blazerush.climb");
             scheme.CreateArray("CFBundleURLSchemes").AddString("blazerush");
 #if BLAZE_GAME_CENTER
             plist.root.SetString("NSGKFriendListUsageDescription","Show friends’ climbing records for weekly challenges.");

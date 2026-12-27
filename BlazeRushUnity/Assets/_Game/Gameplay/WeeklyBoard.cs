@@ -58,6 +58,9 @@ namespace BlazeRush.Gameplay
 #if UNITY_IOS && !UNITY_EDITOR
             BlazeShare(message);
 #else
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (AndroidPlatform.Share(message)) return;
+#endif
             GUIUtility.systemCopyBuffer=message;
             Notice(Copy.copied);
 #endif
@@ -111,8 +114,25 @@ namespace BlazeRush.Gameplay
             boardPage=0;
         }
 
+        private static bool LocalBoard => Application.platform == RuntimePlatform.Android;
+
+        private void DrawLocalBoard()
+        {
+            Header(string.Format(Copy.week,records.week),Copy.weekly);
+            Stats(-98);
+            Label(At(0,-18,280,32),Copy.local,14,Fog);
+            if(Button(R(-140,38,280,45),Copy.shareWeekly,true)) Share(records.weekly);
+            if(Button(R(-140,108,280,45),Copy.challenge)) page=Page.Challenge;
+            if(Button(R(-140,178,280,46),Copy.home)) Home();
+        }
+
         private void DrawBoard()
         {
+            if(LocalBoard)
+            {
+                DrawLocalBoard();
+                return;
+            }
             Header(string.Format(Copy.week,records.week),Copy.boardTitle);
             if(Button(R(-141,-141,137,38),Copy.friends,!global,!loading))
             { global=false;SyncRecord(true); }

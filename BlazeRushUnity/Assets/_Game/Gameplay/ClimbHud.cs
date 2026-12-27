@@ -87,8 +87,12 @@ namespace BlazeRush.Gameplay
 
         private bool ClickArea(Rect rect,bool interactable=true)
         {
+#if UNITY_ANDROID && !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
+            if(!interactable || !AndroidPlatform.ButtonTouch(rect, true)) return false;
+#else
             // GUI.Button commits on release inside the control, once per accepted tap.
             if(!GUI.Button(rect,GUIContent.none,GUIStyle.none) || !interactable) return false;
+#endif
             if(_buttonSource && _buttonSource.clip)
                 _buttonSource.PlayOneShot(_buttonSource.clip,.78f);
             return true;
@@ -172,7 +176,7 @@ namespace BlazeRush.Gameplay
             int meters=_engine.Endless?_engine.PeakMeters:Mathf.Max(0,(int)(_engine.PosU.y/10));
             DrawRunStats(meters);
             if(ClickArea(PauseRect))
-            {boostTap=default;page=Page.Paused;_isDragging=false;return;}
+            {PauseRun();return;}
             PanelArt.Draw("Hud-Pause",PauseRect,Pressed(PauseRect));
             bool danger=_engine.FloorClearance<(_engine.InFurnace?320:206);
             string hint=null;

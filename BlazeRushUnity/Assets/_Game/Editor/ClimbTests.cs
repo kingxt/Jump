@@ -12,7 +12,7 @@ namespace BlazeRush.Tests
         [TestCase("WingRush")]
         public void RushAudioMatchesConfiguredDuration(string name)
         {
-            var settings=ConfigLoader.LoadFromStreamingAssets().physicsConstants;
+            var settings=ConfigLoader.Load().physicsConstants;
             var clip=Resources.Load<AudioClip>(name);
             Assert.IsNotNull(clip);
             float seconds=name=="NitroJet" ? settings.overdriveDurationSec : settings.jetWingSupernovaDurationSec;
@@ -561,7 +561,7 @@ namespace BlazeRush.Tests
         [Test]
         public void AllAdventureStagesHaveAReachableSummit()
         {
-            var config = ConfigLoader.LoadFromStreamingAssets();
+            var config = ConfigLoader.Load();
             Assert.AreEqual(24,config.levels.Count);
             foreach(var level in config.levels)
             {
@@ -576,7 +576,7 @@ namespace BlazeRush.Tests
         [Test]
         public void CheckpointIsAdventureOnly()
         {
-            var config=ConfigLoader.LoadFromStreamingAssets();
+            var config=ConfigLoader.Load();
             var game=new BlazePhysicsEngine(config.physicsConstants);
             game.ResetForLevel(config.levels[8]);
             for(int i=0;i<120*80 && !game.CheckpointReached;i++) AutoPlay(game);

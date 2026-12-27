@@ -11,7 +11,7 @@ namespace BlazeRush.Tests
     {
         static BlazePhysicsEngine Game()
         {
-            var g=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var g=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             g.ResetForLevel(null,20261221);
             return g;
         }
@@ -237,7 +237,7 @@ namespace BlazeRush.Tests
             Step(g);
             Assert.AreEqual(RuneKind.None,g.TimedRune);
             Give(g,RuneKind.Guard);
-            g.ResetForLevel(ConfigLoader.LoadFromStreamingAssets().levels[0]);
+            g.ResetForLevel(ConfigLoader.Load().levels[0]);
             Assert.IsFalse(g.Guarded);
             Assert.AreEqual(RuneKind.None,g.RuneAt(0));
         }

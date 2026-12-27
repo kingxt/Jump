@@ -4,6 +4,7 @@
     "com.unity.render-pipelines.universal": "17.0.3",
     "com.unity.test-framework": "file:/Applications/Unity/Hub/Editor/6000.0.0f1/Unity.app/Contents/Resources/PackageManager/Editor/com.unity.test-framework-1.4.3.tgz",
     "com.unity.ugui": "2.0.0",
+    "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.animation": "1.0.0",
     "com.unity.modules.audio": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",

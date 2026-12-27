@@ -10,7 +10,11 @@ namespace BlazeRush.Gameplay
             R(x-width*.5f,y-height*.5f,width,height);
 
         private static bool Pressed(Rect rect) =>
+#if UNITY_ANDROID && !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
+            AndroidPlatform.ButtonTouch(rect, false);
+#else
             GUIUtility.hotControl!=0 && rect.Contains(Event.current.mousePosition);
+#endif
 
         private void DisplayText(Rect rect,string value,int size,Color color,bool logo=false)
         {
@@ -112,7 +116,8 @@ namespace BlazeRush.Gameplay
             Stats(y+26);
             if(Primary(y+109,Copy.start)) StartRun(null,!records.tutorialDone);
             if(IconButton(-106.5f,y+190,"Icon-swords",Copy.challenge,true)) page=Page.Challenge;
-            if(IconButton(-35.5f,y+190,"Icon-cup",Copy.rankings,true)) page=Page.Board;
+            string boardLabel = LocalBoard ? Copy.weekly : Copy.rankings;
+            if(IconButton(-35.5f,y+190,"Icon-cup",boardLabel,true)) page=Page.Board;
             if(IconButton(35.5f,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
             if(IconButton(106.5f,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
         }
@@ -185,11 +190,7 @@ namespace BlazeRush.Gameplay
             PanelArt.Draw("Icon-peak",At(-112,15,26,26));
             Label(At(-13,15,156,30),Copy.markers,14,Color.white,true,TextAnchor.MiddleLeft);
             PanelArt.Draw(records.markers?"ToggleOn":"ToggleOff",At(98,15,42,22));
-            if(Primary(76,Copy.resume))
-            {
-                page=Page.Countdown;
-                countdown=3;
-            }
+            if(Primary(76,Copy.resume)) ResumeRun();
             var leave=At(0,139,240,46);
             if(ClickArea(leave)) Home();
             Label(leave,Copy.abandon,14,Pressed(leave)?Red:Fog,true);

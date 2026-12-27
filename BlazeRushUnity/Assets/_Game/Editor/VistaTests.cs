@@ -59,7 +59,7 @@ namespace BlazeRush.Tests
         [Test]
         public void AdventureUsesFurnaceOnlyInChapterOne()
         {
-            var config=ConfigLoader.LoadFromStreamingAssets();
+            var config=ConfigLoader.Load();
             var game=new BlazePhysicsEngine(config.physicsConstants);
             foreach(var level in config.levels)
             {
@@ -74,7 +74,7 @@ namespace BlazeRush.Tests
         [TestCase(17,RunState.DefeatedByChaser)]
         public void MissedCatchUsesTheCurrentChapterHazard(int level,RunState outcome)
         {
-            var config=ConfigLoader.LoadFromStreamingAssets();
+            var config=ConfigLoader.Load();
             var game=new BlazePhysicsEngine(config.physicsConstants);
             game.ResetForLevel(config.levels[level-1]);
             for(int i=0;i<500 && game.State==RunState.Playing;i++) game.StepFixed();

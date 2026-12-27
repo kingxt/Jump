@@ -32,7 +32,7 @@ static void Reply(NSString *host, NSDictionary *payload) {
 }
 
 static void Fetch(NSString *host, int week, int height, bool global) {
-    NSString *identifier = @"com.kingxt.blazerush.height.v9";
+    NSString *identifier = @"com.jzzz.blazerush.height.v9";
     [GKLeaderboard loadLeaderboardsWithIDs:@[identifier] completionHandler:^(NSArray<GKLeaderboard *> *boards, NSError *error) {
         GKLeaderboard *board = boards.firstObject;
         NSDateFormatter *fmt = [NSDateFormatter new];

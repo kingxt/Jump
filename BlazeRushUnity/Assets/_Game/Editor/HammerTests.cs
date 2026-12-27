@@ -13,7 +13,7 @@ namespace BlazeRush.Tests
 
         static BlazePhysicsEngine Approach(int meters=2200)
         {
-            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
             Set(game,"PosU",new Vector2(180,ClimbRoute.StartY+meters*10-230));
             game.StepFixed();
@@ -124,7 +124,7 @@ namespace BlazeRush.Tests
         [Test]
         public void AutomaticClimbFindsClearHammerEncountersAcrossRebase()
         {
-            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
             int next=2200;
             for(int i=0;i<15000 && game.PeakMeters<5500;i++)

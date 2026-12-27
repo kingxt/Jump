@@ -12,7 +12,7 @@ namespace BlazeRush.Tests
         // perfect sloping launch at the chosen face without teleporting.
         static BlazePhysicsEngine Approach(int start, int inward)
         {
-            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
             for(int i=0;i<5000 && !game.WallRunning && game.PeakMeters<start+100;i++)
             {
@@ -163,7 +163,7 @@ namespace BlazeRush.Tests
                 Assert.IsFalse(game.WallRunning);
             }
             Assert.Greater(game.PeakMeters,280);
-            game.ResetForLevel(ConfigLoader.LoadFromStreamingAssets().levels[0]);
+            game.ResetForLevel(ConfigLoader.Load().levels[0]);
             Assert.IsFalse(game.ShowWallApproach || game.TryWallJump());
         }
 

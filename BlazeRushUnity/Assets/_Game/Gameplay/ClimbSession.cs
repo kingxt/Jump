@@ -61,7 +61,7 @@ namespace BlazeRush.Gameplay
             if(legacy && !kaneHumanoidPrefab) kaneHumanoidPrefab=legacy.kaneHumanoidPrefab;
             Application.targetFrameRate = 120;
             QualitySettings.vSyncCount = 0;
-            _config = ConfigLoader.LoadFromStreamingAssets();
+            _config = ConfigLoader.Load();
             _engine = new BlazePhysicsEngine(_config.physicsConstants);
             _engine.OnActionEvent += HandlePhysicsActionEvent;
             _engine.ResetEndless();
@@ -88,12 +88,18 @@ namespace BlazeRush.Gameplay
             SetupMusic();
             SetupArenaVisuals();
             cameraY = ClimbRoute.StartY+60;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPlatform.BindSession(gameObject.name);
+#endif
             Application.deepLinkActivated += Receive;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) Receive(Application.absoluteURL);
         }
 
         private void OnDestroy()
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            AndroidPlatform.BindSession("");
+#endif
             Application.deepLinkActivated -= Receive;
             if (_baseToneClip) Destroy(_baseToneClip);
             if(wallStep) Destroy(wallStep);
@@ -356,17 +362,54 @@ namespace BlazeRush.Gameplay
             }
         }
 
+        private void PauseRun()
+        {
+            if (page != Page.Running && page != Page.Countdown) return;
+            boostTap = default;
+            _isDragging = false;
+            page = Page.Paused;
+            UpdateRushAudio();
+        }
+
+        private void ResumeRun()
+        {
+            page = Page.Countdown;
+            countdown = 3;
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) PauseRun();
+        }
+
+        [UnityEngine.Scripting.Preserve]
+        private void HandleAndroidBack(string unused)
+        {
+            switch (page)
+            {
+                case Page.Running:
+                case Page.Countdown:
+                    PauseRun();
+                    break;
+                case Page.Paused:
+                    ResumeRun();
+                    break;
+                case Page.Home:
+                    AndroidPlatform.Background();
+                    break;
+                default:
+                    Home();
+                    break;
+            }
+        }
+#endif
+
         private void OnApplicationPause(bool paused)
         {
             musicSuspended=paused;
             if(paused && music && music.isPlaying) music.Pause();
-            if (paused && (page==Page.Running || page==Page.Countdown))
-            {
-                boostTap=default;
-                page=Page.Paused;
-                UpdateRushAudio();
-                _isDragging=false;
-            }
+            if (paused) PauseRun();
             if (!paused && records!=null)
             {
                 records.Refresh(Today);
@@ -505,6 +548,21 @@ namespace BlazeRush.Gameplay
             Vector2 screenPos = Vector2.zero;
 
 #if ENABLE_INPUT_SYSTEM
+            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
+            {
+                _isDragging = false;
+                boostTap = default;
+                return;
+            }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (Touchscreen.current != null && (Touchscreen.current.primaryTouch.press.isPressed || AndroidPlatform.TouchReleased))
+            {
+                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
+                pressed = AndroidPlatform.TouchPressed;
+                held = Touchscreen.current.primaryTouch.press.isPressed;
+                released = AndroidPlatform.TouchReleased;
+            }
+#else
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
             {
                 screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
@@ -517,6 +575,7 @@ namespace BlazeRush.Gameplay
                 pressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
                 released = true;
             }
+#endif
             else if (Mouse.current != null)
             {
                 screenPos = Mouse.current.position.ReadValue();

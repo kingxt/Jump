@@ -69,7 +69,7 @@ namespace BlazeRush.Gameplay
             QualitySettings.vSyncCount = 0;
             Time.fixedDeltaTime = BlazePhysicsEngine.FIXED_DT;
 
-            _config = ConfigLoader.LoadFromStreamingAssets();
+            _config = ConfigLoader.Load();
             _level01 = _config.levels[0];
             _engine = new BlazePhysicsEngine(_config.physicsConstants);
             _engine.OnActionEvent += HandlePhysicsActionEvent;
@@ -583,8 +583,12 @@ namespace BlazeRush.Gameplay
             // Bottom-Right Overdrive Button
             bool odReady = _engine.OverdriveGauge >= 100f;
             GUI.color = odReady ? new Color(1f, 0.72f, 0.1f) : new Color(0.5f, 0.6f, 0.7f, 0.75f);
-            if (GUI.Button(new Rect(Screen.width - 170, Screen.height - 120, 150, 96),
-                    odReady ? "氮气满!\n点击爆发" : $"氮气\n{_engine.OverdriveGauge:F0}%", hudStyle))
+            var boostRect = new Rect(Screen.width - 170, Screen.height - 120, 150, 96);
+            bool boost = GUI.Button(boostRect, odReady ? "氮气满!\n点击爆发" : $"氮气\n{_engine.OverdriveGauge:F0}%", hudStyle);
+#if UNITY_ANDROID && !UNITY_EDITOR && ENABLE_INPUT_SYSTEM
+            boost = AndroidPlatform.ButtonTouch(boostRect, true);
+#endif
+            if (boost)
             {
                 _engine.TryTriggerOverdrive();
             }

@@ -35,7 +35,7 @@ namespace BlazeRush.Tests
         [TestCase(180,10)]
         public void OnlyTheGoldSpanBuildsWingCombo(float length,float half)
         {
-            var config=ConfigLoader.LoadFromStreamingAssets().physicsConstants;
+            var config=ConfigLoader.Load().physicsConstants;
             Assert.AreEqual(half,Mathf.Clamp(length*config.sweetSpotRatio,
                 config.sweetSpotMinHalfWidthU,config.sweetSpotMaxHalfWidthU),.001f);
             var center=Catch(length,half-.2f);
@@ -50,7 +50,7 @@ namespace BlazeRush.Tests
         [Test]
         public void ThirdLandingOutsideGoldBreaksTheWingStreak()
         {
-            var game=new BlazePhysicsEngine(ConfigLoader.LoadFromStreamingAssets().physicsConstants);
+            var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
             for(int hit=0;hit<3;hit++)
             {
