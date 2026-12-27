@@ -189,6 +189,7 @@ namespace BlazeRush.Core
 
             leftX = Mathf.Max(14f, center - halfW);
             rightX = Mathf.Min(346f, center + halfW);
+            if (InFurnace) ClimbRoute.ShapeCliffs(yU, ref leftX, ref rightX);
         }
 
         public PlasmaCordSegment SetOrUpdateCord(Vector2 rawStartU, Vector2 rawEndU)
@@ -326,25 +327,9 @@ namespace BlazeRush.Core
                 else leftWall = 222;
             }
             if (candidatePos.x - RUNNER_RADIUS_U < leftWall)
-            {
-                candidatePos.x = leftWall + RUNNER_RADIUS_U;
-                if (VelU.x < -10f)
-                {
-                    VelU = new Vector2(-VelU.x * Consts.wallKickRestitution, Mathf.Max(VelU.y, 110f));
-                    OnActionEvent?.Invoke(RunnerActionEvent.WallKickLeft, candidatePos, TotalPerfectCombo);
-                }
-                else if (VelU.x < 0) VelU = new Vector2(0, VelU.y);
-            }
+                ResolveWall(ref candidatePos, leftWall, 1);
             else if (candidatePos.x + RUNNER_RADIUS_U > rightWall)
-            {
-                candidatePos.x = rightWall - RUNNER_RADIUS_U;
-                if (VelU.x > 10f)
-                {
-                    VelU = new Vector2(-VelU.x * Consts.wallKickRestitution, Mathf.Max(VelU.y, 110f));
-                    OnActionEvent?.Invoke(RunnerActionEvent.WallKickRight, candidatePos, TotalPerfectCombo);
-                }
-                else if (VelU.x > 0) VelU = new Vector2(0, VelU.y);
-            }
+                ResolveWall(ref candidatePos, rightWall, -1);
 
             // 4. Brittle Rock Layers interaction
             for (int i = 0; i < RockPlates.Count; i++)
@@ -436,6 +421,38 @@ namespace BlazeRush.Core
                 State = RunState.DefeatedByChaser;
                 OnActionEvent?.Invoke(RunnerActionEvent.CaughtByChaser, PosU, 0);
             }
+        }
+
+        public bool InFurnace => Endless || (Level != null && Level.chapter == 1);
+
+        private void ResolveWall(ref Vector2 candidate, float edge, int inward)
+        {
+            candidate.x = edge + inward * RUNNER_RADIUS_U;
+            float approach = -VelU.x * inward;
+            if (approach <= 0) return;
+            if (approach <= 10)
+            {
+                VelU = new Vector2(0, VelU.y);
+                return;
+            }
+
+            float lateral = approach * Consts.wallKickRestitution;
+            // A gust can press the runner into the same ledge repeatedly.
+            // Glancing contacts redirect horizontally without lifting off a waiting cord.
+            bool glance = InFurnace && approach < 150;
+            float lift = glance ? VelU.y : Mathf.Max(VelU.y, 110);
+            if (InFurnace && !glance && !OnCord && !IsInvincibleRush)
+            {
+                // Turn a deliberate diagonal approach into a second jump. Horizontal
+                // energy decays on each crossing so the walls cannot play the run.
+                float strength = Mathf.InverseLerp(60, 460, approach);
+                lateral = Mathf.Min(230, approach * .82f);
+                lift = Mathf.Max(Mathf.Lerp(560, 730, strength),
+                    VelU.y + Mathf.Lerp(65, 145, strength));
+            }
+            VelU = new Vector2(inward * lateral, lift);
+            OnActionEvent?.Invoke(inward > 0 ? RunnerActionEvent.WallKickLeft :
+                RunnerActionEvent.WallKickRight, candidate, TotalPerfectCombo);
         }
 
         private void ResolveCordBounce(CordHitResult hit, float incomingX, float remaining, ref Vector2 candidatePos)

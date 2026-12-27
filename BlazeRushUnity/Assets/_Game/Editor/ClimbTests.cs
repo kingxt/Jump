@@ -60,6 +60,7 @@ namespace BlazeRush.Tests
                 Assert.That(game.PeakMeters - last, Is.InRange(0,2));
                 if (i % 120 == 0)
                 {
+                    Assert.IsTrue(game.InFurnace, "lost furnace at " + game.PeakMeters);
                     Assert.AreEqual(30,game.Crystals.Count);
                     Assert.AreEqual(4,game.RockPlates.Count);
                     Assert.IsTrue(game.Crystals.Exists(c => c.PosU.y > game.PosU.y + 800));

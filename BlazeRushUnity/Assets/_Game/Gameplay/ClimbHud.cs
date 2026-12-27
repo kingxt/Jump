@@ -3,6 +3,21 @@ using UnityEngine;
 
 namespace BlazeRush.Gameplay
 {
+    // Both weights are embedded TrueType assets. iOS system font names do not
+    // guarantee a usable IMGUI atlas, even if Unity returned a Font object.
+    internal static class HudFonts
+    {
+        static Font regular, bold;
+
+        internal static Font Get(bool strong)
+        {
+            if (!regular) regular = Resources.Load<Font>("BlazeHUD");
+            if (!strong) return regular;
+            if (!bold) bold = Resources.Load<Font>("BlazeHUDBold");
+            return bold ? bold : regular;
+        }
+    }
+
     public partial class ClimbSession
     {
         // Layout is in physical pixels so line input and overlays share hit areas.
@@ -21,14 +36,12 @@ namespace BlazeRush.Gameplay
         private Rect PauseRect => new Rect(Mid+115*U,Top+9*U,48*U,46*U);
         private Rect BoostRect => new Rect(Mid+56*U,Bottom-72*U,107*U,56*U);
         private GUIStyle textStyle;
-        private Font hudFont;
-
 
         private void Label(Rect rect,string value,int size,Color color,bool bold=false, TextAnchor align=TextAnchor.MiddleCenter)
         {
             textStyle.alignment=align;
             textStyle.fontSize=Mathf.Max(8,Mathf.RoundToInt(size*U));
-            textStyle.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            textStyle.font=HudFonts.Get(bold);
             textStyle.normal.textColor=color;
             GUI.Label(rect,value,textStyle);
         }
@@ -62,16 +75,10 @@ namespace BlazeRush.Gameplay
             if (_engine==null || U<=0) return;
             if(textStyle==null)
             {
-                textStyle=new GUIStyle(GUI.skin.label) {padding=new RectOffset(),clipping=TextClipping.Clip,richText=false};
-                if (Chinese)
-                {
-                    // Prefer simplified Chinese glyphs before Unity's platform fallback.
-                    hudFont = Font.CreateDynamicFontFromOSFont(new[] {
-                        "PingFang SC", "PingFangSC-Regular", "Heiti SC", "STHeitiSC-Light",
-                        "Microsoft YaHei", "Noto Sans CJK SC", "Arial Unicode MS", "Arial"
-                    }, 32);
-                    if (hudFont) textStyle.font = hudFont;
-                }
+                textStyle=new GUIStyle(GUI.skin.label) {
+                    padding=new RectOffset(), clipping=TextClipping.Clip, richText=false,
+                    fontStyle=FontStyle.Normal
+                };
             }
             if(page!=Page.Home && page!=Page.Running)
                 Panel(new Rect(0,0,Screen.width,Screen.height),new Color(.02f,.03f,.08f,.61f),0);

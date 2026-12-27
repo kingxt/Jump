@@ -1,0 +1,227 @@
+using System.Collections.Generic;
+using BlazeRush.Core;
+using UnityEngine;
+
+namespace BlazeRush.Gameplay
+{
+    // Each side has one continuous contact surface. Its UVs measure distance
+    // outwards from the playable edge and altitude in simulation units.
+    public sealed partial class ClimbArena
+    {
+        readonly List<Vector3> rock = new List<Vector3>(640);
+        readonly List<Vector4> stoneUV = new List<Vector4>(640);
+        readonly List<int> faces = new List<int>(960);
+        Mesh furnaceMesh;
+        MeshRenderer furnaceRenderer;
+        Material furnaceMaterial;
+        Texture2D grain;
+        int inward;
+        float strikeTime;
+        Vector2 strike;
+
+        void CreateFurnace()
+        {
+            var go=new GameObject("Furnace • kick walls");
+            go.transform.SetParent(transform,false);
+            furnaceMesh=new Mesh {name="Furnace • visible courses"};
+            furnaceMesh.MarkDynamic();
+            go.AddComponent<MeshFilter>().sharedMesh=furnaceMesh;
+            furnaceRenderer=go.AddComponent<MeshRenderer>();
+            furnaceRenderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+            furnaceMaterial=new Material(Resources.Load<Shader>("Furnace"));
+            furnaceRenderer.sharedMaterial=furnaceMaterial;
+            // Four samples make the grain periodic on both axes without a seam.
+            const int size=128;
+            grain=new Texture2D(size,size,TextureFormat.RGBA32,true,true);
+            var pixels=new Color32[size*size];
+            for(int j=0;j<size;j++)
+            for(int i=0;i<size;i++)
+            {
+                float u=(float)i/size,v=(float)j/size,x=u*9+12,y=v*9+12;
+                float n=Mathf.Lerp(Mathf.Lerp(Mathf.PerlinNoise(x,y),Mathf.PerlinNoise(x-9,y),u),
+                    Mathf.Lerp(Mathf.PerlinNoise(x,y-9),Mathf.PerlinNoise(x-9,y-9),u),v);
+                pixels[j*size+i]=Geology(u,v,(byte)(255*Mathf.Clamp01(1.55f*n-.275f)));
+            }
+            grain.SetPixels32(pixels);
+            grain.Apply(true,true);
+            vista.SetTexture("_Noise",grain);
+            furnaceMaterial.SetTexture("_Noise",grain);
+        }
+
+        // Keep the original Perlin channel for the kick walls. The other
+        // channels contain distance to a fracture, rock identity and relief.
+        // Compute once, with wrapped cell IDs so the tunnel has no UV seam.
+        static Color32 Geology(float u,float v,byte noise)
+        {
+            const int count=12;
+            float x=u*count,y=v*count;
+            int col=(int)x,row=(int)y;
+            float first=10,second=10,shade=0;
+            for(int j=row-1;j<=row+1;j++)
+            for(int i=col-1;i<=col+1;i++)
+            {
+                int id=(i+count)%count + count*((j+count)%count);
+                float dx=x-i-.13f-.74f*Seed(id+40);
+                float dy=y-j-.13f-.74f*Seed(id+500);
+                float d=dx*dx+dy*dy;
+                if(d<first) { second=first; first=d; shade=Seed(id+820); }
+                else if(d<second) second=d;
+            }
+            return new Color32(noise,(byte)(255*Mathf.Min(1,second-first)),
+                (byte)(255*shade),(byte)(255*Mathf.Min(1,first)));
+        }
+
+        void DestroyFurnace()
+        {
+            Destroy(grain); Destroy(furnaceMaterial); Destroy(furnaceMesh);
+        }
+
+        static float Seed(int value)
+        {
+            uint n=unchecked((uint)value*747796405u+2891336453u);
+            n=unchecked(((n>>(int)((n>>28)+4))^n)*277803737u);
+            return ((n>>22)^n) / (float)uint.MaxValue;
+        }
+
+        // Asymmetric six-sided fragment. Back faces are discarded on the CPU
+        // so translucent facets do not double up on the existing colour mesh.
+        static readonly Vector3[] Shard =
+        {
+            new Vector3(-.22f,1.1f,.06f), new Vector3(-.89f,.18f,-.18f),
+            new Vector3(.08f,-.72f,.02f), new Vector3(.76f,-.18f,.13f),
+            new Vector3(-.05f,.03f,.73f), new Vector3(.24f,.17f,-.64f)
+        };
+        static readonly int[] Triangles = {0,1,4, 1,2,4, 2,3,4, 3,0,4, 1,0,5, 2,1,5, 3,2,5, 0,3,5};
+        readonly Vector3[] spun=new Vector3[6];
+
+        void DrawBasalt(BlazePhysicsEngine game,float camera,float half,float time,Vector2 runner,
+            ElasticBandView.Footprint span,float fade)
+        {
+            Vector2 ab=span.end-span.start;
+            for(int i=0;i<19;i++)
+            {
+                float speed=.21f+.47f*Seed(i+13);
+                float t=Mathf.Repeat(Seed(i+86)-(camera+game.OffsetMeters*10f-320)*speed/(half*2)+time*.009f,1);
+                float y=camera+(t*2-1)*half;
+                float scale=Mathf.SmoothStep(.14f,1,t*1.8f);
+                float size=scale*(3+Seed(i+3)*15);
+                float x=180+((i&1)==0?-1:1)*(48+86*Seed(i+120))*scale+13*Mathf.Sin(i+time*.53f);
+                game.GetCorridorBounds(y,out float l,out float r);
+                float visibility=Mathf.Clamp01((Mathf.Min(x-l,r-x)-size-10)/25);
+                Vector2 center=new Vector2(x,y);
+                visibility*=Mathf.Clamp01((Vector2.Distance(center,runner)-size-50)/28);
+                if (span.alpha>0)
+                {
+                    float u=Mathf.Clamp01(Vector2.Dot(center-span.start,ab)/Mathf.Max(1,ab.sqrMagnitude));
+                    float distance=Vector2.Distance(center,span.start+u*ab);
+                    visibility*=1-span.alpha*(1-Mathf.Clamp01((distance-size-24-Mathf.Abs(span.sag))/25));
+                }
+                visibility*=fade*Mathf.Clamp01((t-.09f)*6)*Mathf.Clamp01((.95f-t)*7);
+                if(visibility<.01f) continue;
+                var rotation=Quaternion.Euler(26*i+time*17,51*i+time*25,i*71+time*9);
+                for(int j=0;j<Shard.Length;j++) spun[j]=rotation*Shard[j]*size;
+                for(int j=0;j<Triangles.Length;j+=3)
+                {
+                    Vector3 a=spun[Triangles[j]],b=spun[Triangles[j+1]],c=spun[Triangles[j+2]];
+                    var normal=Vector3.Cross(b-a,c-a).normalized;
+                    if(normal.z>=0) continue;
+                    float lit=Mathf.Clamp01(-normal.y+(180-x)*.002f*normal.x);
+                    Color face=Color.Lerp(new Color(.045f,.045f,.095f),new Color(.68f,.23f,.085f),lit*lit*lit);
+                    face+=new Color(.068f,.135f,.18f)*Mathf.Max(0,normal.y);
+                    face.a=visibility*.78f;
+                    int k=points.Count;
+                    var origin=new Vector3(x,y,z);
+                    points.Add(origin+a); points.Add(origin+b); points.Add(origin+c);
+                    colors.Add(face); colors.Add(face); colors.Add(face);
+                    indices.Add(k);indices.Add(k+1);indices.Add(k+2);
+                }
+            }
+        }
+
+        void BuildFurnace(BlazePhysicsEngine game,float camera,float half,float clock,float weight)
+        {
+            furnaceRenderer.enabled=weight>0;
+            if(weight<=0) return;
+            furnaceMaterial.SetFloat("_Clock",clock);
+            furnaceMaterial.SetFloat("_Fade",weight);
+            furnaceMaterial.SetVector("_Strike",new Vector4(strike.y,inward,
+                Mathf.Clamp01(1-(clock-strikeTime)/.32f),0));
+            rock.Clear(); stoneUV.Clear(); faces.Clear();
+            const int step=ClimbRoute.CliffStep;
+            float lo=Mathf.Floor((camera-half-60)/step)*step;
+            float hi=camera+half+60;
+            for(float y=lo;y<=hi+step;y+=step)
+            {
+                game.GetCorridorBounds(y,out float l,out float r);
+                // Keep each pair of arrows upright across the uneven edge.
+                float markerY=Mathf.Round(y/100)*100;
+                game.GetCorridorBounds(markerY,out float ml,out float mr);
+                WallRow(l,y,1,y>lo,ml);
+                WallRow(r,y,-1,y>lo,mr);
+            }
+            furnaceMesh.Clear();
+            furnaceMesh.SetVertices(rock);
+            furnaceMesh.SetUVs(0,stoneUV);
+            furnaceMesh.SetTriangles(faces,0);
+        }
+
+        void WallRow(float x,float y,int inwardSign,bool join,float marker)
+        {
+            // The two walls alternate in the vertex buffer. Fold the inset
+            // bevel away from the runner, never into the playable corridor.
+            int start=rock.Count;
+            WallPoint(x,y,marker,inwardSign,0,74);
+            WallPoint(x,y,marker,inwardSign,5,69);
+            WallPoint(x,y,marker,inwardSign,440,69);
+            if(!join) return;
+            for(int i=start;i<start+2;i++)
+            {
+                faces.Add(i-6); faces.Add(i-5); faces.Add(i+1);
+                faces.Add(i-6); faces.Add(i+1); faces.Add(i);
+            }
+        }
+
+        void WallPoint(float edge,float y,float marker,int sign,float distance,float depth)
+        {
+            float x=edge-sign*distance;
+            rock.Add(new Vector3(x,y,depth));
+            // The sign identifies the wall, including at the contact edge.
+            stoneUV.Add(new Vector4(sign*(1+distance),y,x,sign*(marker-x)));
+        }
+
+        public void ClearStrike() => inward=0;
+
+        public void Strike(Vector2 center,int direction,float clock)
+        {
+            strikeTime=clock;
+            inward=direction;
+            strike=center-Vector2.right*(direction*BlazePhysicsEngine.RUNNER_RADIUS_U);
+        }
+
+        void DrawStrike(float clock)
+        {
+            float t=(clock-strikeTime)/.38f;
+            if(inward==0 || t>=1) return;
+            float s=1-t;
+            z=42;
+            for(int i=0;i<15;i++)
+            {
+                float angle=(i/14f-.5f)*2.85f;
+                float reach=(1-s*s)*(34+Seed(i)*52);
+                float x=strike.x+inward*Mathf.Cos(angle)*reach;
+                float y=strike.y+Mathf.Sin(angle)*reach-18*t*t;
+                float dx=inward*Mathf.Cos(angle)*s*14;
+                Diamond(x,y,s*(1+Seed(i)*2),0xff5a0d,0xffed8b,0xfffcea,(byte)(250*s));
+                Face(x,x+dx,x+.3f,x+dx,y,s*2,0xff8715,0xfff4bc,(byte)(190*s));
+            }
+            for(int i=0;i<10;i++)
+            {
+                float a=i*.3f-1.5f,b=a+.3f;
+                float r=4+(1-s*s)*56,w=7*s;
+                float x=strike.x+inward*Mathf.Cos(a)*r,tx=strike.x+inward*Mathf.Cos(b)*r;
+                Face(x,x+inward*w,tx,tx+inward*w,strike.y+Mathf.Sin(a)*r,
+                    (Mathf.Sin(b)-Mathf.Sin(a))*r,0x48fffe,0xfffac6,(byte)(255*s));
+            }
+        }
+    }
+}

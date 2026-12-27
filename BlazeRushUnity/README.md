@@ -2,11 +2,25 @@
 
 用 Unity 6000.0.0f1 打开本目录，打开 [主场景](Assets/_Game/Scenes/Phase1_Level01_Kane.unity)，将 Game 视图设为竖屏，按 Play。首次点「开始攀登」可练习三次接弹，随时能跳过。进入正式局后从 0 米起算，掉落不会扣掉已经达到的最高米数。
 
-| 首页 | 无尽攀登 | 结算 |
-|---|---|---|
-| ![首页](Docs/home.png) | ![攀登](Docs/climb.png) | ![结算](Docs/result.png) |
+## 无尽攀登 · 龙焰深井
 
-以上为早期界面截图。当前主角为[火燕 · 凯恩](Assets/_Game/Resources/KaneFireSwallow.prefab)，可查看[实际练习画面局部](Docs/FireSwallow-Practice.png)、[动作视频](../CharacterDesign_01_Kane/05_Kane_Motion.mp4)与[模型及动作说明](../CharacterDesign_01_Kane/FireSwallow/README.md)。
+| 开局接弹 | 898 米 | 1661 米 |
+|---|---|---|
+| ![熔岩与弹索](Docs/Furnace-Run.jpg) | ![深井弯道](Docs/Furnace-800.jpg) | ![深井风道](Docs/Furnace-1600.jpg) |
+
+无尽模式全程沿用地心深井，原有的弯道、侧风、分岔和追击速度仍随高度变化。雷鹰峡谷和星轨天阙只在进入对应冒险章节时加载。
+
+**如何蹬墙**　压低弹索右端向右跳，压低左端向左跳。斜向撞上峭壁，凯恩会自动蹬墙，向场内上方弹回。青色箭头之间的岩壁同样可以借力。轻擦岩壁只改变横向速度，避免侧风把角色连续弹起。蹬墙不增加完美连击，下一次下落仍要用弹索接住。
+
+[开局攀登](Docs/Furnace-Run.mp4)、[0.4 倍速蹬墙回放](Docs/Furnace-Slow.mp4)和[高处试跑](Docs/Furnace-Loop.mp4)来自 iPhone 16 Pro Max 模拟器。高处试跑分三段，分别快进至 763 米、1563 米和 3963 米，再以正常速度越过原切图高度和[首次坐标重置](Docs/Furnace-4000.jpg)。演示版用脚本放置弹索，碰撞、弹跳和镜头都由游戏计算。正式版由玩家画索。
+
+[峭壁轮廓](Assets/_Game/Core/ClimbRoute.cs) 左右独立生成，每 800 米重复一轮岩脊。宽阔处有较大的岩台，窄道内的突起较小。[前景岩壁](Assets/_Game/Gameplay/ClimbArena.Furnace.cs) 沿碰撞边界生成，远处岩层与漂浮碎岩不参与碰撞。
+
+[地核透视](Assets/_Game/Resources/FurnaceDepth.cginc) 让脚下的岩层随攀升向深处收拢。熔岩的亮流与暗壳由连续噪声驱动，暂停时冻结。镜头随高度重置坐标时，背景保留攀升进度。[角色和弹索](Assets/_Game/Gameplay/ElasticBandView.cs) 附近的背景会降低对比度，碎岩也会淡出。
+
+[场景测试](Assets/_Game/Editor/VistaTests.cs) 检查两侧的蹬墙方向、起跳高度和循环接缝。[无尽攀登测试](Assets/_Game/Editor/ClimbTests.cs) 自动试跑至 18000 米，检查全程使用深井场景、计分连续和机关刷新。
+
+当前主角为[火燕 · 凯恩](Assets/_Game/Resources/KaneFireSwallow.prefab)，可查看[实际练习画面局部](Docs/FireSwallow-Practice.png)、[动作视频](../CharacterDesign_01_Kane/05_Kane_Motion.mp4)与[模型及动作说明](../CharacterDesign_01_Kane/FireSwallow/README.md)。
 
 ## 操作与角色
 
@@ -37,6 +51,8 @@ Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor
 3. 检查好友和全球两种范围、相同分数、跨周、断网恢复与双账号回邀。当前查询前 100 名和本人记录，未接自有服务端回放验分。发布前需确认账号切换、签名与正式榜单配置。
 
 ## 回归测试
+
+界面使用随包内置的 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 字体子集（[许可](Assets/StreamingAssets/NotoSansSC-OFL.txt)）。新增文案时检查新字是否包含在 `Assets/_Game/Resources` 下的 `BlazeHUD.ttf` 和 `BlazeHUDBold.ttf` 中。缺字时同步更新两份字体和 [HudFontTests](Assets/_Game/Editor/HudFontTests.cs) 的测试样本，在启用图形设备的 Unity 编辑器中运行 EditMode 测试。
 
 弹索使用 [CordSpring](Assets/_Game/Core/CordSpring.cs) 在 120 Hz 模拟中计算压缩和回弹。[ElasticBandView](Assets/_Game/Gameplay/ElasticBandView.cs) 根据同一接触位置画出弯曲的带面。EditMode 的 CordSpringTests 覆盖短索、长索、偏心、落速、倾角、单次释放和重开。iOS 触感需在支持 Core Haptics 的设备上体验。
 

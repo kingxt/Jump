@@ -19,6 +19,14 @@ namespace BlazeRush.Gameplay
         int releaseOffset;
         bool perfect;
 
+        // The most visible span wins when a new drag overlaps a fading rebound.
+        public struct Footprint
+        {
+            public Vector2 start, end;
+            public float sag, along, alpha;
+        }
+        public Footprint VisibleSpan { get; private set; }
+
         void Awake()
         {
             mesh=new Mesh {name="Elastic band"};
@@ -34,6 +42,7 @@ namespace BlazeRush.Gameplay
 
         public void Clear()
         {
+            VisibleSpan=default;
             released=default;
             mesh.Clear();
         }
@@ -96,6 +105,8 @@ namespace BlazeRush.Gameplay
 
         void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview)
         {
+            if (opacity>=VisibleSpan.alpha)
+                VisibleSpan=new Footprint {start=a,end=b,sag=sag,along=along,alpha=opacity};
             if((b-a).sqrMagnitude<4) { Cap(a,5,0x70ffe6);return; }
             // Put a vertex exactly under the landing. The two sides can stretch independently.
             int joint=Mathf.Clamp(Mathf.RoundToInt(along*Steps),1,Steps-1);
@@ -137,6 +148,7 @@ namespace BlazeRush.Gameplay
 
         public void Draw(BlazePhysicsEngine game,float dt,float interpolation,bool dragging,Vector2 start,Vector2 tip)
         {
+            VisibleSpan=default;
             vertices.Clear(); colors.Clear(); triangles.Clear();
             if(released.IsActive)
             {

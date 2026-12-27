@@ -1,0 +1,109 @@
+using BlazeRush.Gameplay;
+using BlazeRush.Core;
+using BlazeRush.Configs;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace BlazeRush.Tests
+{
+    public class VistaTests
+    {
+        [TestCase(1)]
+        [TestCase(-1)]
+        public void SlopedCordLeadsToOneKickAndARealSecondAscent(int direction)
+        {
+            var game = new BlazePhysicsEngine(new PhysicsConstants());
+            game.ResetEndless();
+            int hits=0;
+            game.OnActionEvent+=(evt,pos,param)=>
+            {
+                if (evt!=RunnerActionEvent.WallKickLeft && evt!=RunnerActionEvent.WallKickRight) return;
+                hits++;
+                Assert.AreEqual(direction>0 ? RunnerActionEvent.WallKickRight : RunnerActionEvent.WallKickLeft,evt);
+                game.GetCorridorBounds(pos.y,out var l,out var r);
+                Assert.AreEqual(direction>0 ? r : l,pos.x+direction*BlazePhysicsEngine.RUNNER_RADIUS_U,.01);
+            };
+            while(game.VelU.y>=-45) game.StepFixed();
+            var center=game.PosU-Vector2.up*27;
+            var span=new Vector2(63,-direction*29);
+            game.SetOrUpdateCord(center-span,center+span);
+            for(int i=0;i<240 && hits==0;i++) game.StepFixed();
+            Assert.AreEqual(1,hits);
+            Assert.Greater(game.VelU.y,550);
+            Assert.Less(game.VelU.x*direction,-100);
+            Vector2 contact=game.PosU;
+            for(int i=0;i<36;i++) game.StepFixed();
+            Assert.Greater(game.PosU.y,contact.y+95);
+            Assert.AreEqual(1,hits);
+            Assert.AreEqual(1,game.RocketStack);
+            for(int i=0;i<1200 && game.State==RunState.Playing;i++) game.StepFixed();
+            Assert.AreEqual(RunState.DefeatedByChaser,game.State);
+        }
+
+        [Test]
+        public void AdventureUsesFurnaceOnlyInChapterOne()
+        {
+            var config=ConfigLoader.LoadFromStreamingAssets();
+            var game=new BlazePhysicsEngine(config.physicsConstants);
+            foreach(var level in config.levels)
+            {
+                game.ResetForLevel(level);
+                Assert.AreEqual(level.chapter==1,game.InFurnace);
+                Assert.AreEqual(level.chapter==1?1:0,ClimbArena.FurnaceWeight(game));
+            }
+        }
+
+        [Test]
+        public void CliffProfilesAreIndependentAndSurviveRebasing()
+        {
+            float minL=360,maxL=0,minR=360,maxR=0;
+            for (int y=260; y<3000; y+=ClimbRoute.CliffStep)
+            {
+                ClimbRoute.Bounds(y,out float l,out float r);
+                minL=Mathf.Min(l,minL); maxL=Mathf.Max(l,maxL);
+                minR=Mathf.Min(r,minR); maxR=Mathf.Max(r,maxR);
+            }
+            Assert.Greater(maxL-minL,24);
+            Assert.Greater(maxR-minR,24);
+            for(float y=24260; y<32260; y+=2.5f)
+            {
+                ClimbRoute.Bounds(y,out float l,out float r);
+                ClimbRoute.Bounds(y+ClimbRoute.CycleU,out float nextL,out float nextR);
+                Assert.AreEqual(l,nextL,.01);
+                Assert.AreEqual(r,nextR,.01);
+                Assert.Greater(r-l,140);
+            }
+        }
+
+        [Test]
+        public void FurnaceUsesOnlyTheProceduralWallMaterial()
+        {
+            Assert.IsNull(Resources.Load<Texture2D>("DragonFurnace"));
+            var walls=Resources.Load<Shader>("Furnace");
+            Assert.IsNotNull(walls);
+            Assert.AreEqual(-1,walls.FindPropertyIndex("_Relief"));
+            Assert.GreaterOrEqual(walls.FindPropertyIndex("_Noise"),0);
+        }
+
+        [Test]
+        public void PortraitVistasAreReadyForMobile()
+        {
+            foreach (string name in new[]{"ThunderPass","StarSpire"})
+            {
+                var tex=Resources.Load<Texture2D>(name);
+                Assert.IsNotNull(tex,name);
+                Assert.AreEqual(TextureWrapMode.Clamp,tex.wrapMode);
+                Assert.That((float)tex.height/tex.width,Is.InRange(2f,2.3f));
+                Assert.IsFalse(tex.isReadable);
+                Debug.Log($"{name} {tex.width}x{tex.height} {tex.format}");
+            }
+            foreach (string name in new[]{"ClimbVista","ClimbStone","Furnace"})
+            {
+                var shader=Resources.Load<Shader>(name);
+                Assert.IsNotNull(shader,name);
+                Assert.IsFalse(ShaderUtil.ShaderHasError(shader),name);
+            }
+        }
+    }
+}

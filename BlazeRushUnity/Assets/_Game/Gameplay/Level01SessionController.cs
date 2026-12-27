@@ -554,6 +554,7 @@ namespace BlazeRush.Gameplay
             int pad = 20;
             GUIStyle hudStyle = new GUIStyle(GUI.skin.box)
             {
+                font = HudFonts.Get(false),
                 fontSize = Mathf.Max(18, Screen.width / 26),
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }

@@ -73,7 +73,6 @@ namespace BlazeRush.Gameplay
         {
             Application.deepLinkActivated -= Receive;
             if (_baseToneClip) Destroy(_baseToneClip);
-            if (hudFont) Destroy(hudFont);
 
         }
 
@@ -167,6 +166,7 @@ namespace BlazeRush.Gameplay
         private void Home()
         {
             page=Page.Home;
+            arena.ClearStrike();
             band.Clear();
             invite=default;
             rival=null;
@@ -192,6 +192,7 @@ namespace BlazeRush.Gameplay
             records.Refresh(startWeek);
             if (invite.Week != startWeek) invite=default;
             if (!invite.Active && level==null && !tutorial) SelectNearestRival();
+            arena.ClearStrike();
             _kaneView.ResetPose();
             practice=tutorial;
             catches=0;
@@ -300,7 +301,9 @@ namespace BlazeRush.Gameplay
             float aspect=(float)Screen.width/Mathf.Max(1,Screen.height);
             float w=Mathf.Min(1,.68f/aspect);
             _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
-            float half=Mathf.Max(320,180/(w*aspect));
+            // Reveal the outer rock faces without altering the logical track or input rays.
+            float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
+            float half=Mathf.Max(320,180/(w*aspect))*framing;
             _mainCam.orthographicSize=half*.02f;
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
             if(moving)
@@ -314,15 +317,15 @@ namespace BlazeRush.Gameplay
             _mainCam.transform.position=cam;
             bool home=page==Page.Home;
             if(home) pos.y=cameraY+half*.08f+Mathf.Sin(sceneClock*2)*5;
-            _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale);
+            _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
             _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                 _engine.IsInvincibleRush,moving||home?dt:0,home,_engine.OnCord,_engine.CordLoad);
-            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving);
             // Keep both drag points under the fingers as the camera scrolls.
             if (_isDragging && moving) UpdateStroke();
             band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
                 _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
                 _isDragging?ScreenToLogicalU(dragTip):default);
+            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,band.VisibleSpan);
         }
 
         private void HandlePointerInput()
@@ -474,6 +477,12 @@ namespace BlazeRush.Gameplay
 
                 case RunnerActionEvent.WallKickLeft:
                 case RunnerActionEvent.WallKickRight:
+                    if (_engine.InFurnace && !_engine.IsInvincibleRush)
+                    {
+                        arena.Strike(posU,evt==RunnerActionEvent.WallKickLeft ? 1 : -1,sceneClock);
+                        _shakeTimer=.085f;
+                        _shakeIntensity=.075f;
+                    }
                     PlayChordTone(2, 0.5f);
                     iOSHapticsBridge.Play(HapticPreset.GoodBounce);
                     break;
