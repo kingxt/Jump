@@ -17,16 +17,16 @@ namespace BlazeRush.Core
             Inward = inward;
         }
 
-        // The first four faces sit before the wind and forks. Thereafter both
-        // faces repeat with the 800 m rebase, clear of the fork and rivets.
+        // One face per 800 m. After the introductory pair, place each face
+        // beyond the fork, alternating sides across consecutive terrain cycles.
         public static WallRunZone At(float y)
         {
             float h = y - ClimbRoute.StartY;
             if (h < 0) return default;
-            int block = Mathf.FloorToInt(h / 4000);
-            if (block == 0) return new WallRunZone(1800,1000,1);
-            if (block < 4) return new WallRunZone(block*4000+1650,1000,block%2==1 ? -1 : 1);
-            return new WallRunZone(block*4000+150,900,block%2==0 ? -1 : 1);
+            int cycle = Mathf.FloorToInt(h / ClimbRoute.CycleU);
+            int start = cycle == 0 ? 1800 : cycle == 1 ? 1650 : 4150;
+            return new WallRunZone(cycle*ClimbRoute.CycleU+start,cycle < 2 ? 1000 : 900,
+                cycle%2 == 0 ? 1 : -1);
         }
 
         public bool Contains(float y) => Inward != 0 && y >= Start && y < End;

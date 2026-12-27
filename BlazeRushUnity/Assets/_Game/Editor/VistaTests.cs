@@ -94,13 +94,32 @@ namespace BlazeRush.Tests
             }
             Assert.Greater(maxL-minL,24);
             Assert.Greater(maxR-minR,24);
-            for(float y=24260; y<32260; y+=2.5f)
+            for(float y=24260; y<24260+ClimbRoute.RebaseU; y+=2.5f)
             {
                 ClimbRoute.Bounds(y,out float l,out float r);
-                ClimbRoute.Bounds(y+ClimbRoute.CycleU,out float nextL,out float nextR);
+                ClimbRoute.Bounds(y+ClimbRoute.RebaseU,out float nextL,out float nextR);
                 Assert.AreEqual(l,nextL,.01);
                 Assert.AreEqual(r,nextR,.01);
                 Assert.Greater(r-l,140);
+            }
+        }
+
+        [Test]
+        public void WallMarksStayOnOneRowPerScreenAcrossOriginShifts()
+        {
+            foreach(float spacing in new[]{732.8f,896f,989.28f})
+            {
+                float y=spacing*.5f;
+                Assert.AreEqual(y,ClimbArena.WallMarkerY(y,0,spacing),.01f);
+                Assert.AreEqual(y,ClimbArena.WallMarkerY(y+spacing*.49f,0,spacing),.01f);
+                Assert.AreEqual(y+spacing,ClimbArena.WallMarkerY(y+spacing*.51f,0,spacing),.01f);
+                for(float camera=48000;camera<50000;camera+=17)
+                {
+                    float marker=ClimbArena.WallMarkerY(camera,0,spacing);
+                    Assert.LessOrEqual(Mathf.Abs(camera-marker),spacing*.5f+.01f);
+                    float shifted=ClimbArena.WallMarkerY(camera-ClimbRoute.RebaseU,ClimbRoute.RebaseU/10,spacing);
+                    Assert.AreEqual(marker,shifted+ClimbRoute.RebaseU,.01f);
+                }
             }
         }
 

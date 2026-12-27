@@ -17,6 +17,7 @@ namespace BlazeRush.Core
         private bool _requiresCatch;
         private const int FirstGateU = 3500, GateSpacingU = 1000;
         private int _nextCluster, _nextPlate;
+        private const int TrailSpacingU = 400, CoinSpacingU = 38, RivetClearanceU = 56;
         public const int CoinsPerTrail = 5;
         private readonly FlameCrystalItem[] _pickups = new FlameCrystalItem[10 * CoinsPerTrail];
         private readonly BrittleRockPlate[] _gates = new BrittleRockPlate[4];
@@ -37,22 +38,24 @@ namespace BlazeRush.Core
         private void SpawnCluster()
         {
             int i = _nextCluster++;
-            int h = 300 + i * 400;
+            int h = 300 + i * TrailSpacingU;
             var zone = WallRunZone.At(ClimbRoute.StartY+h);
             // Reposition one existing five-coin trail per face. No extra fuel.
             float entry = ClimbRoute.StartY+h-zone.Start;
-            bool alongWall = zone.Inward!=0 && entry>=0 && entry<400;
+            bool alongWall = zone.Inward!=0 && entry>=0 && entry<TrailSpacingU;
             // Keep the lowest crystal clear of the fracture and the stone lip.
             if (h >= FirstGateU && (h-FirstGateU) % GateSpacingU == 0) h += 40;
             // Keep the last coin of a trail below the two sockets and their guide.
-            if (IsRivetShelf(h+400)) h -= 48;
+            float trailY = ClimbRoute.StartY+h;
+            if (IsRivetShelf(h+TrailSpacingU))
+                trailY += TrailSpacingU - BrittleRockPlate.RivetDrop - RivetClearanceU - (CoinsPerTrail-1)*CoinSpacingU;
             // An arc of five coins leads the eye up the lane. Use the local
             // bounds at each height so a bend never buries a coin in rock.
             float lane=Mathf.Sin(i%20 * Mathf.PI * .3f) * (i<4 ? .25f : .82f);
             for (int k=0;k<CoinsPerTrail;k++)
             {
                 var c = _pickups[(i*CoinsPerTrail+k) % _pickups.Length];
-                float y = ClimbRoute.StartY+h+k*38;
+                float y = trailY+k*CoinSpacingU;
                 if (alongWall) y = Mathf.Lerp(zone.Start+280,zone.End-80,k/(float)(CoinsPerTrail-1));
                 GetCorridorBounds(y,out float l,out float r);
                 float bend = 13*Mathf.Sin(k*Mathf.PI/(CoinsPerTrail-1)) * (i%2==0 ? 1 : -1);
@@ -115,12 +118,11 @@ namespace BlazeRush.Core
 
         private void UpdateStream()
         {
-            // Keep floats near the origin even for runs lasting hours. A shift spans exactly
-            // 20 crystal groups and 8 gates. Leave one full cycle below the active geometry.
-            if (PosU.y >= ClimbRoute.StartY + 40000)
+            // Leave a terrain cycle below the runner in the repeating section.
+            if (PosU.y >= ClimbRoute.StartY + 32000 + ClimbRoute.RebaseU)
             {
-                var delta = new Vector2(0, ClimbRoute.CycleU);
-                OffsetMeters += 800;
+                var delta = new Vector2(0, ClimbRoute.RebaseU);
+                OffsetMeters += ClimbRoute.RebaseU / 10;
                 PrevPosU -= delta;
                 PosU -= delta;
                 ChaserYU -= delta.y;
@@ -129,8 +131,8 @@ namespace BlazeRush.Core
                 ActiveCord.PointB -= delta;
                 foreach (var c in Crystals) c.PosU -= delta;
                 foreach (var g in RockPlates) g.Y -= delta.y;
-                _nextCluster -= 20;
-                _nextPlate -= 8;
+                _nextCluster -= ClimbRoute.RebaseU / TrailSpacingU;
+                _nextPlate -= ClimbRoute.RebaseU / GateSpacingU;
             }
             if (_pickups[(_nextCluster * CoinsPerTrail) % _pickups.Length].PosU.y < ChaserYU - 250)
                 SpawnCluster();

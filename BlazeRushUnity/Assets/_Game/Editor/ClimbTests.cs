@@ -123,7 +123,9 @@ namespace BlazeRush.Tests
         {
             var game=Start();
             var gate=game.RockPlates[0];
-            Assert.AreEqual(326,ClimbRoute.Meters(gate.LeftRivet.y,0));
+            Assert.AreEqual(314,ClimbRoute.Meters(gate.LeftRivet.y,0));
+            foreach(var coin in game.Crystals)
+                Assert.GreaterOrEqual(Mathf.Abs(coin.PosU.y-gate.LeftRivet.y),56);
             Assert.AreEqual(350,ClimbRoute.Meters(gate.Y,0));
             for(int i=0;i<3000 && game.PosU.y<gate.LeftRivet.y+30;i++)
             {
@@ -163,7 +165,7 @@ namespace BlazeRush.Tests
         }
 
         [Test]
-        public void TwinLaunchDoublesHeightNotVelocityAndCannotBreakTheNextStone()
+        public void TwinLaunchTriplesHeightNotVelocityAndCannotBreakTheNextStone()
         {
             float Rise(bool charge)
             {
@@ -184,7 +186,7 @@ namespace BlazeRush.Tests
                 for(int i=0;i<200 && game.VelU.y>0;i++) game.StepFixed();
                 return game.PosU.y-a.y;
             }
-            Assert.AreEqual(2f,Rise(true)/Rise(false),.03f);
+            Assert.AreEqual(3f,Rise(true)/Rise(false),.03f);
 
             var game=Start();
             var first=LowRivets(game);

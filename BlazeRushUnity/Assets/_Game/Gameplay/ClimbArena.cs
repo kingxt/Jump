@@ -159,7 +159,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float time,bool guide,bool home,Vector2 runner,
-            ElasticBandView.Footprint span=default,float lavaAge=-1)
+            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
@@ -174,7 +174,7 @@ namespace BlazeRush.Gameplay
                 vista.SetVector("_Cord",new Vector4(span.start.x,span.start.y-cameraY,
                     span.end.x,span.end.y-cameraY));
             }
-            BuildFurnace(game,cameraY,halfHeight,time,furnace);
+            BuildFurnace(game,cameraY,halfHeight,time,furnace,markerSpacing>0 ? markerSpacing : 2*halfHeight);
             z=90;
             if(furnace>0) DrawBasalt(game,cameraY,halfHeight,time,runner,span,furnace);
             // Keep the central lane quiet in the furnace.

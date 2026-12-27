@@ -51,7 +51,7 @@ namespace BlazeRush.Core
         // break impulse still originate at the world position of the latest hit.
         public float CrackOffset { get; private set; }
 
-        public const float RivetDrop = 240f;
+        public const float RivetDrop = 360f;
         public const float RivetRadius = 14f;
         private float rivetCenter, rivetRise;
         public bool HasRivets => rivetCenter > 0 && !IsSmashed;
@@ -582,7 +582,7 @@ namespace BlazeRush.Core
             {
                 // Height scales with speed squared. Keep the existing combo intact
                 // without counting a fixed pair of anchors as a perfect catch.
-                vyOut = Consts.baseBounceSpeedU * kLen * Mathf.Sqrt(2f);
+                vyOut = Consts.baseBounceSpeedU * kLen * Mathf.Sqrt(3f);
                 OnActionEvent?.Invoke(RunnerActionEvent.BounceGood, hit.HitPointU, 0);
             }
             else if (hit.IsPerfect)

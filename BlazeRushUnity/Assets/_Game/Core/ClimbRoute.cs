@@ -5,9 +5,11 @@ namespace BlazeRush.Core
     // All distances inside the simulation are in u. An 800 m cycle is exactly 8000 u.
     public static class ClimbRoute
     {
-        public const int Version = 5;
+        public const int Version = 6;
         public const int StartY = 260;
         public const int CycleU = 8000;
+        // Preserve the left/right wall sequence as the world origin shifts.
+        public const int RebaseU = 2 * CycleU;
         public const int CliffStep = 10;
         static readonly Vector2[] cliffs = BuildCliffs();
 

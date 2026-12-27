@@ -71,8 +71,13 @@ namespace BlazeRush.Gameplay
             {
                 // Keep each course's scores in its own slot. Carry over the
                 // runner, tutorial and preferences from the newest prior save.
-                string previous=PlayerPrefs.HasKey("Blaze.Climb.v4") ? "Blaze.Climb.v4" : "Blaze.Climb.v3";
-                if(PlayerPrefs.HasKey(previous)) JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(previous), records);
+                for(int version=ClimbRoute.Version-1;version>=3;version--)
+                {
+                    string previous="Blaze.Climb.v"+version;
+                    if(!PlayerPrefs.HasKey(previous)) continue;
+                    JsonUtility.FromJsonOverwrite(PlayerPrefs.GetString(previous),records);
+                    break;
+                }
                 records.best=records.weekly=records.confirmed=0;
             }
             records.opened = Mathf.Clamp(records.opened,1,_config.levels.Count);
@@ -380,7 +385,8 @@ namespace BlazeRush.Gameplay
             // Reveal the outer rock faces without altering the logical track or input rays.
             float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
             if(moving) wallZoom=Mathf.Lerp(wallZoom,_engine.WallRunning?1:0,1-Mathf.Exp(-9*dt));
-            float half=Mathf.Max(320,180/(w*aspect))*framing*(1+.065f*wallZoom);
+            float baseHalf=Mathf.Max(320,180/(w*aspect))*framing;
+            float half=baseHalf*(1+.065f*wallZoom);
             _mainCam.orthographicSize=half*.02f;
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
             if(moving)
@@ -429,7 +435,8 @@ namespace BlazeRush.Gameplay
             if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
                 _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
                 _isDragging?ScreenToLogicalU(dragTip):default);
-            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,band.VisibleSpan,InLava ? lavaAge : -1);
+            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,
+                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
         }
 
         private void HandlePointerInput()

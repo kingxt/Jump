@@ -138,7 +138,16 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        void BuildFurnace(BlazePhysicsEngine game,float camera,float half,float clock,float weight)
+        // Select a single row on both cliffs. Use the unzoomed viewport so
+        // the marks stay attached to the rock when the runner starts a wall run.
+        public static float WallMarkerY(float camera,int offsetMeters,float spacing)
+        {
+            double origin=offsetMeters*10d;
+            double row=System.Math.Floor((origin+camera)/spacing);
+            return (float)((row+.5)*spacing-origin);
+        }
+
+        void BuildFurnace(BlazePhysicsEngine game,float camera,float half,float clock,float weight,float markerSpacing)
         {
             furnaceRenderer.enabled=weight>0;
             if(weight<=0) return;
@@ -150,6 +159,10 @@ namespace BlazeRush.Gameplay
                 game.Endless ? zone.Inward : 0,game.WallRunning ? 1 : 0));
             furnaceMaterial.SetVector("_Strike",new Vector4(strike.y,inward,
                 Mathf.Clamp01(1-(clock-strikeTime)/.32f),0));
+            float markerY=WallMarkerY(camera,game.OffsetMeters,markerSpacing);
+            game.GetCorridorBounds(markerY,out float ml,out float mr);
+            float margin=.5f*markerSpacing-Mathf.Abs(markerY-camera);
+            furnaceMaterial.SetVector("_WallMark",new Vector4(markerY,Mathf.SmoothStep(0,1,margin/30),0,0));
             rock.Clear(); stoneUV.Clear(); faces.Clear();
             const int step=ClimbRoute.CliffStep;
             float lo=Mathf.Floor((camera-half-60)/step)*step;
@@ -157,9 +170,6 @@ namespace BlazeRush.Gameplay
             for(float y=lo;y<=hi+step;y+=step)
             {
                 game.GetCorridorBounds(y,out float l,out float r);
-                // Keep each pair of arrows upright across the uneven edge.
-                float markerY=Mathf.Round(y/100)*100;
-                game.GetCorridorBounds(markerY,out float ml,out float mr);
                 WallRow(l,y,1,y>lo,ml);
                 WallRow(r,y,-1,y>lo,mr);
             }

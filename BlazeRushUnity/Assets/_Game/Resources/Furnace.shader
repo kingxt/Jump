@@ -21,6 +21,7 @@ Shader "BlazeRush/Furnace"
             float _Clock, _Fade;
             float4 _Strike; // contact Y, inward direction, remaining intensity
             float4 _WallFace; // bottom, top, inward sign, running
+            float4 _WallMark; // shared row height and edge fade
             struct V { float4 pos:POSITION; float4 uv:TEXCOORD0; };
             struct P { float4 pos:SV_POSITION; float4 uv:TEXCOORD0; };
             P vert(V v)
@@ -60,15 +61,15 @@ Shader "BlazeRush/Furnace"
                 stone+=half3(.54,.30,.042)*heat*(1-smoothstep(.009,.05,seam));
 
                 // Inset climbing marks and impact light stay on the rock.
-                float y=(frac(h/200)-.5)*200;
+                float y=i.uv.y-_WallMark.x;
                 float dx=abs(i.uv.w-14);
                 float mark=abs(abs(y+dx*.66)-4.3);
                 float hit=step(.5,side*_Strike.y)*_Strike.z*saturate(1-abs(i.uv.y-_Strike.x)/70);
-                float plate=1-smoothstep(8,18,abs(y)+dx*.6);
+                float plate=(1-smoothstep(8,18,abs(y)+dx*.6))*_WallMark.y;
                 stone=lerp(stone,half3(.07,.18,.21),plate*.76);
                 stone+=half3(.04,.15,.13)*plate;
                 float chevron=(1-smoothstep(1.05,1.82,mark))*(1-smoothstep(6,7,dx));
-                stone=lerp(stone,half3(.47,.94,.91),chevron);
+                stone=lerp(stone,half3(.47,.94,.91),chevron*_WallMark.y);
                 // Smooth obsidian with upward-flowing turquoise seams. Use the
                 // same height interval and side as the playable wall.
                 float d=i.uv.y-_WallFace.x;

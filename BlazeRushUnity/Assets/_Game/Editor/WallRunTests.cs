@@ -32,7 +32,7 @@ namespace BlazeRush.Tests
         }
 
         [TestCase(180,1)]
-        [TestCase(565,-1)]
+        [TestCase(965,-1)]
         public void WallFollowsTheProfileThenLaunchesOnce(int start,int inward)
         {
             var game=Approach(start,inward);
@@ -61,6 +61,40 @@ namespace BlazeRush.Tests
             for(int i=0;i<130 && game.VelU.y>0;i++) game.StepFixed();
             Assert.AreEqual(400,game.PosU.y-zone.End,7);
             Assert.AreEqual(1,exits);
+        }
+
+        [Test]
+        public void FirstWallLeadsIntoTheLoweredRivets()
+        {
+            var game=Approach(180,1);
+            for(int i=0;i<300 && (game.WallRunning || game.VelU.y>0);i++) game.StepFixed();
+            var gate=game.RockPlates[0];
+            Assert.AreEqual(360f,gate.Y-gate.LeftRivet.y);
+            Assert.Greater(game.PosU.y,gate.LeftRivet.y);
+            Assert.IsFalse(gate.IsCracked || gate.IsSmashed);
+            Assert.AreSame(gate,game.SetOrUpdateCord(gate.LeftRivet,gate.RightRivet).RivetGate);
+            for(int i=0;i<300 && !gate.IsSmashed;i++) game.StepFixed();
+            Assert.IsTrue(gate.IsSmashed && !gate.IsCracked);
+            for(int i=0;i<200 && game.VelU.y>0;i++) game.StepFixed();
+            Assert.That(game.PeakMeters,Is.InRange(412,416));
+        }
+
+        [Test]
+        public void EachTerrainCycleHasOneWallAndAlternatesSides()
+        {
+            int count=0,previous=0;
+            for(int m=0;m<4800;m++)
+            {
+                float y=ClimbRoute.StartY+m*10;
+                var zone=WallRunZone.At(y);
+                if(zone.Start!=y) continue;
+                Assert.AreEqual(count%2==0 ? 1 : -1,zone.Inward);
+                if(count>0) Assert.GreaterOrEqual(m-previous,780);
+                if(count>=3) Assert.AreEqual(800,m-previous);
+                previous=m;
+                count++;
+            }
+            Assert.AreEqual(6,count);
         }
 
         [Test]
@@ -135,12 +169,12 @@ namespace BlazeRush.Tests
         [Test]
         public void ZonesRepeatAtTheRebaseAndAvoidRivetsForksAndShelves()
         {
-            for(int h=24000;h<32000;h+=10)
+            for(int h=24000;h<24000+ClimbRoute.RebaseU;h+=10)
             {
                 float y=ClimbRoute.StartY+h;
                 var zone=WallRunZone.At(y);
-                var repeat=WallRunZone.At(y+ClimbRoute.CycleU);
-                Assert.AreEqual(zone.Start+ClimbRoute.CycleU,repeat.Start);
+                var repeat=WallRunZone.At(y+ClimbRoute.RebaseU);
+                Assert.AreEqual(zone.Start+ClimbRoute.RebaseU,repeat.Start);
                 Assert.AreEqual(zone.Inward,repeat.Inward);
                 if(zone.Contains(y)) Assert.IsFalse(ClimbRoute.Fork(y));
             }
