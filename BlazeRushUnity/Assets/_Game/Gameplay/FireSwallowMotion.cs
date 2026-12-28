@@ -9,6 +9,8 @@ namespace BlazeRush.Gameplay
         readonly Transform hips, chest, head, compass;
         readonly RunnerId runner;
         readonly Transform sealFingers;
+        readonly Transform tail, tailTip, needle;
+        bool Hopper => runner==RunnerId.Dongdong;
         readonly Transform[,] tails = new Transform[2,6];
         readonly Side[] sides = new Side[2];
         readonly SkinnedMeshRenderer skin;
@@ -21,7 +23,7 @@ namespace BlazeRush.Gameplay
 
         sealed class Side
         {
-            public Transform arm, elbow, wrist, thigh, knee, foot, wing;
+            public Transform arm, elbow, wrist, thigh, knee, foot, wing, ear, puff;
         }
 
         public FireSwallowMotion(SkinnedMeshRenderer renderer, RunnerId runner)
@@ -31,6 +33,10 @@ namespace BlazeRush.Gameplay
             var bones = skin.bones;
             Transform Joint(string name) => System.Array.Find(bones, b => b.name == name);
             hips = Joint("Hips"); chest = Joint("Chest"); head = Joint("Head"); compass = Joint("Core");
+            if(Hopper)
+            {
+                tail=Joint("Tail"); tailTip=Joint("TailTip"); needle=Joint("Needle");
+            }
             if(runner==RunnerId.Saku) sealFingers=Joint("SealFingers");
             for (int i=0; i<2; i++)
             {
@@ -40,6 +46,12 @@ namespace BlazeRush.Gameplay
                     thigh=Joint("Thigh"+side), knee=Joint("Shin"+side), foot=Joint("Foot"+side),
                     wing=Joint("Wing"+side)
                 };
+                if(Hopper)
+                {
+                    sides[i].ear=Joint("Ear"+side);
+                    sides[i].puff=Joint("Puff"+side);
+                    continue;
+                }
                 for (int j=0; j<6; j++) tails[i,j] = Joint($"Scarf{i}_{j}");
             }
             Reset();
@@ -57,11 +69,11 @@ namespace BlazeRush.Gameplay
             void Mid(Transform a,Transform b,float radius) =>
                 body.Add(Project((a.position+b.position)*.5f),radius*scale);
 
-            Joint(hips,.075f);
+            Joint(hips,Hopper ? .123f : .075f);
             Joint(chest,.08f);
             Mid(chest,head,.085f);
             Joint(head,.065f);
-            body.Add(Project(head.TransformPoint(0,.08f,0)),.083f*scale);
+            body.Add(Project(head.TransformPoint(0,Hopper ? .127f : .08f,0)),(Hopper ? .119f : .083f)*scale);
             foreach (var limb in sides)
             {
                 Joint(limb.arm,.035f);
@@ -116,6 +128,24 @@ namespace BlazeRush.Gameplay
             t.localRotation=Quaternion.Slerp(t.localRotation,Quaternion.Euler(x,y,z),weight);
         }
 
+        // Let the ears lag the landing and curl the tail clear of the spring.
+        void PoseHopper(float wind,float press,float yaw,float burst,int wall,float follow)
+        {
+            float beat=Mathf.Sin(time*5);
+            Rotate(tail,-14*wind+5*beat,yaw+9*beat,0,follow);
+            Rotate(tailTip,-21*wind+10*Mathf.Sin(time*5-1),0,0,follow);
+            Rotate(needle,0,0,-36+18*beat-30*burst,follow);
+            for(int i=0;i<2;i++)
+            {
+                int s=i*2-1;
+                var limb=sides[i];
+                float flick=Mathf.Sin(time*6-i*1.5f);
+                float fold=wall==s ? 28 : 0;
+                Rotate(limb.ear,wind*17+fold+5*flick,s*(7*flick-8),-s*(press*26+5*flick),follow);
+                limb.puff.localScale=Vector3.one*Mathf.Max(.001f,burst);
+            }
+        }
+
         // The selection screen presents the same skin at rest. Reset all animated
         // joints when leaving, even if the following page has a frozen clock.
         public void Preview(float dt)
@@ -125,6 +155,7 @@ namespace BlazeRush.Gameplay
             float wave=Mathf.Sin(time*2.4f);
             float turn=Ease(0,.76f,time);
             bool mio=runner==RunnerId.Mio;
+            float greet=Hopper ? Ease(.72f,1.16f,time)*(1-Ease(2.3f,2.77f,time)) : 0;
             float seal=runner==RunnerId.Saku ? Ease(.56f,1.02f,time)*(1-Ease(2.4f,2.9f,time)) : 0;
             if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68*(1-seal));
             float listen=mio ? Ease(.65f,1.1f,time)*(1-Ease(1.8f,2.35f,time)) : 0;
@@ -132,6 +163,11 @@ namespace BlazeRush.Gameplay
             hips.localRotation=Quaternion.Euler(0,360*turn-16+wave*4,0);
             chest.localRotation=Quaternion.Euler(wave*1.6f,3,-2);
             head.localRotation=Quaternion.Euler((mio?2:6)+wave*2-5*seal,8,-3-10*listen+5*seal);
+            if(Hopper)
+            {
+                head.localRotation=Quaternion.Euler(wave*2,10,-6*greet);
+                PoseHopper(0,0,-45,0,0,1);
+            }
             compass.localScale=Vector3.one;
             for(int i=0;i<2;i++)
             {
@@ -151,6 +187,15 @@ namespace BlazeRush.Gameplay
                 limb.knee.localRotation=Quaternion.Euler(-5,0,0);
                 limb.foot.localRotation=Quaternion.Euler(0,-s*10,0);
                 limb.wing.localScale=Vector3.one*.001f;
+                if(Hopper)
+                {
+                    float raise=i==1 ? greet : 0;
+                    limb.arm.localRotation=Quaternion.Euler(9+15*raise,0,s*(6+73*raise));
+                    limb.elbow.localRotation=Quaternion.Euler(6+10*raise,0,s*raise*(37+17*Mathf.Sin(time*13)));
+                    float tap=Mathf.Max(0,Mathf.Cos((time-1.4f)*16))*greet;
+                    limb.foot.localRotation=Quaternion.Euler(i==0 ? tap*16 : 0,-s*9,0);
+                    continue;
+                }
                 for(int j=0;j<6;j++)
                 {
                     float ripple=Mathf.Sin(time*4-j*.9f+i)*6;
@@ -174,7 +219,10 @@ namespace BlazeRush.Gameplay
             float cycle=distance/(2*BlazePhysicsEngine.WallStride);
             float bob=Mathf.Cos(cycle*4*Mathf.PI);
             float unitsPerLocal=skin.transform.lossyScale.x*Configs.ConfigLoader.WORLD_TO_U;
-            float depth=WallRunZone.HipInset/unitsPerLocal-.072f;
+            // Hopper's thigh starts .138 below the pelvis, with two .15 leg segments.
+            float depth=WallRunZone.HipInset/unitsPerLocal-.072f-(Hopper ? .138f : 0);
+            float legLength=Hopper ? .30f : .438f;
+            if(Hopper) PoseHopper(.6f,0,-34*inward,0,inward,follow);
             offset=0;
             heading=inward;
             descent=sail=0;
@@ -192,8 +240,8 @@ namespace BlazeRush.Gameplay
                 float reach=BlazePhysicsEngine.WallStride*.15f/unitsPerLocal;
                 float forward=phase<=.15f ? reach*(1-2*phase/.15f) :
                     reach*(-Mathf.Cos(recover*Mathf.PI)-.43f*Mathf.Sin(recover*Mathf.PI*2));
-                float drop=depth-.20f*Mathf.Sin(recover*Mathf.PI)-.016f*bob;
-                float bend=Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(drop*drop+forward*forward)/.438f))*Mathf.Rad2Deg;
+                float drop=depth-(Hopper ? .136f : .20f)*Mathf.Sin(recover*Mathf.PI)-.016f*bob;
+                float bend=Mathf.Acos(Mathf.Clamp01(Mathf.Sqrt(drop*drop+forward*forward)/legLength))*Mathf.Rad2Deg;
                 float thigh=Mathf.Atan2(forward,drop)*Mathf.Rad2Deg+bend;
                 int s=i*2-1;
                 limb.thigh.localRotation=Quaternion.Euler(thigh,0,s*3);
@@ -204,6 +252,7 @@ namespace BlazeRush.Gameplay
                 Rotate(limb.elbow,82+16*swing,0,-s*8,follow);
                 Rotate(limb.wrist,7,0,0,follow);
                 limb.wing.localScale=Vector3.one*.001f;
+                if(Hopper) continue;
                 for(int j=0;j<6;j++)
                 {
                     float wave=Mathf.Sin(time*21-j*1.14f+i)*7;
@@ -259,7 +308,14 @@ namespace BlazeRush.Gameplay
             if(exit && t<1) hips.localRotation=Quaternion.Slerp(wallTransition,hips.localRotation,Ease(0,.36f,t));
             float twist=(1-descent)*heading;
             Rotate(chest,-9-10*descent-23*press+12*sail,-6*twist+24*tuck,5*twist+wave*2,follow);
-            Rotate(head,showcase?18:23-15*descent+10*sail-26*tuck,heading*(showcase?36:19),-4*heading,follow);
+            if(Hopper)
+            {
+                float burst=spin ? Ease(0,.13f,t)*(1-Ease(.18f,.57f,t)) : 0;
+                PoseHopper(air-sail*.4f,press,-heading*28,burst,0,follow);
+            }
+            float look=showcase ? 18 : 23-15*descent+10*sail-26*tuck;
+            if(Hopper) look=showcase ? 10 : 15-5*descent-13*sail-11*tuck;
+            Rotate(head,look,heading*(showcase?36:19),-4*heading,follow);
 
             for(int i=0;i<2;i++)
             {
@@ -307,6 +363,13 @@ namespace BlazeRush.Gameplay
                 spread=Mathf.Lerp(spread,leading?21:13,sail);
                 thigh=Mathf.Lerp(thigh,leading?36:-16,sail);
                 knee=Mathf.Lerp(knee,leading?-61:-5,sail);
+                if(Hopper)
+                {
+                    // Sweep past the outer edge of the cheeks when raising a paw.
+                    spread+=53*Ease(35,78,a);
+                    a=Mathf.Min(a,104);
+                    elbow=Mathf.Min(elbow,51);
+                }
                 Rotate(limb.arm,a,0,s*spread,follow);
                 Rotate(limb.elbow,elbow,0,-s*8,follow);
                 Rotate(limb.wrist,5,0,s*5,follow);
@@ -315,6 +378,7 @@ namespace BlazeRush.Gameplay
                 Rotate(limb.foot,foot,-s*7,0,follow);
                 limb.wing.localScale=Vector3.one*Mathf.Max(.001f,sail);
                 limb.wing.localRotation=Quaternion.Euler(0,-s*13,s*(-64*(1-sail)+3*wave));
+                if(Hopper) continue;
                 // Two flexible tails with delayed waves. Wind follows vertical speed.
                 for (int j=0;j<6;j++)
                 {
@@ -339,7 +403,7 @@ namespace BlazeRush.Gameplay
                 hips.localPosition=new Vector3(0,offset,0);
             }
             float charge=showcase ? .3f : Mathf.Max(armor ? .5f : 0, sail);
-            if(runner==RunnerId.Saku && spin) charge=Mathf.Max(charge,1-Ease(.17f,.75f,t));
+            if((runner==RunnerId.Saku || Hopper) && spin) charge=Mathf.Max(charge,1-Ease(.17f,.75f,t));
             compass.localScale=Vector3.one*(1+charge*(.13f+wave*.1f));
             properties.SetFloat(Charge,Mathf.Max(load,charge));
             skin.SetPropertyBlock(properties);

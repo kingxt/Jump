@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 208" width="960" height="624">
+<title>咚咚 · 云朵气压计</title>
+<defs>
+  <linearGradient id="gold" x1=".26" y1="0" x2=".62" y2="1">
+    <stop stop-color="#ffffcd"/><stop offset=".28" stop-color="#ffe97b"/><stop offset=".58" stop-color="#ffbf28"/><stop offset="1" stop-color="#df610b"/>
+  </linearGradient>
+  <linearGradient id="sky" x1=".3" y1="0" x2=".52" y2="1">
+    <stop stop-color="#193880"/><stop offset=".52" stop-color="#147ee2"/><stop offset="1" stop-color="#36e7ed"/>
+  </linearGradient>
+  <linearGradient id="pearl" x2=".16" y2="1">
+    <stop stop-color="#ffffff"/><stop offset=".54" stop-color="#ebfbff"/><stop offset="1" stop-color="#8db9ef"/>
+  </linearGradient>
+  <linearGradient id="cobalt" x2=".18" y2="1">
+    <stop stop-color="#67ffff"/><stop offset=".35" stop-color="#3976f7"/><stop offset="1" stop-color="#172475"/>
+  </linearGradient>
+  <g id="curl" stroke="#131b45" stroke-linejoin="round">
+    <path fill="url(#cobalt)" stroke-width="6" d="M119 85C83 109 42 116 13 88Q25 135 64 131L42 137Q64 163 102 145L96 161Q123 159 137 129Z"/>
+    <path fill="#7df8ff" stroke="none" d="M23 103Q41 129 89 111Q57 139 23 103M57 139L94 127Q77 146 57 139"/>
+    <path fill="url(#pearl)" stroke-width="6" d="M111 93Q105 56 78 60Q56 60 51 81C23 59 2 91 26 108Q41 120 79 107Q99 102 111 93Z"/>
+    <path fill="#fff" stroke="none" d="M20 95Q26 76 51 88Q32 84 20 95M58 86Q69 52 93 72Q69 69 58 86"/>
+    <path fill="#7ca4d9" stroke="none" d="M52 100Q81 103 80 88Q72 100 52 100"/>
+  </g>
+  <path id="tick" d="M160 51V58" stroke-linecap="round" stroke="#f4ffff" stroke-width="4"/>
+</defs>
+<use xlink:href="#curl"/><use xlink:href="#curl" transform="translate(320 0) scale(-1 1)"/>
+<rect x="145" y="9" width="30" height="23" rx="6" fill="url(#gold)" stroke="#131b45" stroke-width="5"/>
+<circle cx="160" cy="107" r="83" fill="#131b45"/>
+<circle cx="160" cy="106" r="77" fill="url(#gold)"/>
+<path fill="#fffddb" d="M91 98A69 69 0 0 1 220 69A76 76 0 0 0 91 98Z"/>
+<circle cx="160" cy="107" r="64" fill="#a45222"/>
+<circle cx="160" cy="109" r="62" fill="url(#sky)" stroke="#162657" stroke-width="5"/>
+<path fill="#47ccfc" opacity=".35" d="M110 110Q121 50 171 58Q128 73 110 110"/>
+<use xlink:href="#tick" transform="rotate(-75 160 107)"/>
+<use xlink:href="#tick" transform="rotate(-50 160 107)"/>
+<use xlink:href="#tick" transform="rotate(-25 160 107)"/>
+<use xlink:href="#tick"/>
+<use xlink:href="#tick" transform="rotate(25 160 107)"/>
+<use xlink:href="#tick" transform="rotate(50 160 107)"/>
+<use xlink:href="#tick" transform="rotate(75 160 107)"/>
+<path fill="#1466ad" d="M130 145Q109 141 116 124Q120 113 135 115C136 85 173 81 179 112C205 105 213 142 189 145Z"/>
+<path fill="url(#pearl)" d="M130 140Q109 136 116 119Q120 108 135 110C136 80 173 76 179 107C205 100 213 137 189 140Z"/>
+<path fill="#fff" d="M121 126Q120 114 138 115Q140 86 161 93Q144 95 141 120Q128 116 121 126"/>
+<path fill="#172958" d="M142 134L153 105L196 73L169 118L142 134Z"/>
+<path fill="#ff5329" d="M147 128L156 107L192 77L165 116Z"/>
+<path fill="#ffb557" d="M155 110L192 77L161 114Z"/>
+<circle cx="160" cy="112" r="11" fill="#182351"/>
+<circle cx="160" cy="112" r="7" fill="url(#gold)"/>
+<circle cx="158" cy="110" r="2" fill="white"/>
+<path fill="#efffff" d="M133 151Q160 160 187 149Q165 166 133 151"/>
+<circle cx="160" cy="176" r="3.8" fill="#783522"/>
+<circle cx="160" cy="175" r="2.4" fill="#ffc953"/>
+</svg>

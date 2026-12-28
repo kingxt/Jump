@@ -10,7 +10,7 @@ namespace BlazeRush.Gameplay
         public string regularFont, boldFont;
         public string gameTitle, strapline, tagline, best, weekly, start;
         public string challenge, rankings, characters, practice;
-        public string kane, fireSwallow, mio, echoBat, saku, moonCrow, selected;
+        public string kane, fireSwallow, mio, echoBat, saku, moonCrow, dongdong, cloudHopper, selected;
         public string paused, height, markers, resume, abandon;
         public string practiceOver, summit, rivalPassed, record, complete, lava;
         public string unranked, ahead, remaining, streak, ranked, next, checkpoint, retry;

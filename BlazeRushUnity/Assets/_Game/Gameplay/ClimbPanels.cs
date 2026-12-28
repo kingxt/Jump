@@ -132,23 +132,28 @@ namespace BlazeRush.Gameplay
 
         private void RunnerCard(float x,float y,RunnerId id,string portrait,string name,string title)
         {
-            var hit=At(x,y,90,100);
+            var hit=At(x,y,67,100);
             if(ClickArea(hit)) ChooseRunner(id);
             bool selected=records.runner==id;
-            Color accent=id==RunnerId.Kane ? Gold : id==RunnerId.Mio ? Mint : new Color32(206,244,73,255);
+            Color accent=id==RunnerId.Kane ? Gold : id==RunnerId.Mio ? Mint :
+                id==RunnerId.Saku ? new Color32(206,244,73,255) : new Color32(108,202,255,255);
             if(Pressed(hit)) y+=1;
-            Panel(At(x,y,90,100),selected?accent:new Color32(75,83,112,255),10);
-            Panel(At(x,y,86,96),selected?Color.Lerp(Ink,accent,.13f):Tile,8);
-            PanelArt.Draw(portrait,At(x,y-19,56,56));
-            DisplayText(At(x,y+19,80,22),name,16,Color.white);
-            Label(At(x,y+37,81,16),title,11,selected?accent:Fog,true);
+            Panel(At(x,y,67,100),selected?accent:new Color32(75,83,112,255),10);
+            Panel(At(x,y,63,96),selected?Color.Lerp(Ink,accent,.13f):Tile,8);
+            PanelArt.Draw(portrait,At(x,y-19,54,54));
+            DisplayText(At(x,y+18,61,22),name,15,Color.white);
+            Label(At(x,y+37,61,16),title,11,selected?accent:Fog,true);
             if(selected)
             {
-                Panel(At(x+30,y-35,16,16),accent,8);
+                var badge=At(x+23,y-39,16,16);
+                Panel(badge,accent,8);
+                // Center the rotated tick's outline on the badge, including the pressed offset.
+                var center=badge.center;
+                float unit=badge.width/16;
                 Matrix4x4 saved=GUI.matrix;
-                GUIUtility.RotateAroundPivot(-45,hit.center+new Vector2(30,-35)*U);
-                Panel(At(x+29,y-33,9,2),Ink,1);
-                Panel(At(x+25.5f,y-35,2,5),Ink,1);
+                GUIUtility.RotateAroundPivot(-45,center);
+                Panel(new Rect(center.x-3.5f*unit,center.y-.25f*unit,9*unit,2*unit),Ink,1);
+                Panel(new Rect(center.x-3.5f*unit,center.y-3.75f*unit,2*unit,5.5f*unit),Ink,1);
                 GUI.matrix=saved;
             }
         }
@@ -165,9 +170,10 @@ namespace BlazeRush.Gameplay
             DisplayText(At(0,logo,198,61),Copy.characters,36,Ivory,true);
             float y=CharacterTrayY;
             PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
-            RunnerCard(-97,y+62,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
-            RunnerCard(0,y+62,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
-            RunnerCard(97,y+62,RunnerId.Saku,"Portrait-Saku",Copy.saku,Copy.moonCrow);
+            RunnerCard(-108,y+62,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
+            RunnerCard(-36,y+62,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
+            RunnerCard(36,y+62,RunnerId.Saku,"Portrait-Saku",Copy.saku,Copy.moonCrow);
+            RunnerCard(108,y+62,RunnerId.Dongdong,"Portrait-Dongdong",Copy.dongdong,Copy.cloudHopper);
             if(Primary(y+155,Copy.start)) StartRun(null,!records.tutorialDone);
             var back=At(0,y+212,220,44);
             if(ClickArea(back)) Home();

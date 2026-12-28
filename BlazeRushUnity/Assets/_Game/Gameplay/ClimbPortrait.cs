@@ -1,3 +1,4 @@
+using BlazeRush.Core;
 using UnityEngine;
 
 namespace BlazeRush.Gameplay
@@ -87,6 +88,7 @@ namespace BlazeRush.Gameplay
                 closeUp=true;
             }
 
+            bool hopper=_kaneView.Current==RunnerId.Dongdong;
             float top, bottom, width, scale, pelvis;
             if(selecting)
             {
@@ -97,7 +99,8 @@ namespace BlazeRush.Gameplay
                 bottom=CharacterTrayY+14;
                 width=360;
                 float full=(bottom-top-64)/1.1f;
-                float bust=Mathf.Min(675,(bottom-top-16)/.435f);
+                float framing=hopper ? .68f : .435f;
+                float bust=Mathf.Min(675,(bottom-top-16)/framing);
                 scale=Mathf.Lerp(full,bust,t);
                 pelvis=Mathf.Lerp(bottom-40-.51f*full,top+12+.59f*bust,t);
             }
@@ -107,8 +110,8 @@ namespace BlazeRush.Gameplay
                 top=Mathf.Max(-243,89-half)+94;
                 bottom=Mathf.Min(80,half-256)-6;
                 width=272;
-                scale=Mathf.Min(199,(bottom-top-19)/.99f);
-                pelvis=(top+bottom)*.5f+.055f*scale+Mathf.Sin(sceneClock*2)*4;
+                scale=Mathf.Min(199,(bottom-top-19)/(hopper ? 1.08f : .99f));
+                pelvis=(top+bottom)*.5f+(hopper ? .028f : .055f)*scale+Mathf.Sin(sceneClock*2)*4;
             }
             portraitRect=R(-width*.5f,top,width,bottom-top);
             // Supersample smaller screens while bounding the size of the MSAA target.

@@ -31,6 +31,7 @@ namespace BlazeRush.Gameplay
             string prefabName;
             switch (runner)
             {
+                case RunnerId.Dongdong: prefabName="DongdongCloudHopper"; break;
                 case RunnerId.Saku: prefabName="SakuMoonCrow"; break;
                 case RunnerId.Mio: prefabName="MioEchoBat"; break;
                 default: runner=RunnerId.Kane; prefabName="KaneFireSwallow"; break;
