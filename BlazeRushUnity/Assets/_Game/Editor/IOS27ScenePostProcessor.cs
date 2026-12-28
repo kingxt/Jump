@@ -39,6 +39,12 @@ done";
         {
             if (target != BuildTarget.iOS) return;
 
+            // Unity's default portrait storyboards already use full-screen aspect fill.
+            // Keep their constraints and replace the placeholder images on every export.
+            string launchArt = Path.Combine(UnityEngine.Application.dataPath, "_Game/Launch/Mio.png");
+            File.Copy(launchArt, Path.Combine(pathToBuiltProject, "LaunchScreen-iPhonePortrait.png"), true);
+            File.Copy(launchArt, Path.Combine(pathToBuiltProject, "LaunchScreen-iPad.png"), true);
+
             // 1. Link CoreHaptics.framework into UnityFramework target
             string pbxPath = PBXProject.GetPBXProjectPath(pathToBuiltProject);
             var pbx = new PBXProject();
