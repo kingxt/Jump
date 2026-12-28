@@ -62,7 +62,7 @@ namespace BlazeRush.Gameplay
 
         public static float FurnaceWeight(BlazePhysicsEngine game) => game.InFurnace ? 1 : 0;
 
-        int DrawVista(BlazePhysicsEngine game, float cameraY, float halfHeight, float time)
+        int DrawVista(BlazePhysicsEngine game, float cameraY, float halfHeight, float extent, float time)
         {
             int zone = game.InFurnace ? 0 : Mathf.Clamp(game.Level.chapter-1,1,2);
             if (zone != current)
@@ -78,8 +78,8 @@ namespace BlazeRush.Gameplay
             vista.SetVector("_View",new Vector4(cameraY,2*halfHeight,drift,height+ClimbRoute.StartY));
             vista.SetFloat("_Clock",time);
             z=115;
-            V(-60,cameraY-halfHeight-80,0); V(420,cameraY-halfHeight-80,0);
-            V(420,cameraY+halfHeight+80,0); V(-60,cameraY+halfHeight+80,0);
+            V(180-extent,cameraY-halfHeight-80,0); V(180+extent,cameraY-halfHeight-80,0);
+            V(180+extent,cameraY+halfHeight+80,0); V(180-extent,cameraY+halfHeight+80,0);
             return zone==0 ? 0xffa747 : zone==1 ? 0x66eaff : 0xf7bcff;
         }
 
@@ -160,12 +160,14 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float time,bool guide,bool home,Vector2 runner,
+        public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float halfWidth,float time,bool guide,bool home,Vector2 runner,
             ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
-            int amber=DrawVista(game,cameraY,halfHeight,time);
+            // Allow for horizontal camera shake during impacts and rushes.
+            float extent=Mathf.Max(240,halfWidth+12);
+            int amber=DrawVista(game,cameraY,halfHeight,extent,time);
             vista.SetFloat("_InRun",home ? 0 : 1);
             float furnace=FurnaceWeight(game);
             if(furnace>0)
@@ -235,11 +237,11 @@ namespace BlazeRush.Gameplay
             if(game.IsInvincibleRush && lavaAge<0) DrawRush(game,runner,time);
             if(game.InFurnace)
             {
-                if(!home && game.ChaserYU+132>lo) DrawLava(game,lo,lavaAge);
+                if(!home && game.ChaserYU+132>lo) DrawLava(game,lo,lavaAge,extent);
                 DrawFootfalls(time);
                 DrawStrike(time);
             }
-            else DrawGuardian(game.ChaserYU,lo);
+            else DrawGuardian(game.ChaserYU,lo,Mathf.Max(280,extent));
             if(guide && !game.ActiveCord.IsActive && lavaAge<0)
                 for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
             mesh.Clear();
@@ -252,11 +254,11 @@ namespace BlazeRush.Gameplay
             mesh.SetTriangles(runeIndices,4);
         }
 
-        void DrawGuardian(float jaws,float lo)
+        void DrawGuardian(float jaws,float lo,float extent)
         {
             z=48;
-            Face(-100,460,-100,460,lo,jaws-lo-26,0x730e20,0xff4823);
-            Box(-100,jaws-48,560,26,0x421825);
+            Face(180-extent,180+extent,180-extent,180+extent,lo,jaws-lo-26,0x730e20,0xff4823);
+            Box(180-extent,jaws-48,2*extent,26,0x421825);
             for(int i=0;i<15;i++)
             {
                 float x=i*24;
@@ -297,7 +299,7 @@ namespace BlazeRush.Gameplay
             }
         }
 
-        void DrawLava(BlazePhysicsEngine game,float bottom,float age)
+        void DrawLava(BlazePhysicsEngine game,float bottom,float age,float extent)
         {
             float x=game.PosU.x,y=game.ChaserYU;
             if(age<0 && game.Boulder.Phase==BoulderPhase.Splash && game.Boulder.Age<.72f &&
@@ -307,7 +309,7 @@ namespace BlazeRush.Gameplay
                 age=game.Boulder.Age;
             }
             heat.SetVector("_Surface",new Vector4(x,y,age,0));
-            HeatQuad(-60,420,bottom,y+132,-110);
+            HeatQuad(180-extent,180+extent,bottom,y+132,-110);
             if(age<0 && game.RuneRescueBurst)
             {
                 age=game.ElapsedSec-game.RuneBurstTime;

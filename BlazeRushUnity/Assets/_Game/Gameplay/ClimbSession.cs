@@ -132,6 +132,7 @@ namespace BlazeRush.Gameplay
             }
             if (!FindFirstObjectByType<AudioListener>()) _mainCam.gameObject.AddComponent<AudioListener>();
             _mainCam.orthographic = true;
+            _mainCam.rect = new Rect(0, 0, 1, 1);
             _mainCam.transform.rotation = Quaternion.identity;
             _mainCam.clearFlags = CameraClearFlags.SolidColor;
             _mainCam.backgroundColor = new Color(.045f,.055f,.11f);
@@ -472,14 +473,12 @@ namespace BlazeRush.Gameplay
             bool moving=page==Page.Running;
             bool home=page==Page.Home || page==Page.Characters;
             if(moving || home || Splashing) sceneClock+=dt;
-            float aspect=(float)Screen.width/Mathf.Max(1,Screen.height);
-            float w=Mathf.Min(1,.68f/aspect);
-            _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
-            // Reveal the outer rock faces without altering the logical track or input rays.
+            // Wide displays reveal more rock on the sides at the same vertical scale.
+            float aspect=_mainCam.aspect;
             float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
             bool lifting=_engine.Geyser.Lifting && !_engine.IsInvincibleRush && !InLava;
             if(moving) traversalZoom=Mathf.Lerp(traversalZoom,(_engine.WallRunning || lifting)?1:0,1-Mathf.Exp(-9*dt));
-            float baseHalf=Mathf.Max(320,180/(w*aspect))*framing;
+            float baseHalf=Mathf.Max(320,180/aspect)*framing;
             float half=baseHalf*(1+.065f*traversalZoom);
             _mainCam.orthographicSize=half*.02f;
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
@@ -529,7 +528,7 @@ namespace BlazeRush.Gameplay
             if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
                 _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
                 _isDragging?ScreenToLogicalU(dragTip):default);
-            arena.Draw(_engine,cameraY,half,sceneClock,practice && catches==0 && moving,home,pos,
+            arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,practice && catches==0 && moving,home,pos,
                 band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
         }
 
