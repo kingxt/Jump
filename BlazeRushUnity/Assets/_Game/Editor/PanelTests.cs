@@ -47,6 +47,19 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void LocalizedTitlesMatchTheLauncherAndChallengeMessages()
+        {
+            var english=PanelText.Load("en");
+            var chinese=PanelText.Load("zh-Hans");
+            Assert.AreEqual("Cinderhop",english.gameTitle);
+            Assert.AreEqual(english.gameTitle,UnityEditor.PlayerSettings.productName);
+            Assert.AreEqual(english.gameTitle,chinese.strapline);
+            Assert.AreEqual("赤焰冲顶",chinese.gameTitle);
+            StringAssert.StartsWith(english.gameTitle,english.shareMessage);
+            StringAssert.StartsWith(chinese.gameTitle,chinese.shareMessage);
+        }
+
+        [Test]
         public void MissingLocaleFallsBackToEnglish()
         {
             Assert.AreEqual("Start climb",PanelText.Load("missing").start);

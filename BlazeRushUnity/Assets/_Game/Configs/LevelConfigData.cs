@@ -129,7 +129,7 @@ namespace BlazeRush.Configs
             return new GameConfigRoot
             {
                 schemaVersion = 2.1f,
-                gameTitle = "赤焰冲顶 (Blaze Rush)",
+                gameTitle = "赤焰冲顶 (Cinderhop)",
                 physicsConstants = new PhysicsConstants(),
                 runnersRoster = new List<RunnerConfig>
                 {

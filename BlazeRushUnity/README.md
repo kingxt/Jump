@@ -96,7 +96,7 @@
 |---|---|---|
 | ![双铆提示](Docs/CoreAscent/Rivets-Ready.png) | ![金色弹索](Docs/CoreAscent/Rivets-Snap.png) | ![弹索受力](Docs/CoreAscent/Rivets-Loaded.png) |
 
-以上为 Unity 6 的场景渲染，未叠加 HUD。赛道规则升级到 v9，高度单独计分，旧记录保留在各自的 v3 至 v8 存档中。角色选择、教程、标记偏好和冒险进度沿用。
+以上为 Unity 6 的场景渲染，未叠加 HUD。赛道规则升级到 v10，高度单独计分，旧记录保留在各自的 v3 至 v9 存档中。角色选择、教程、标记偏好和冒险进度沿用。
 
 **顶碎石挡板**　普通挡板可以从缺口穿过，也可以从下方顶开。普通弹跳第一次上顶会让岩石开裂、掉下小碎屑，角色被弹回，连击清零。重新画索接住角色，再顶同一块石头，岩块就会散开掉落。裂缝随移动挡板保留，左右两侧共享同一块挡板的受损状态。穿过缺口和下落都不会增加撞击次数。
 
@@ -107,6 +107,12 @@
 | ![挡板](Docs/Stone-Intact.jpg) | ![撞裂](Docs/Stone-Crack.jpg) | ![落石](Docs/Stone-Fall.jpg) |
 
 [石挡板与峭壁的接缝对比](Docs/Stone-Joint.jpg) 左侧是旧版，右侧是新版。深井的挡板根部按上下岩壁的轮廓伸入山体，首次撞击时挡板震动，接缝处的岩石仍贴着峭壁。两侧的岩石和阴影在挡板脱落时淡出，不占用通行缺口。
+
+**无尽追速**　按本局最高米数在相邻节点间线性插值。前 300 米保持每秒 16 米，首次侧风区（1600–1750 米）保持每秒 23 米，8000 米后封顶。弹索限长和机关布局沿用 v9，冒险仍按各关配置追击。
+
+| 最高高度（米） | 0 | 300 | 800 | 1600 | 1750 | 2400 | 3200 | 4800 | 8000 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 追速（米/秒） | 16 | 16 | 19 | 23 | 23 | 28 | 31 | 34 | 38 |
 
 **熔岩追击**　背景深处的火山口用来表现纵深。真正的危险来自下方不断上升的熔岩面。出现「熔岩逼近！」时仍可用弹索自救。脚部触及液面后停止操作，锁定本局最高高度。角色从落点沉入熔岩，两侧溅起熔浆，约 0.83 秒后显示结算面板。
 
@@ -166,11 +172,13 @@ Android 保存个人最佳和本周最高，支持系统分享、打开 `blazeru
 
 Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor/IOS27ScenePostProcessor.cs) 修正 GameAssembly 脚本。若旧工程提示找不到 `deploy_arm64/il2cpp`，检查 `artifacts/arm64/buildstate`。它应是一个目录，里面分别有 `Il2CppOutputProject` 和 `Libraries` 两个链接。修复后的脚本会在下次构建时自动处理旧的错误链接。
 
-默认可离线玩和分享链接。真实周榜通过 [GameKit 桥接](Assets/Plugins/iOS/ClimbSocial.mm) 接入，工程未默认要求 Game Center 签名权限。启用联调需要以下配置。
+iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动尝试连接已登录的玩家。需要登录时，从「本周排行 → 连接 Game Center」打开 Apple 登录界面。取消登录后仍可离线玩和分享挑战。
 
-1. 在对应应用的开发者配置中启用 Game Center，创建 ID 为 `com.jzzz.blazerush.height.v9` 的循环排行榜。按最高整数成绩降序，每周一 00:00 UTC 开始，每期持续 7 天。如果使用其他 ID，需同时更新桥接代码。
-2. 在 iOS 的 Scripting Define Symbols 增加 `BLAZE_GAME_CENTER` 后重新导出。导出脚本加入 GameKit、签名权限和 URL scheme。用户主动从「本周排行」连接，上传本机当周最高分。仅使用测试账号和测试成绩联调。
-3. 检查好友和全球两种范围、相同分数、跨周、断网恢复与双账号回邀。当前查询前 100 名和本人记录，未接自有服务端回放验分。发布前需确认账号切换、签名与正式榜单配置。
+正式无尽局结算时同步当周最高米数。首次连接时合并本机游客成绩，切换账号时分开保存各自的周成绩。未同步的成绩在回到前台、打开周榜或点击「同步周榜」时重试。练习、冒险和跨周结束的局不计入周榜。好友榜和全球榜各取前 100 名及本人排名。
+
+1. 工程默认使用 Ju Zhen Zhuan Zhi 团队（`5NU9S58W2U`）和 `com.jzzz.blazerush`。导出脚本为主应用添加 Game Center 权限，为 UnityFramework 链接 GameKit。真机签名需要包含 `com.apple.developer.game-center` 的专用描述文件。
+2. 在 [App Store Connect 的 Game Center 页面](https://developer.apple.com/help/app-store-connect/configure-game-center/manage-leaderboards/)配置循环排行榜 `com.jzzz.blazerush.height.v10`。每周一 00:00 UTC 开始，持续 7 天，每 7 天重启，取最高整数成绩并降序排列，单位为米。[周榜代码](Assets/_Game/Gameplay/WeeklyBoard.cs)按 `ClimbRoute.Version` 生成 ID，赛道版本升级时需创建对应新榜。
+3. 用测试账号在真机检查好友与全球排名、换号、跨周、断网恢复与双账号回邀。若登录成功但周榜一直无法同步，可在 Xcode 日志中过滤 `[BlazeRush] Game Center`，核对榜单 ID 和本期开始日期。当前未接自有服务端回放验分。
 
 ## 面板与语言资源
 

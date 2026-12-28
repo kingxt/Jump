@@ -79,6 +79,8 @@ namespace BlazeRush.Gameplay
                     break;
                 }
                 records.best=records.weekly=records.confirmed=0;
+                records.otherPlayers=null;
+                records.weeklyPlayer=null;
             }
             records.opened = Mathf.Clamp(records.opened,1,_config.levels.Count);
             records.Refresh(Today);
@@ -93,6 +95,9 @@ namespace BlazeRush.Gameplay
 #endif
             Application.deepLinkActivated += Receive;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) Receive(Application.absoluteURL);
+#if UNITY_IOS && !UNITY_EDITOR
+            BlazeAuthenticate(gameObject.name, false);
+#endif
         }
 
         private void OnDestroy()

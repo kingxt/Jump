@@ -5,7 +5,7 @@ namespace BlazeRush.Core
     // All distances inside the simulation are in u. An 800 m cycle is exactly 8000 u.
     public static class ClimbRoute
     {
-        public const int Version = 9;
+        public const int Version = 10;
         public const int StartY = 260;
         public const int CycleU = 8000;
         // Preserve the left/right wall sequence as the world origin shifts.
@@ -67,13 +67,18 @@ namespace BlazeRush.Core
         public static int CordLimit(int meters) => 180 - 15 * Mathf.Min(2, Band(meters))
             - 10 * Mathf.Max(0, Band(meters) - 2);
 
-        public static int ChaseSpeed(int meters)
+        // Peak height in metres, lava speed in u/s. Hold the pace through the
+        // first crosswind so that learning the reversal costs no extra speed.
+        public static float ChaseSpeed(int meters)
         {
-            if (meters < 300) return 160;
-            if (meters < 800) return 190;
-            if (meters < 1600) return 230;
-            if (meters < 2400) return 280;
-            return 310 + Mathf.Min(7, (meters - 2400) / 800) * 10;
+            if (meters < 300) return 160f;
+            if (meters < 800) return Mathf.Lerp(160f, 190f, (meters - 300) / 500f);
+            if (meters < 1600) return Mathf.Lerp(190f, 230f, (meters - 800) / 800f);
+            if (meters < 1750) return 230f;
+            if (meters < 2400) return Mathf.Lerp(230f, 280f, (meters - 1750) / 650f);
+            if (meters < 3200) return Mathf.Lerp(280f, 310f, (meters - 2400) / 800f);
+            if (meters < 4800) return Mathf.Lerp(310f, 340f, (meters - 3200) / 1600f);
+            return Mathf.Lerp(340f, 380f, (meters - 4800) / 3200f);
         }
 
         public static int Meters(float y, int offset) =>

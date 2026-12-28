@@ -559,6 +559,52 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void GameCenterKeepsPendingScoresWithTheirPlayerAcrossRestarts()
+        {
+            const int week = 20261228;
+            var records = new HeightRecords();
+            records.Record(week,week,250);
+            records.SelectPlayer("A");
+            Assert.AreEqual(250,records.PendingScore);
+            records.ConfirmScore(250,0); // GameKit may not yet return the submitted entry.
+            Assert.AreEqual(0,records.PendingScore);
+            records.Record(week,week,310);
+            records.SelectPlayer("B");
+            Assert.AreEqual(0,records.weekly);
+            Assert.AreEqual(0,records.confirmed);
+            records.ConfirmScore(0,275);
+            records = JsonUtility.FromJson<HeightRecords>(JsonUtility.ToJson(records));
+            records.SelectPlayer("A");
+            Assert.AreEqual(310,records.PendingScore);
+            Assert.AreEqual(250,records.confirmed);
+            records.SelectPlayer("");
+            Assert.AreEqual(0,records.weekly);
+            records.Record(week,week,90);
+            records.SelectPlayer("B");
+            Assert.AreEqual(275,records.weekly);
+            Assert.AreEqual(0,records.PendingScore);
+            records.Refresh(20270104);
+            records.SelectPlayer("A");
+            Assert.AreEqual(0,records.weekly);
+            Assert.AreEqual(0,records.confirmed);
+            Assert.AreEqual(310,records.best);
+        }
+
+        [Test]
+        public void GameCenterResponseDoesNotLoseANewerRun()
+        {
+            var records = new HeightRecords();
+            records.SelectPlayer("A");
+            records.Record(20261228,20261228,320);
+            records.ConfirmScore(210,180);
+            Assert.AreEqual(320,records.PendingScore);
+            records.ConfirmScore(320,400);
+            Assert.AreEqual(400,records.best);
+            Assert.AreEqual(400,records.weekly);
+            Assert.AreEqual(0,records.PendingScore);
+        }
+
+        [Test]
         public void AllAdventureStagesHaveAReachableSummit()
         {
             var config = ConfigLoader.Load();
@@ -588,16 +634,39 @@ namespace BlazeRush.Tests
         }
 
         [TestCase(0,180,160)]
-        [TestCase(300,165,190)]
-        [TestCase(800,150,230)]
-        [TestCase(1600,140,280)]
-        [TestCase(2400,130,310)]
+        [TestCase(300,165,160)]
+        [TestCase(550,165,175)]
+        [TestCase(800,150,190)]
+        [TestCase(1200,150,210)]
+        [TestCase(1600,140,230)]
+        [TestCase(1675,140,230)]
+        [TestCase(1750,140,230)]
+        [TestCase(2075,140,255)]
+        [TestCase(2400,130,280)]
+        [TestCase(2800,130,295)]
+        [TestCase(3200,130,310)]
+        [TestCase(4000,130,325)]
+        [TestCase(4800,130,340)]
+        [TestCase(6400,130,360)]
         [TestCase(8000,130,380)]
         [TestCase(16000,130,380)]
         public void BandLimits(int height, int length, int speed)
         {
             Assert.AreEqual(length, ClimbRoute.CordLimit(height));
-            Assert.AreEqual(speed, ClimbRoute.ChaseSpeed(height));
+            Assert.AreEqual(speed, ClimbRoute.ChaseSpeed(height), .001f);
+        }
+
+        [Test]
+        public void LavaPaceRisesGraduallyThroughEveryBand()
+        {
+            float previous = ClimbRoute.ChaseSpeed(0);
+            for (int m = 1; m <= 8001; m++)
+            {
+                float speed = ClimbRoute.ChaseSpeed(m);
+                // Steepest ramp is 50 u/s over 650 m, allowing for float rounding.
+                Assert.That(speed - previous, Is.InRange(0f, .077f), "Height " + m);
+                previous = speed;
+            }
         }
     }
 }

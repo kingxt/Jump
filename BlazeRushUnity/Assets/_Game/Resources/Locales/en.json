@@ -1,7 +1,7 @@
 {
   "regularFont": "BlazeHUD",
   "boldFont": "BlazeHUDBold",
-  "gameTitle": "BLAZE RUSH",
+  "gameTitle": "Cinderhop",
   "strapline": "ENDLESS CLIMB",
   "tagline": "Draw a line. Outclimb the flames.",
   "best": "PERSONAL BEST",
@@ -104,6 +104,6 @@
   "bestLabel": "Best",
   "tie": "{0} {1} m   /   Tie! +1 m",
   "toBeat": "{0} {1} m   /   To beat  {2} m",
-  "shareMessage": "Blaze Rush  ·  I climbed {0} m. Can you beat me?",
+  "shareMessage": "Cinderhop  ·  I climbed {0} m. Can you beat me?",
   "bestStreak": "Best streak"
 }

@@ -17,7 +17,7 @@ namespace BlazeRush.Gameplay
         [Serializable] private class Board
         {
             public Entry[] entries;
-            public int week, confirmed, rank, score;
+            public int request, week, confirmed, rank, score;
             public bool global, failed;
         }
 
@@ -37,14 +37,15 @@ namespace BlazeRush.Gameplay
         }
         private bool loading, connected, global;
         private float timeout = 0;
-        private int boardPage;
+        private int boardPage, request;
+        private static readonly string LeaderboardID = "com.jzzz.blazerush.height.v" + ClimbRoute.Version;
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void BlazeShare(string text);
         [DllImport("__Internal")] static extern IntPtr BlazePollInvite();
         [DllImport("__Internal")] static extern void BlazeConsumeInvite();
-#if BLAZE_GAME_CENTER
-        [DllImport("__Internal")] static extern void BlazeScores(string host, int week, int score, bool global, bool login);
-#endif
+        [DllImport("__Internal")] static extern void BlazeAuthenticate(string host, [MarshalAs(UnmanagedType.I1)] bool interactive);
+        [DllImport("__Internal")] static extern void BlazeScores(string host, string player, string boardID,
+            int request, int week, int score, [MarshalAs(UnmanagedType.I1)] bool global);
 #endif
         private void Share(int meters)
         {
@@ -68,7 +69,11 @@ namespace BlazeRush.Gameplay
 
         private void PollBoard()
         {
-            if(loading && Time.realtimeSinceStartup>timeout) loading=false;
+            if(loading && Time.realtimeSinceStartup>timeout)
+            {
+                loading=false;
+                if(page==Page.Board) Notice(Copy.offline);
+            }
 #if UNITY_IOS && !UNITY_EDITOR
             var url=BlazePollInvite();
             if(url!=IntPtr.Zero)
@@ -80,14 +85,30 @@ namespace BlazeRush.Gameplay
 #endif
         }
 
+        [UnityEngine.Scripting.Preserve]
+        public void ReceivePlayer(string player)
+        {
+            bool attempted=loading && !connected;
+            loading=false;
+            connected=!string.IsNullOrEmpty(player);
+            board=friends=null;
+            records.Refresh(Today);
+            records.SelectPlayer(player);
+            Save();
+            if(connected) SyncRecord();
+            else if(attempted && page==Page.Board) Notice(Copy.offline);
+        }
+
         private void SyncRecord(bool login=false)
         {
             if(loading || (!connected && !login)) return;
-#if UNITY_IOS && !UNITY_EDITOR && BLAZE_GAME_CENTER
+#if UNITY_IOS && !UNITY_EDITOR
             records.Refresh(Today);
             loading=true;
             timeout=Time.realtimeSinceStartup+30;
-            BlazeScores(gameObject.name,records.week,records.weekly,global,login);
+            if(!connected) BlazeAuthenticate(gameObject.name,true);
+            else BlazeScores(gameObject.name,records.weeklyPlayer,LeaderboardID,++request,
+                records.week,records.PendingScore,global);
 #else
             Notice(Copy.unavailable);
 #endif
@@ -96,22 +117,22 @@ namespace BlazeRush.Gameplay
         [UnityEngine.Scripting.Preserve]
         public void ReceiveScores(string data)
         {
-            loading=false;
             var response=JsonUtility.FromJson<Board>(data);
-            if(response==null || response.failed || response.week!=Today)
+            if(!loading || !connected || response==null || response.request!=request) return;
+            loading=false;
+            if(response.failed || response.week!=Today)
             {
-                board=null;
-                Notice(Copy.offline);
+                if(page==Page.Board) Notice(Copy.offline);
                 return;
             }
-            connected=true;
             records.Refresh(Today);
-            records.confirmed=Math.Max(records.confirmed,response.score);
-            if(response.score>0) records.Record(Today,Today,response.score);
+            records.ConfirmScore(response.confirmed,response.score);
             Save();
             if(!response.global) friends=response;
             board=response;
             boardPage=0;
+            // A run may finish while the previous request is still in flight.
+            if(records.PendingScore>0) SyncRecord();
         }
 
         private static bool LocalBoard => Application.platform == RuntimePlatform.Android;
@@ -163,10 +184,10 @@ namespace BlazeRush.Gameplay
                 if((boardPage+1)*4<count && Button(R(97,66,44,30),"›")) boardPage++;
             }
             else Label(R(-150,-80,300,103),loading?Copy.loading:current?
-                Copy.empty:Copy.signIn,13,Fog);
+                Copy.empty:connected?Copy.offline:Copy.signIn,13,Fog);
             string rank=current && board.rank>0?"#"+board.rank+"    ":"";
             Label(R(-94,65,188,32),rank+string.Format(Copy.me,records.weekly),15,Gold,true);
-            if(Button(R(-140,108,280,45),connected?Copy.refresh:Copy.connect,true)) SyncRecord(true);
+            if(Button(R(-140,108,280,45),loading?Copy.loading:connected?Copy.refresh:Copy.connect,true,!loading)) SyncRecord(true);
             if(Button(R(-140,178,280,46),Copy.home)) Home();
         }
     }

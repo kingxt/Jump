@@ -53,12 +53,10 @@ namespace BlazeRush.Core
             if (!File.Exists(scenePath)) CreatePhase1SceneAsset();
 
             PlayerSettings.companyName = "KingxtGames";
-            PlayerSettings.productName = "赤焰冲顶";
             PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.iOS, "com.jzzz.blazerush");
             PlayerSettings.SplashScreen.show = false; // Unity 6 Personal free splash removal!
             PlayerSettings.iOS.targetOSVersionString = "16.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = true;
-            PlayerSettings.iOS.appleDeveloperTeamID = "R5245LWLW9";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
 
             string outputXcodeDir = System.Environment.GetEnvironmentVariable("BLAZE_IOS_OUTPUT");

@@ -117,7 +117,11 @@ namespace BlazeRush.Gameplay
             if(Primary(y+109,Copy.start)) StartRun(null,!records.tutorialDone);
             if(IconButton(-106.5f,y+190,"Icon-swords",Copy.challenge,true)) page=Page.Challenge;
             string boardLabel = LocalBoard ? Copy.weekly : Copy.rankings;
-            if(IconButton(-35.5f,y+190,"Icon-cup",boardLabel,true)) page=Page.Board;
+            if(IconButton(-35.5f,y+190,"Icon-cup",boardLabel,true))
+            {
+                page=Page.Board;
+                SyncRecord();
+            }
             if(IconButton(35.5f,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
             if(IconButton(106.5f,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
         }

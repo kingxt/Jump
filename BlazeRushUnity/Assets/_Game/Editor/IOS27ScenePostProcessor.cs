@@ -1,5 +1,6 @@
 #if UNITY_EDITOR && UNITY_IOS
 using System.IO;
+using BlazeRush.Gameplay;
 using UnityEditor;
 using UnityEditor.Callbacks;
 using UnityEditor.iOS.Xcode;
@@ -34,6 +35,23 @@ done";
             return project.Replace(Encode(original), Encode(replacement));
         }
 
+        static void AddDisplayNames(PBXProject pbx, string main, string root)
+        {
+            // Unity's test target already has its own InfoPlist.strings variant group.
+            // Copy the app's localization folders directly into the main bundle.
+            foreach (string locale in new[] { "en", "zh-Hans", "zh-Hant" })
+            {
+                string folder = locale + ".lproj";
+                string title = PanelText.Load(locale == "en" ? "en" : "zh-Hans").gameTitle;
+                Directory.CreateDirectory(Path.Combine(root, folder));
+                File.WriteAllText(Path.Combine(root, folder, "InfoPlist.strings"),
+                    $"\"CFBundleDisplayName\" = \"{title}\";\n\"CFBundleName\" = \"{title}\";\n");
+                pbx.AddKnownRegion(locale);
+                if (string.IsNullOrEmpty(pbx.FindFileGuidByProjectPath(folder)))
+                    pbx.AddFileToBuild(main, pbx.AddFolderReference(folder, folder, PBXSourceTree.Source));
+            }
+        }
+
         [PostProcessBuild(999)]
         public static void OnPostProcessBuild(BuildTarget target, string pathToBuiltProject)
         {
@@ -52,8 +70,9 @@ done";
             string ufwGuid = pbx.GetUnityFrameworkTargetGuid();
             pbx.AddFrameworkToProject(ufwGuid, "CoreHaptics.framework", true);
             pbx.AddFrameworkToProject(ufwGuid, "GameKit.framework", false);
-#if BLAZE_GAME_CENTER
+            // GameKit runs in UnityFramework, but the app owns the signed entitlement.
             string main = pbx.GetUnityMainTargetGuid();
+            AddDisplayNames(pbx, main, pathToBuiltProject);
             string entitlements = pbx.GetBuildPropertyForAnyConfig(main,"CODE_SIGN_ENTITLEMENTS");
             if(string.IsNullOrEmpty(entitlements)) entitlements = "BlazeRush.entitlements";
             string file = Path.Combine(pathToBuiltProject,entitlements);
@@ -61,8 +80,8 @@ done";
             if(File.Exists(file)) caps.ReadFromFile(file);
             caps.root.SetBoolean("com.apple.developer.game-center", true);
             caps.WriteToFile(file);
+            pbx.AddCapability(main, PBXCapabilityType.GameCenter, entitlements);
             pbx.SetBuildProperty(main,"CODE_SIGN_ENTITLEMENTS",entitlements);
-#endif
             File.WriteAllText(pbxPath, FixGameAssemblyLinks(pbx.WriteToString()));
 
             // 2. Update Info.plist
@@ -77,9 +96,7 @@ done";
             var scheme = urls.AddDict();
             scheme.SetString("CFBundleURLName","com.jzzz.blazerush.climb");
             scheme.CreateArray("CFBundleURLSchemes").AddString("blazerush");
-#if BLAZE_GAME_CENTER
             plist.root.SetString("NSGKFriendListUsageDescription","Show friends’ climbing records for weekly challenges.");
-#endif
             PlistElementDict manifest = plist.root.CreateDict("UIApplicationSceneManifest");
             manifest.SetBoolean("UIApplicationSupportsMultipleScenes", false);
             PlistElementDict configs = manifest.CreateDict("UISceneConfigurations");
