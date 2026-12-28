@@ -122,16 +122,32 @@ namespace BlazeRush.Tests
             finally { Object.DestroyImmediate(host); }
         }
 
+        [Test]
+        public void NewAndLegacySavesWithoutRunnerStartWithMio()
+        {
+            var records = new HeightRecords();
+            Assert.AreEqual(RunnerId.Mio,records.runner);
+            JsonUtility.FromJsonOverwrite("{\"best\":82,\"opened\":5}",records);
+            Assert.AreEqual(RunnerId.Mio,records.runner);
+            var host = new GameObject("Default runner");
+            try
+            {
+                var view = host.AddComponent<KaneRunnerView>();
+                view.InitializeView();
+                Assert.AreEqual(RunnerId.Mio,view.Current);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
         public void RunnerChoiceSurvivesSaveAndWeekChange(RunnerId id)
         {
-            var records = new HeightRecords();
-            JsonUtility.FromJsonOverwrite("{\"best\":82,\"opened\":5}",records);
-            Assert.AreEqual(RunnerId.Kane,records.runner);
-            records.runner = id;
-            var loaded = JsonUtility.FromJson<HeightRecords>(JsonUtility.ToJson(records));
+            var records = new HeightRecords { best=82, opened=5, runner=id };
+            var loaded = new HeightRecords();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(records),loaded);
             loaded.Refresh(987);
             Assert.AreEqual(id,loaded.runner);
             Assert.AreEqual(82,loaded.best);

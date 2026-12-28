@@ -23,7 +23,7 @@ namespace BlazeRush.Gameplay
 
         public void InitializeView()
         {
-            if (!model) SelectRunner(RunnerId.Kane);
+            if (!model) SelectRunner(HeightRecords.DefaultRunner);
         }
 
         public void SelectRunner(RunnerId runner)

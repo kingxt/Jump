@@ -34,16 +34,17 @@ namespace BlazeRush.Core
         }
     }
 
-    // Published values are persisted in the existing height save. Old saves default to Kane.
+    // Numeric IDs are persisted. Keep them stable when changing the default.
     public enum RunnerId { Kane = 0, Mio = 1, Saku = 2, Dongdong = 3 }
 
     [Serializable]
     public class HeightRecords
     {
+        public const RunnerId DefaultRunner = RunnerId.Mio;
         public int best, week, weekly, confirmed;
         public int opened = 1;
         public int medals;
-        public RunnerId runner;
+        public RunnerId runner = DefaultRunner;
         public bool tutorialDone;
         public bool markers = true;
 
