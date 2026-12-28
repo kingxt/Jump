@@ -43,7 +43,7 @@
 | 引力 | 牵引半径 108 个逻辑单位内的金币，接触身体才结算。冲刺时沿用冲刺吸附 | 8 秒 | 25 |
 | 守护 | 落入熔岩时自动弹起。不能叠加，每局最多两次 | 触发一次 | 10 |
 | 雷霆 | 每枚金币充能 4%，碎岩充能 20%。冲刺期间仍不充能 | 8 秒 | 15 |
-| 破岩 | 一击撞碎普通石门、移动石门、旋转岩锤和爆裂熔晶 | 10 秒 | 15 |
+| 破岩 | 一击撞碎普通石门、移动石门、旋转岩锤、爆裂熔晶和坠落巨石 | 10 秒 | 15 |
 | 烈焰 | 普通弹索跃升高度提高约 50%，双铆保持 3 倍，冲刺不变 | 8 秒 | 5 |
 
 首枚黄金固定在 580 米，接下来两处按当周顺序引入引力、守护。之后按表中权重抽取，排除上一处的选项。已有守护或已用完两次时不显示多余的守护。间隔依据上一处的高度决定，1500 米前为 500–700 米，1500 至 3000 米为 450–650 米，之后为 400–600 米。若位置落在分岔内，两条通道各放一枚，碰到一枚后另一枚消失。每局依据起跑时所在的 UTC 周固定布局，拾取或错过均不改变后续位置和类型。
@@ -68,7 +68,17 @@
 
 三次完美接弹或主动开启氮气后，角色身后会出现一束随冲刺强度变化的[火焰和飞散余烬](Assets/_Game/Resources/BlazeHeat.shader)。冲刺速度和持续时间保持不变。
 
-**熔岩喷泉**　无尽模式的第一处喷口在 730 米左壁，第二处在 1350 米右壁，替代原 750 米和 1350 米的双铆石门。从 2110 米起，每隔 800 米左右交替出现，喷口与下一把岩锤相距 90 米。冒险关卡不受影响。
+**坠落巨石**　无尽模式的第一颗巨石嵌在 1250 米的左壁，替代该处的移动石门。约 1182 米时左壁发亮、开裂并落下碎石。顺着右侧两串金币画斜索向右弹，避开落石。两串共 10 枚金币，沿用原来的数量和充能规则。第二颗在 3000 米右壁，之后每隔 1600 米换边出现，与旋转岩锤交替。冒险关卡保持原样。
+
+预警至少持续 1.2 秒。若角色还没获得可画索的下落机会，巨石会等到角色开始下落或已经越过它。巨石用 0.35 秒从岩壁剥离，随后沿所在侧加速滚落。直径约为所在位置通道宽度的 32%，对侧保持畅通。碎石和火花没有伤害。避开后，巨石会砸入下方熔岩并激起浪花。
+
+普通弹射和完美弹射被砸中都会清空连击，向安全侧下方弹开。可立即重新画索，接下来 1 秒内不会被其他落石、岩锤或熔晶再次击退。守护仍在落入熔岩时触发。氮气冲刺、翼装冲刺和破岩符文可以撞碎巨石并保留连击。
+
+[躲避、自救与冲刺演示](Docs/FallingBoulder.mp4) · [场景截图](Docs/CoreAscent/FallingBoulder.png) · [物理规则](Assets/_Game/Core/FallingBoulder.cs) · [回归测试](Assets/_Game/Editor/FallingBoulderTests.cs)
+
+演示由 Unity 6 渲染，脚本设置起始位置、速度和画索操作，最后一段预先充满氮气。视频按 0.6 倍速播放，未叠加 HUD 和声音。
+
+**熔岩喷泉**　无尽模式的第一处喷口在 730 米左壁，第二处在 1350 米右壁，替代原 750 米和 1350 米的双铆石门。从 2110 米起，每隔 800 米左右交替出现，喷口与下一处岩锤或落石相距 90 米。冒险关卡不受影响。
 
 距喷口 22 米时开始预热，0.6 秒后喷出金色气流，最多持续 1.8 秒。顺着 5 枚金币弹入气流，沿中心升满 45 米后还能靠惯性上升约 15 米。斜穿会较早离开，下落时也能借力自救。每处只托举一次，离开后气流消散。可以绕行，喷泉不打断连击、不提供无敌，也不增加金币投放。冲刺和接索优先。
 
@@ -84,7 +94,7 @@
 
 演示由 Unity 6 渲染，脚本设置起始位置、已通过的石门和画索动作，依次展示沿金币避开、被击退后重新接弹、带破岩符文击碎晶体。最后一段预先激活破岩符文。视频按 0.6 倍速播放，未叠加 HUD 和声音。
 
-**旋转岩锤**　无尽模式从 2200 米开始，每隔 800 米出现一次。锤头在两侧岩壁间来回摆动，完整周期为 2.8 秒。看准锤头摆向一侧的时机，从另一侧弹上去。锁链和支点可以穿过。岩锤下方 50 米处不再放置双铆和石门，附近的金币与符文也会避开摆动区域。
+**旋转岩锤**　无尽模式从 2200 米开始，每隔 1600 米出现一次。锤头在两侧岩壁间来回摆动，完整周期为 2.8 秒。看准锤头摆向一侧的时机，从另一侧弹上去。锁链和支点可以穿过。岩锤下方 50 米处不再放置双铆和石门，附近的金币与符文也会避开摆动区域。
 
 锤头击中角色会清空连击，沿摆动方向把角色打向侧下方。接下来 1 秒内岩锤不会再次击退角色，可以立即画索接人。守护符文留到落入熔岩时触发。氮气冲刺、翼装冲刺和破岩符文都可以直接击碎锤头，普通完美弹射仍需避让。
 
@@ -104,7 +114,7 @@
 |---|---|---|
 | ![双铆提示](Docs/CoreAscent/Rivets-Ready.png) | ![金色弹索](Docs/CoreAscent/Rivets-Snap.png) | ![弹索受力](Docs/CoreAscent/Rivets-Loaded.png) |
 
-以上为 Unity 6 的场景渲染，未叠加 HUD。赛道规则升级到 v11，高度单独计分，旧记录保留在各自的 v3 至 v10 存档中。角色选择、教程、标记偏好和冒险进度沿用。
+以上为 Unity 6 的场景渲染，未叠加 HUD。赛道规则升级到 v12，高度单独计分，旧记录保留在各自的 v3 至 v11 存档中。角色选择、教程、标记偏好和冒险进度沿用。
 
 **顶碎石挡板**　普通挡板可以从缺口穿过，也可以从下方顶开。普通弹跳第一次上顶会让岩石开裂、掉下小碎屑，角色被弹回，连击清零。重新画索接住角色，再顶同一块石头，岩块就会散开掉落。裂缝随移动挡板保留，左右两侧共享同一块挡板的受损状态。穿过缺口和下落都不会增加撞击次数。
 
@@ -116,7 +126,7 @@
 
 [石挡板与峭壁的接缝对比](Docs/Stone-Joint.jpg) 左侧是旧版，右侧是新版。深井的挡板根部按上下岩壁的轮廓伸入山体，首次撞击时挡板震动，接缝处的岩石仍贴着峭壁。两侧的岩石和阴影在挡板脱落时淡出，不占用通行缺口。
 
-**无尽追速**　按本局最高米数在相邻节点间线性插值。前 300 米保持每秒 16 米，首次侧风区（1600–1750 米）保持每秒 23 米，8000 米后封顶。v11 沿用 v10 的追速曲线和弹索限长，冒险仍按各关配置追击。
+**无尽追速**　按本局最高米数在相邻节点间线性插值。前 300 米保持每秒 16 米，首次侧风区（1600–1750 米）保持每秒 23 米，8000 米后封顶。v12 沿用 v10 的追速曲线和弹索限长，冒险仍按各关配置追击。
 
 | 最高高度（米） | 0 | 300 | 800 | 1600 | 1750 | 2400 | 3200 | 4800 | 8000 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -150,12 +160,19 @@
 - 无尽模式使用 [ClimbRoute](Assets/_Game/Core/ClimbRoute.cs) 与 [TrackSimulation](Assets/_Game/Core/TrackSimulation.cs)，循环复用场景中的金币与机关。改动计分或赛道时更新规则版本、记录键与线上榜单 ID，避免混榜。
 - 冒险读取 [24 关配置](Assets/_Game/Resources/level_config.json)。依次解锁关卡，第 9 关起支持中继重试。现阶段多种机关共用移动开口、挡板和破障逻辑，专属 Boss、完整角色养成、广告和商店尚未完成。
 
-## 两个人怎样比高度
+## 排行与战绩分享
 
-1. 一人完成正式局并选「分享高度」。在编辑器中会复制挑战文本，iOS 和 Android 调出系统分享面板。
-2. 对方用同版客户端打开链接，或复制整条文本后点「好友挑战 → 粘贴挑战链接」。没有上架服务时也可通过这个方式试玩。首次收到链接不自动打开游戏时，可直接使用粘贴功能。
-3. 双方起点都是 0 米。邀请固定发出时的高度，追平后还要再爬 1 米才能反超。结算可再次发起挑战。每周一 UTC 零点换周，旧邀请过期。
-4. 本地挑战链接只提供目标米数，不证明成绩真实，也不会把邀请中的数字上传到榜单。未登录的本机记录按设备保存。
+1. 从首页或正式无尽局结算页进入「本周排行」（Android 为「本周最高」）。iOS 可切换 Game Center 好友榜和全球榜。
+2. 点击「分享战绩」，通过系统分享面板发送本周最高成绩的图片和文字。图片生成失败时仅分享文字，编辑器中复制文字。没有本周成绩时会提示先完成攀登。
+3. 每周一 09:00 UTC（北京时间 17:00）换周。未登录时也可以分享本机的本周最高成绩。
+
+### 战绩图
+
+[本周最高中文示例](Docs/Hud/Share-Week.jpg) · [英文示例](Docs/Hud/Share-Week-en.jpg)
+
+[ScoreCard](Assets/_Game/Gameplay/ScoreCard.cs) 在点击分享后生成 1080 × 1440 的 JPEG。排行榜分享本周最高成绩。海报统一使用品牌主视觉弥音，分享文案和高度单位沿用游戏内的语言包和计分字体。示例成绩为演示数据。
+
+更新品牌素材时保留 AppIcons/Mio.png 和 Launch/Mio.png 的 GUID，或在 [ShareBrand](Assets/_Game/Resources/ShareBrand.mat) 中重新指定图标和主视觉。图片保存在系统缓存的 score-cards 子目录，每次分享时清理一天前的旧图。Android 通过 FileProvider 授予单张图片的临时读取权限。生成失败时仍可发送成绩文字。
 
 ## Android 真机试玩
 
@@ -172,7 +189,7 @@ adb install -r Builds/Android/BlazeRush.apk
 
 Android 构建菜单仅在打包期间启用单一的 Input System。局内按返回键或切到后台会暂停，暂停页再按返回键会倒数三秒继续。其他页面按返回键回首页，首页按返回键将游戏移到后台。
 
-Android 保存个人最佳和本周最高，支持系统分享、打开 `blazerush://climb/…` 挑战链接和手动粘贴。成绩保存在本机，尚未接入 Android 在线排行榜。两个平台均从 Resources 读取同一份关卡配置。
+Android 保存个人最佳和本周最高，支持系统分享战绩。成绩保存在本机，尚未接入 Android 在线排行榜。两个平台均从 Resources 读取同一份关卡配置。
 
 ## iOS 与 Game Center
 
@@ -180,13 +197,13 @@ Android 保存个人最佳和本周最高，支持系统分享、打开 `blazeru
 
 Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor/IOS27ScenePostProcessor.cs) 修正 GameAssembly 脚本。若旧工程提示找不到 `deploy_arm64/il2cpp`，检查 `artifacts/arm64/buildstate`。它应是一个目录，里面分别有 `Il2CppOutputProject` 和 `Libraries` 两个链接。修复后的脚本会在下次构建时自动处理旧的错误链接。
 
-iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动尝试连接已登录的玩家。需要登录时，从「本周排行 → 连接 Game Center」打开 Apple 登录界面。取消登录后仍可离线玩和分享挑战。
+iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动尝试连接已登录的玩家。需要登录时，从「本周排行 → 连接 Game Center」打开 Apple 登录界面。取消登录后仍可离线玩和分享战绩。
 
 正式无尽局结算时同步当周最高米数。首次连接时合并本机游客成绩，切换账号时分开保存各自的周成绩。未同步的成绩在回到前台、打开周榜或点击「同步周榜」时重试。练习、冒险和跨周结束的局不计入周榜。好友榜和全球榜各取前 100 名及本人排名。
 
 1. 工程默认使用 Ju Zhen Zhuan Zhi 团队（`5NU9S58W2U`）和 `com.jzzz.blazerush`。导出脚本为主应用添加 Game Center 权限，为 UnityFramework 链接 GameKit。真机签名需要包含 `com.apple.developer.game-center` 的专用描述文件。
-2. 在 [App Store Connect 的 Game Center 页面](https://developer.apple.com/help/app-store-connect/configure-game-center/manage-leaderboards/)配置循环排行榜 `com.jzzz.blazerush.height.v11`。每周一 00:00 UTC 开始，持续 7 天，每 7 天重启，取最高整数成绩并降序排列，单位为米。[周榜代码](Assets/_Game/Gameplay/WeeklyBoard.cs)按 `ClimbRoute.Version` 生成 ID，赛道版本升级时需创建对应新榜。
-3. 用测试账号在真机检查好友与全球排名、换号、跨周、断网恢复与双账号回邀。若登录成功但周榜一直无法同步，可在 Xcode 日志中过滤 `[BlazeRush] Game Center`，核对榜单 ID 和本期开始日期。当前未接自有服务端回放验分。
+2. 在 [App Store Connect 的 Game Center 页面](https://developer.apple.com/help/app-store-connect/configure-game-center/manage-leaderboards/)配置循环排行榜 `com.jzzz.blazerush.height.v12`。首期于 2026-12-28 09:00 UTC 开始，之后每周一 09:00 UTC（北京时间 17:00）重启，持续 7 天，取最高整数成绩并降序排列，单位为米。[周榜代码](Assets/_Game/Gameplay/WeeklyBoard.cs)按 `ClimbRoute.Version` 生成 ID，赛道版本升级时需创建对应新榜。
+3. 用测试账号在真机检查好友与全球排名、换号、跨周、断网恢复与战绩分享。若登录成功但周榜一直无法同步，可在 Xcode 日志中过滤 `[BlazeRush] Game Center`，核对榜单 ID 和本期开始日期。当前未接自有服务端回放验分。
 
 ## 面板与语言资源
 
@@ -194,8 +211,16 @@ iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动�
 
 - [ClimbPanels](Assets/_Game/Gameplay/ClimbPanels.cs) 负责布局和点击。标题、按钮文字、提示、成绩均在运行时绘制。预览来自 macOS Unity 测试构建，成绩为示例值。
 - [PanelArt](Assets/_Game/Gameplay/PanelArt.cs) 只绘制 [无字贴图](Assets/_Game/Resources/Panels)。更新美术时修改 [Parts](Docs/Hud/PanelConcept/Parts) 的 SVG，在 Node 可加载 sharp 的环境下运行 `node Tools/render_panels.cjs`。完整设计稿含转曲文字，只作参考。
-- [PanelText](Assets/_Game/Gameplay/PanelText.cs) 启动时按系统语言选取 [中文](Assets/_Game/Resources/Locales/zh-Hans.json) 或 [英文](Assets/_Game/Resources/Locales/en.json)。暂时沿用繁体环境显示简体的行为，其他语言回退到英文。两个语言包目前共用同一组正文字体，独立计分使用 Blaze Digits。
-- 新增语言时，从英文 JSON 复制相同字段，翻译文案并保留格式占位符。将 `regularFont` 和 `boldFont` 写成对应字体的 Resources 相对路径，省略扩展名。在 `PanelText.Locale` 补充系统语言映射，扩展 [PanelTests](Assets/_Game/Editor/PanelTests.cs) 的测试用例。运行 EditMode 测试和实机排版检查后重新导出 Xcode 工程。
+- [PanelText](Assets/_Game/Gameplay/PanelText.cs) 在启动和回到前台时读取系统或应用语言。iOS 使用主应用的本地化目录，Android 在构建时生成应用语言列表。未支持的语言以及译文中遗漏的字段回退到英语。
+- [16 种语言首页预览](Docs/Hud/PanelConcept/Runtime-Locales.jpg) 来自 macOS Unity 独立测试构建，每行从左到右依次为简中、繁中、日、韩，英、西、葡、法，德、意、俄、土，以及印尼、越南、波兰、荷兰语。高度为演示数值。
+- 简体中文显示「赤焰冲顶」，繁体中文显示「赤焰衝頂」，其他地区显示 Cinderhop。中文优先读取 Hans / Hant 脚本标记，只有地区信息时台港澳使用繁体。巴西和葡萄牙共用葡语文本，拉美与西班牙共用西语文本。
+- 新增语言时复制 [英文语言包](Assets/_Game/Resources/Locales/en.json)，保留各字段及格式占位符。为普通和粗体设置 `regularFont`、`boldFont`，路径相对 Resources 且不含扩展名。将语言加入 `PanelText.Languages`，并补充 [PanelTests](Assets/_Game/Editor/PanelTests.cs) 的语言映射用例。所有注册语言会自动参与资源、字形和格式校验。
+
+### 多语言字体
+
+`BlazeHUD` 供简中和英文使用。繁中、日文和韩文分别使用 `BlazeTC`、`BlazeJP`、`BlazeKR`，其他语言使用 `BlazeWorld`。每组含 500、700 两个字重，独立分数和计量数字仍使用 Blaze Digits。面板不包含文字，游戏无需联网获取字体。
+
+重新生成新增的四组字体时，从 Google Fonts 仓库的 `ofl` 目录获取 Noto Sans、Noto Sans TC、Noto Sans JP 和 Noto Sans KR 的可变 TTF 文件，分别保存为 `NotoSans.ttf`、`NotoSansTC.ttf`、`NotoSansJP.ttf` 和 `NotoSansKR.ttf`。安装 Python fonttools 后，在 Unity 工程目录运行 `python3 Tools/build_locale_fonts.py <字体目录>`。保留 [Noto Sans 许可](Assets/StreamingAssets/NotoSans-OFL.txt) 及 [四个东亚字体共用的许可](Assets/StreamingAssets/NotoSansSC-OFL.txt)。该工具只处理新增字体，简中和英文共用的字体仍单独维护。
 
 ## 计分字体 Blaze Digits
 
@@ -207,8 +232,8 @@ iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动�
 
 ## 回归测试
 
-界面使用随包内置的 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 字体子集（[许可](Assets/StreamingAssets/NotoSansSC-OFL.txt)）。新增文案时检查新字是否包含在 `Assets/_Game/Resources` 下的 `BlazeHUD.ttf` 和 `BlazeHUDBold.ttf` 中。缺字时同步更新两份字体和 [HudFontTests](Assets/_Game/Editor/HudFontTests.cs) 的测试样本，在启用图形设备的 Unity 编辑器中运行 EditMode 测试。
+简中和英文界面使用随包内置的 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 字体子集（[许可](Assets/StreamingAssets/NotoSansSC-OFL.txt)）。新增文案时检查新字是否包含在 `Assets/_Game/Resources` 下的 `BlazeHUD.ttf` 和 `BlazeHUDBold.ttf` 中。缺字时同步更新两份字体和 [HudFontTests](Assets/_Game/Editor/HudFontTests.cs) 的测试样本，在启用图形设备的 Unity 编辑器中运行 EditMode 测试。
 
 弹索使用 [CordSpring](Assets/_Game/Core/CordSpring.cs) 在 120 Hz 模拟中计算压缩和回弹。[ElasticBandView](Assets/_Game/Gameplay/ElasticBandView.cs) 根据同一接触位置画出弯曲的带面。EditMode 的 CordSpringTests 覆盖短索、长索、偏心、落速、倾角、单次释放和重开。iOS 触感需在支持 Core Haptics 的设备上体验。
 
-Unity Test Runner → EditMode → BlazeRush.Tests.ClimbTests。覆盖循环到 18,000 米、各阶段限长和追速、氮气锁定、跨年换周、邀请解析、失败保留最高点、24 关自动通关与中继点。使用理想输入验证可达性，实际玩家的操作难度仍需真机盲测。
+Unity Test Runner → EditMode → BlazeRush.Tests.ClimbTests。覆盖循环到 18,000 米、各阶段限长和追速、氮气锁定、跨年换周、失败保留最高点、24 关自动通关与中继点。使用理想输入验证可达性，实际玩家的操作难度仍需真机盲测。

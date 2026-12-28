@@ -1,21 +1,59 @@
 #import <UIKit/UIKit.h>
 #import <GameKit/GameKit.h>
+#import <LinkPresentation/LinkPresentation.h>
+#include <stdio.h>
 extern "C" UIViewController *UnityGetGLViewController(void);
 extern "C" void UnitySendMessage(const char *, const char *, const char *);
 
-static NSString *pending;
-extern "C" void BlazeOpenURL(NSURL *url) {
-    if ([url.scheme.lowercaseString isEqualToString:@"blazerush"]) pending = [url.absoluteString copy];
+extern "C" const char *BlazePreferredLanguage() {
+    return NSBundle.mainBundle.preferredLocalizations.firstObject.UTF8String;
 }
-extern "C" const char *BlazePollInvite() { return pending.UTF8String; }
-extern "C" void BlazeConsumeInvite() { pending = nil; }
 
-extern "C" void BlazeShare(const char *message) {
+// Give the share sheet a branded preview while still sending a real image.
+@interface BlazeScoreItem : NSObject <UIActivityItemSource>
+@property(nonatomic,strong) UIImage *card;
+@property(nonatomic,copy) NSString *title;
+@end
+
+@implementation BlazeScoreItem
+- (id)activityViewControllerPlaceholderItem:(UIActivityViewController *)controller {
+    return self.card;
+}
+- (id)activityViewController:(UIActivityViewController *)controller itemForActivityType:(UIActivityType)activity {
+    return self.card;
+}
+- (NSString *)activityViewController:(UIActivityViewController *)controller subjectForActivityType:(UIActivityType)activity {
+    return self.title;
+}
+- (LPLinkMetadata *)activityViewControllerLinkMetadata:(UIActivityViewController *)controller {
+    LPLinkMetadata *metadata = [LPLinkMetadata new];
+    metadata.title = self.title;
+    metadata.imageProvider = [[NSItemProvider alloc] initWithObject:self.card];
+    NSDictionary *icons = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleIcons"];
+    NSString *name = [icons[@"CFBundlePrimaryIcon"][@"CFBundleIconFiles"] lastObject];
+    UIImage *icon = name ? [UIImage imageNamed:name] : nil;
+    if (icon) metadata.iconProvider = [[NSItemProvider alloc] initWithObject:icon];
+    return metadata;
+}
+@end
+
+extern "C" void BlazeShare(const char *message, const char *title, const char *imagePath) {
     NSString *text = [NSString stringWithUTF8String:message];
+    NSString *subject = [NSString stringWithUTF8String:title];
+    NSString *path = imagePath ? [NSString stringWithUTF8String:imagePath] : nil;
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *root = UnityGetGLViewController();
+        UIImage *card = path ? [UIImage imageWithContentsOfFile:path] : nil;
+        NSMutableArray *items = [NSMutableArray array];
+        if (card) {
+            BlazeScoreItem *item = [BlazeScoreItem new];
+            item.card = card;
+            item.title = subject;
+            [items addObject:item];
+        }
+        [items addObject:text];
         UIActivityViewController *sheet = [[UIActivityViewController alloc]
-            initWithActivityItems:@[text] applicationActivities:nil];
+            initWithActivityItems:items applicationActivities:nil];
         sheet.popoverPresentationController.sourceView = root.view;
         sheet.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(root.view.bounds),
             CGRectGetMidY(root.view.bounds), 1, 1);
@@ -27,6 +65,10 @@ extern "C" void BlazeShare(const char *message) {
 // Defer interactive authentication until the player taps Connect.
 static UIViewController *signInController;
 
+static void GameCenterLog(NSString *message) {
+    fprintf(stderr, "[BlazeRush] Game Center %s\n", message.UTF8String);
+}
+
 static NSString *PlayerID() {
     GKLocalPlayer *player = GKLocalPlayer.localPlayer;
     return player.isAuthenticated ? player.gamePlayerID : @"";
@@ -34,7 +76,7 @@ static NSString *PlayerID() {
 
 static void NotifyPlayer(NSString *host) {
     NSString *player = PlayerID();
-    NSLog(@"[BlazeRush] Game Center %@", player.length ? @"authenticated" :
+    GameCenterLog(player.length ? @"authenticated" :
           signInController ? @"requires sign-in" : @"unavailable");
     UnitySendMessage(host.UTF8String, "ReceivePlayer", player.UTF8String);
 }
@@ -62,7 +104,7 @@ extern "C" void BlazeAuthenticate(const char *name, bool interactive) {
                 BOOL present = controller && showOnce;
                 showOnce = NO;
                 if (present) { PresentSignIn(host); return; }
-                if (error) NSLog(@"[BlazeRush] Game Center authentication: %@", error);
+                if (error) GameCenterLog([NSString stringWithFormat:@"authentication: %@", error]);
                 NotifyPlayer(host);
             });
         };
@@ -86,7 +128,7 @@ extern "C" void BlazeScores(const char *name, const char *playerID, const char *
     NSString *identifier = [NSString stringWithUTF8String:boardID];
     if (![owner isEqualToString:PlayerID()]) { NotifyPlayer(host); return; }
     void (^fail)(NSString *, NSError *) = ^(NSString *stage, NSError *error) {
-        NSLog(@"[BlazeRush] Game Center %@ (%@, %d): %@", stage, identifier, week, error);
+        GameCenterLog([NSString stringWithFormat:@"%@ (%@, %d): %@", stage, identifier, week, error]);
         Reply(host, request, @{@"failed":@YES});
     };
     [GKLeaderboard loadLeaderboardsWithIDs:@[identifier] completionHandler:^(NSArray<GKLeaderboard *> *boards, NSError *error) {
@@ -96,13 +138,15 @@ extern "C" void BlazeScores(const char *name, const char *playerID, const char *
         fmt.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
         fmt.dateFormat = @"yyyyMMdd";
         if (error || !board) { fail(@"load weekly leaderboard", error); return; }
-        if (!board.startDate || [fmt stringFromDate:board.startDate].intValue != week) {
+        if (!board.startDate || board.startDate.timeIntervalSinceNow > 0 ||
+            [fmt stringFromDate:board.startDate].intValue != week) {
             fail([NSString stringWithFormat:@"unexpected start date %@", board.startDate], nil);
             return;
         }
         if (![owner isEqualToString:PlayerID()]) { fail(@"player changed", nil); return; }
         void (^read)(NSError *) = ^(NSError *submissionError) {
             if (submissionError) { fail(@"submit score", submissionError); return; }
+            if (height > 0) GameCenterLog([NSString stringWithFormat:@"submitted %@ score=%d", identifier, height]);
             [board loadEntriesForPlayerScope:global?GKLeaderboardPlayerScopeGlobal:GKLeaderboardPlayerScopeFriendsOnly
                 timeScope:GKLeaderboardTimeScopeAllTime range:NSMakeRange(1,100)
                 completionHandler:^(GKLeaderboardEntry *selfEntry, NSArray<GKLeaderboardEntry *> *entries, NSInteger count, NSError *loadError) {
@@ -113,7 +157,9 @@ extern "C" void BlazeScores(const char *name, const char *playerID, const char *
                             @"alias":item.player.displayName ?: @"—",
                             @"me":@([item.player.gamePlayerID isEqual:owner])}];
                     }
-                    NSLog(@"[BlazeRush] Game Center loaded %@ (%@)", identifier, global ? @"global" : @"friends");
+                    GameCenterLog([NSString stringWithFormat:@"loaded %@ (%@) start=%@ entries=%lu score=%ld rank=%ld",
+                        identifier, global ? @"global" : @"friends", board.startDate, (unsigned long)entries.count,
+                        (long)selfEntry.score, (long)selfEntry.rank]);
                     Reply(host,request,@{@"week":@(week),@"global":@(global),@"confirmed":@(height),
                         @"score":@(selfEntry.score),@"rank":@(selfEntry.rank),@"entries":rows});
                 }];

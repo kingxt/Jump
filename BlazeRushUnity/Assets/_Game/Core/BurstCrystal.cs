@@ -91,7 +91,7 @@ namespace BlazeRush.Core
             if(Crystal.Ticks==BurstCrystal.FuseTicks)
                 OnActionEvent?.Invoke(RunnerActionEvent.CrystalBurst,p,0);
             // The core is harmless until detonation. No lingering damage from debris.
-            if(!Crystal.Dangerous || protectedRun ||
+            if(!Crystal.Dangerous || protectedRun || Boulder.ProtectionTicks>0 ||
                 !CoinBody.Touches(p-PosU,p-candidate,1,BurstCrystal.Radius)) return;
             Crystal.MarkHit();
             KnockBack(-Crystal.Side);

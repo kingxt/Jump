@@ -163,6 +163,7 @@ namespace BlazeRush.Gameplay
             game.GetCorridorBounds(markerY,out float ml,out float mr);
             float margin=.5f*markerSpacing-Mathf.Abs(markerY-camera);
             if(game.Geyser.Active && Mathf.Abs(markerY-game.Geyser.Path.Mouth.y)<220) margin=0;
+            if(game.Boulder.Active && Mathf.Abs(markerY-game.Boulder.Seat.y)<150) margin=0;
             furnaceMaterial.SetVector("_WallMark",new Vector4(markerY,Mathf.SmoothStep(0,1,margin/30),0,0));
             rock.Clear(); stoneUV.Clear(); faces.Clear();
             const int step=ClimbRoute.CliffStep;

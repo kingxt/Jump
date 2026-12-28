@@ -115,15 +115,9 @@ namespace BlazeRush.Gameplay
             PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
             Stats(y+26);
             if(Primary(y+109,Copy.start)) StartRun(null,!records.tutorialDone);
-            if(IconButton(-106.5f,y+190,"Icon-swords",Copy.challenge,true)) page=Page.Challenge;
-            string boardLabel = LocalBoard ? Copy.weekly : Copy.rankings;
-            if(IconButton(-35.5f,y+190,"Icon-cup",boardLabel,true))
-            {
-                page=Page.Board;
-                SyncRecord();
-            }
-            if(IconButton(35.5f,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
-            if(IconButton(106.5f,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
+            if(IconButton(-92,y+190,"Icon-cup",BoardLabel,true)) OpenBoard();
+            if(IconButton(0,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
+            if(IconButton(92,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
         }
 
         private void ChooseRunner(RunnerId id)
@@ -242,15 +236,15 @@ namespace BlazeRush.Gameplay
                 StartRun(next?_config.levels[_engine.Level.id]:_engine.Level,false,checkpoint);
                 return;
             }
-            if(endless && startWeek==Today && score>0)
+            if(endless)
             {
-                if(IconButton(-73,177,"Icon-share",friendGoal && passed?Copy.challengeBack:Copy.share,false))
-                    Share(score);
-                Label(At(0,217,280,24),records.confirmed==score?Copy.synced:Copy.local,11,Fog);
+                if(IconButton(-73,177,"Icon-cup",BoardLabel,false)) OpenBoard();
+                if(startWeek==Today && score>0)
+                    Label(At(0,217,280,24),records.confirmed>=score?Copy.synced:Copy.local,11,Fog);
             }
             else if(IconButton(-73,177,"Icon-peak",practice?Copy.practiceAgain:Copy.restart,false))
                 StartRun(_engine.Level,practice);
-            if(IconButton(73,177,"Icon-home",queuedLink!=null?Copy.invitation:Copy.home,false)) Home();
+            if(IconButton(73,177,"Icon-home",Copy.home,false)) Home();
         }
     }
 }

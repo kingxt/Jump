@@ -3,6 +3,10 @@ package com.jzzz.blazerush;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ClipData;
+import android.net.Uri;
+import androidx.core.content.FileProvider;
+import java.io.File;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 
@@ -31,12 +35,25 @@ public final class BlazeAndroid extends UnityPlayerGameActivity {
         else UnityPlayer.UnitySendMessage(target, "HandleAndroidBack", "");
     }
 
-    public static boolean share(Activity activity, String text) {
+    public static boolean share(Activity activity, String text, String title, String path) {
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, title)
+                .putExtra(Intent.EXTRA_TITLE, title)
                 .putExtra(Intent.EXTRA_TEXT, text);
+        if (!path.isEmpty()) {
+            try {
+                Uri image = FileProvider.getUriForFile(activity, activity.getPackageName() + ".scores", new File(path));
+                send.setType("image/jpeg")
+                        .putExtra(Intent.EXTRA_STREAM, image)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newUri(activity.getContentResolver(), title, image));
+            } catch (IllegalArgumentException | SecurityException unavailable) {
+                send.setType("text/plain").removeExtra(Intent.EXTRA_STREAM);
+            }
+        }
         try {
-            activity.startActivity(Intent.createChooser(send, null));
+            activity.startActivity(Intent.createChooser(send, title));
             return true;
         } catch (ActivityNotFoundException | SecurityException unavailable) {
             return false;

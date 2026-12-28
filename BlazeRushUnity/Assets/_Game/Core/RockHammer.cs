@@ -65,7 +65,8 @@ namespace BlazeRush.Core
             tick=(tick+1)%PeriodTicks;
             int index=Mathf.RoundToInt((runnerY-ClimbRoute.StartY-FirstU)/ClimbRoute.CycleU);
             float y=ClimbRoute.StartY+FirstU+index*ClimbRoute.CycleU;
-            Active=index>=0 && Mathf.Abs(runnerY-y)<1100;
+            Active=index>=0 && Mathf.Abs(runnerY-y)<1100 &&
+                !FallingBoulder.ReplacesHammer(FirstU+index*ClimbRoute.CycleU);
             if(!Active) return;
             int meters=ClimbRoute.Meters(y,offset);
             bool entering=meters!=encounter;
@@ -106,7 +107,7 @@ namespace BlazeRush.Core
             if(!Hammer.Active || Hammer.Smashed) return;
             if(wall) OnActionEvent?.Invoke(RunnerActionEvent.HammerWallImpact,Hammer.Impact,Hammer.ImpactSide);
             bool breaks=IsInvincibleRush || TimedRune==RuneKind.Breaker;
-            if(!breaks && Hammer.ProtectionTicks>0) return;
+            if(!breaks && (Hammer.ProtectionTicks>0 || Boulder.ProtectionTicks>0)) return;
             // Sweep both moving bodies against the same pose as coin collection.
             if(!CoinBody.Touches(previous-PosU,Hammer.Head-candidate,1,RockHammer.Radius-1)) return;
             if(breaks)

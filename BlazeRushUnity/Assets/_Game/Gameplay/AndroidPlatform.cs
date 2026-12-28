@@ -57,10 +57,10 @@ namespace BlazeRush
 
         public static void BindSession(string name) => Bridge.CallStatic("bindSession", name);
 
-        public static bool Share(string message)
+        public static bool Share(string message, string title, string path)
         {
             using var activity = Activity;
-            return activity != null && Bridge.CallStatic<bool>("share", activity, message);
+            return activity != null && Bridge.CallStatic<bool>("share", activity, message, title, path ?? "");
         }
 
         public static void Feedback(bool strong)

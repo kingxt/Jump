@@ -52,6 +52,8 @@ namespace BlazeRush.Core
                 return;
             }
             int safeLane=BurstCrystal.SafeLane(h,out bool crossesCrystal);
+            int boulderLane=FallingBoulder.SafeLane(h,OffsetMeters);
+            if(boulderLane!=0) safeLane=boulderLane;
             var zone = WallRunZone.At(ClimbRoute.StartY+h);
             // Reposition one existing five-coin trail per face. No extra fuel.
             float entry = ClimbRoute.StartY+h-zone.Start;
@@ -61,7 +63,7 @@ namespace BlazeRush.Core
             // Keep the last coin of a trail below the two sockets and their guide.
             float trailY = ClimbRoute.StartY+h;
             // End the approach trail below the swing, without changing its value.
-            if(h>=RockHammer.FirstU-100 && (h+100-RockHammer.FirstU)%ClimbRoute.CycleU==0)
+            if(boulderLane==0 && h>=RockHammer.FirstU-100 && (h+100-RockHammer.FirstU)%ClimbRoute.CycleU==0)
                 trailY-=130;
             // Centre the safe trail on the crystal and keep it below the next rivets.
             if(crossesCrystal)
@@ -97,7 +99,8 @@ namespace BlazeRush.Core
         {
             float y=ClimbRoute.StartY+height;
             // Leave a clear approach instead of launching from rivets into the hammer.
-            return LavaGeyser.ReplacesGate(height) || IsFork(y) || WallRunZone.At(y).Contains(y) ||
+            return height==FallingBoulder.FirstU || LavaGeyser.ReplacesGate(height) ||
+                IsFork(y) || WallRunZone.At(y).Contains(y) ||
                 (height>=RockHammer.FirstU-500 && (height+500-RockHammer.FirstU)%ClimbRoute.CycleU==0) ||
                 (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
         }
@@ -149,6 +152,7 @@ namespace BlazeRush.Core
                 PosU -= delta;
                 ChaserYU -= delta.y;
                 RuneBurstPosition -= delta;
+                Boulder.Rebase(delta);
                 if (OnCord) contact.hit.HitPointU -= delta;
                 ActiveCord.PointA -= delta;
                 ActiveCord.PointB -= delta;

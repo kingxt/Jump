@@ -537,11 +537,22 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void WeeklyBoardPreservesOpeningDayAndResetsAtNineUtc()
+        {
+            var start = new DateTime(2026,12,28,9,0,0,DateTimeKind.Utc);
+            Assert.AreEqual(20261228,HeightChallenge.WeekOf(start.Date));
+            Assert.AreEqual(20261228,HeightChallenge.WeekOf(start));
+            Assert.AreEqual(20261228,HeightChallenge.WeekOf(start.AddDays(7).AddSeconds(-1)));
+            Assert.AreEqual(20270104,HeightChallenge.WeekOf(start.AddDays(7)));
+            Assert.AreEqual(20270111,HeightChallenge.WeekOf(start.AddDays(14)));
+        }
+
+        [Test]
         public void WeeklyBestRejectsOldAndDuplicateRuns()
         {
             var records = new HeightRecords();
             int sun = HeightChallenge.WeekOf(new DateTime(2027,1,3));
-            int mon = HeightChallenge.WeekOf(new DateTime(2027,1,4));
+            int mon = HeightChallenge.WeekOf(new DateTime(2027,1,4,9,0,0,DateTimeKind.Utc));
             Assert.AreEqual(20261228,sun);
             records.Record(sun,sun,873);
             records.Record(sun,sun,842);
@@ -550,12 +561,6 @@ namespace BlazeRush.Tests
             records.Record(sun,mon,900);
             Assert.AreEqual(0,records.weekly);
             Assert.AreEqual(900,records.best);
-            var goal = new HeightChallenge(mon,850);
-            Assert.IsTrue(HeightChallenge.TryRead("Climb!\n"+goal.Link,out var copy));
-            Assert.AreEqual(9,copy.ToBeat(842));
-            Assert.AreEqual(1,copy.ToBeat(850));
-            Assert.AreEqual(0,copy.ToBeat(851));
-            Assert.IsFalse(HeightChallenge.TryRead(goal.Link+"1/a",out _));
         }
 
         [Test]

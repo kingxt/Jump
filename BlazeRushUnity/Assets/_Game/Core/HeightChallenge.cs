@@ -1,37 +1,17 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 
 namespace BlazeRush.Core
 {
-    // Local invites never update the leaderboard. Only a finished run can earn a score.
-    public readonly struct HeightChallenge
+    public static class HeightChallenge
     {
-        public readonly int Week;
-        public readonly int Meters;
-        public bool Active => Meters > 0;
-        public HeightChallenge(int week, int meters) { Week = week; Meters = meters; }
-        public int ToBeat(int peak) => Math.Max(0, Meters - peak + 1);
+        // Keep opening-day v12 runs made before Game Center's first 09:00 UTC start.
+        private static readonly DateTime FirstStartUtc = new DateTime(2026,12,28,9,0,0,DateTimeKind.Utc);
         public static int WeekOf(DateTime utc)
         {
+            if (utc >= FirstStartUtc) utc = utc.Subtract(FirstStartUtc.TimeOfDay);
             var monday = utc.Date.AddDays(-(((int)utc.DayOfWeek + 6) % 7));
             return monday.Year * 10000 + monday.Month * 100 + monday.Day;
-        }
-        public string Link => $"blazerush://climb/v{ClimbRoute.Version}/{Week}/{Meters}";
-        public static bool TryRead(string input, out HeightChallenge challenge)
-        {
-            challenge = default;
-            if (string.IsNullOrEmpty(input) || input.Length > 1024) return false;
-            string prefix = $"blazerush://climb/v{ClimbRoute.Version}/";
-            int start = input.IndexOf(prefix, StringComparison.Ordinal);
-            if (start < 0) return false;
-            var parts = input.Substring(start + prefix.Length).Trim().Split('/');
-            if (parts.Length != 2 || parts[0].Length != 8 ||
-                !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int week) ||
-                !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int meters) ||
-                meters < 1 || meters > 100000000) return false;
-            challenge = new HeightChallenge(week, meters);
-            return true;
         }
     }
 

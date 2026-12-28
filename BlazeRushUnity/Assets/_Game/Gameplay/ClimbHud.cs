@@ -132,7 +132,6 @@ namespace BlazeRush.Gameplay
                 case Page.Home: DrawHome(); break;
                 case Page.Characters: DrawCharacters(); break;
                 case Page.Board: DrawBoard(); break;
-                case Page.Challenge: DrawChallenge(); break;
                 case Page.Running: DrawGame(); break;
                 case Page.Results: DrawResults(); break;
                 case Page.Paused: DrawPaused(); break;
@@ -185,6 +184,7 @@ namespace BlazeRush.Gameplay
             else if(_engine.WallRunning) hint=Copy.wallJump;
             else if(_engine.ShowWallApproach) hint=Copy.wallApproach;
             else if(danger) hint=Copy.jaws;
+            else if(_engine.ShowBoulderApproach) hint=_engine.Boulder.Side<0 ? Copy.boulderLeft : Copy.boulderRight;
             else if(_engine.ShowHammerApproach) hint=Copy.hammerApproach;
             else if(_engine.ShowCrystalApproach) hint=Copy.crystalApproach;
             else if(_engine.ShowGeyserApproach) hint=Copy.geyserApproach;
@@ -224,26 +224,6 @@ namespace BlazeRush.Gameplay
                 if(Button(SkipRect,Copy.skip,true)) StartRun();
             }
             else { DrawNitro(); DrawRuneHud(); }
-        }
-
-        private void DrawChallenge()
-        {
-            Header(Copy.versus,Copy.challenge);
-            if(invite.Active)
-            {
-                Number(R(-140,-124,280,60),invite.Meters+" m",46,Gold);
-                Label(R(-150,-49,300,33),Copy.beat,15,Fog);
-                if(Button(R(-140,10,280,52),Copy.accept,true)) StartRun();
-            }
-            else
-            {
-                Label(R(-155,-121,310,32),Copy.copyFirst,16,Color.white,true);
-                Label(R(-155,-81,310,32),Copy.sameCourse,13,Fog);
-                if(Button(R(-140,-17,280,52),Copy.paste,true))
-                    Receive(GUIUtility.systemCopyBuffer);
-            }
-            if(records.weekly>0 && Button(R(-140,82,280,47),Copy.shareWeekly)) Share(records.weekly);
-            if(Button(R(-140,178,280,46),Copy.home)) Home();
         }
     }
 }

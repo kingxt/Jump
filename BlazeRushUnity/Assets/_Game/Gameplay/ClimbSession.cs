@@ -14,7 +14,7 @@ namespace BlazeRush.Gameplay
     public partial class ClimbSession : MonoBehaviour
     {
         public GameObject kaneHumanoidPrefab;
-        private enum Page { Home, Running, Results, Paused, Countdown, Characters, Challenge, Board }
+        private enum Page { Home, Running, Results, Paused, Countdown, Characters, Board }
         private Page page;
         private GameConfigRoot _config;
         private BlazePhysicsEngine _engine;
@@ -40,10 +40,8 @@ namespace BlazeRush.Gameplay
         private float _bannerTimer;
         private static readonly string SaveKey = "Blaze.Climb.v" + ClimbRoute.Version;
         private HeightRecords records;
-        private HeightChallenge invite;
         private int goal, startWeek;
         private bool friendGoal;
-        private string queuedLink;
         private int Today => HeightChallenge.WeekOf(DateTime.UtcNow);
         private AudioSource _sfxSource;
         private AudioSource _buttonSource;
@@ -94,8 +92,6 @@ namespace BlazeRush.Gameplay
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidPlatform.BindSession(gameObject.name);
 #endif
-            Application.deepLinkActivated += Receive;
-            if (!string.IsNullOrEmpty(Application.absoluteURL)) Receive(Application.absoluteURL);
 #if UNITY_IOS && !UNITY_EDITOR
             BlazeAuthenticate(gameObject.name, false);
 #endif
@@ -106,7 +102,6 @@ namespace BlazeRush.Gameplay
 #if UNITY_ANDROID && !UNITY_EDITOR
             AndroidPlatform.BindSession("");
 #endif
-            Application.deepLinkActivated -= Receive;
             if (_baseToneClip) Destroy(_baseToneClip);
             if(wallStep) Destroy(wallStep);
             if(wallLeap) Destroy(wallLeap);
@@ -293,23 +288,6 @@ namespace BlazeRush.Gameplay
             band.transform.SetParent(transform,false);
         }
 
-        private void Receive(string link)
-        {
-            if (page == Page.Running || page == Page.Paused || page == Page.Countdown || page == Page.Results)
-            {
-                queuedLink = link;
-                return;
-            }
-            page = Page.Challenge;
-            invite = default;
-            rival = null;
-            if (!HeightChallenge.TryRead(link,out var parsed))
-                Notice(Copy.invalidInvite);
-            else if(parsed.Week != Today)
-                Notice(Copy.newWeek);
-            else invite = parsed;
-        }
-
         private void Notice(string message, float duration=2f)
         {
             _bannerPopup=message;
@@ -324,20 +302,12 @@ namespace BlazeRush.Gameplay
             arena.ClearStrike();
             ResetNitro();
             band.Clear();
-            invite=default;
-            rival=null;
             practice=false;
             _engine.ResetEndless();
             cameraY = ClimbRoute.StartY+60;
             _isDragging=false;
             _bannerTimer=_hitstopTimer=_shakeTimer=0;
             records.Refresh(Today);
-            if (!string.IsNullOrEmpty(queuedLink))
-            {
-                string link=queuedLink;
-                queuedLink=null;
-                Receive(link);
-            }
         }
 
         public void StartOrResetRun() => StartRun();
@@ -348,15 +318,15 @@ namespace BlazeRush.Gameplay
             traversalZoom=0;
             startWeek=Today;
             records.Refresh(startWeek);
-            if (invite.Week != startWeek) invite=default;
-            if (!invite.Active && level==null && !tutorial) SelectNearestRival();
             arena.ClearStrike();
             ResetNitro();
             _kaneView.ResetPose();
             practice=tutorial;
             catches=0;
-            friendGoal=invite.Active && level==null && !practice;
-            goal=friendGoal ? invite.Meters : records.best;
+            var target=level==null && !practice ? NearestRival() : null;
+            friendGoal=target!=null;
+            rival=target?.alias;
+            goal=target?.score ?? records.best;
             if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level,startWeek);
             page=Page.Running;
             cameraY=_engine.PosU.y+60;
@@ -413,6 +383,7 @@ namespace BlazeRush.Gameplay
         private void OnApplicationFocus(bool focused)
         {
             if (!focused) PauseRun();
+            else PanelText.RefreshLocale();
         }
 
         [UnityEngine.Scripting.Preserve]
@@ -456,11 +427,6 @@ namespace BlazeRush.Gameplay
             {
                 nextWeekCheck=Time.realtimeSinceStartup+1;
                 records.Refresh(Today);
-                if (page==Page.Challenge && invite.Active && invite.Week!=Today)
-                {
-                    invite=default;
-                    Notice(Copy.expired);
-                }
             }
             if (Splashing) lavaAge=Mathf.Min(SplashDuration,lavaAge+dt);
             PollBoard();
@@ -729,8 +695,25 @@ namespace BlazeRush.Gameplay
                 }
                 return;
             }
-            // Both obstacle hits use the same airborne recoil.
-            _kaneView.TriggerAction(evt==RunnerActionEvent.CrystalHit ? RunnerActionEvent.HammerHit : evt);
+            if(evt==RunnerActionEvent.BoulderWarning)
+            {
+                if(!_engine.IsInvincibleRush) wallAudio.PlayOneShot(ventRumble,.68f);
+                return;
+            }
+            if(evt==RunnerActionEvent.BoulderRelease || evt==RunnerActionEvent.BoulderSplash)
+            {
+                bool splash=evt==RunnerActionEvent.BoulderSplash;
+                if(Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f+(splash ? 100 : 230))
+                {
+                    wallAudio.PlayOneShot(hammerThud,splash ? .54f : .68f);
+                    wallAudio.PlayOneShot(splash ? ventRush : crystalBurst,splash ? .71f : .25f);
+                    if(_shakeTimer<=0) { _shakeTimer=splash ? .13f : .08f; _shakeIntensity=splash ? .12f : .065f; }
+                }
+                return;
+            }
+            // All airborne obstacle hits use the same recoil.
+            bool recoil=evt==RunnerActionEvent.CrystalHit || evt==RunnerActionEvent.BoulderHit;
+            _kaneView.TriggerAction(recoil ? RunnerActionEvent.HammerHit : evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
                 band.Release(_engine);
@@ -830,13 +813,18 @@ namespace BlazeRush.Gameplay
 
                 case RunnerActionEvent.HammerHit:
                 case RunnerActionEvent.HammerSmashed:
-                    bool smashed=evt==RunnerActionEvent.HammerSmashed;
+                case RunnerActionEvent.BoulderHit:
+                case RunnerActionEvent.BoulderSmashed:
+                    bool fallingRock=evt==RunnerActionEvent.BoulderHit || evt==RunnerActionEvent.BoulderSmashed;
+                    bool smashed=evt==RunnerActionEvent.HammerSmashed || evt==RunnerActionEvent.BoulderSmashed;
                     wallAudio.PlayOneShot(hammerThud,.92f);
+                    if(fallingRock) wallAudio.PlayOneShot(crystalBurst,.42f);
                     iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
                     _hitstopTimer=smashed ? .035f : .065f;
                     _shakeTimer=.16f;
                     _shakeIntensity=.17f;
-                    Notice(smashed ? Copy.hammerBroken : Copy.hammerHit,.95f);
+                    if(fallingRock) Notice(smashed ? Copy.boulderBroken : Copy.boulderHit,.95f);
+                    else Notice(smashed ? Copy.hammerBroken : Copy.hammerHit,.95f);
                     break;
 
                 case RunnerActionEvent.BrittleRockBlocked:

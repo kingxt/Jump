@@ -15,7 +15,11 @@ namespace BlazeRush.Tests
         {
             var game=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             game.ResetEndless();
-            Set(game,"PosU",new Vector2(180,ClimbRoute.StartY+meters*10-230));
+            // Place the streamed pools in the same coordinate frame as a live
+            // climb; an unre-based 5400 m teleport would rewind empty pools.
+            int offset=meters>=4800 ? ClimbRoute.RebaseU/10 : 0;
+            Set(game,"OffsetMeters",offset);
+            Set(game,"PosU",new Vector2(180,ClimbRoute.StartY+(meters-offset)*10-230));
             game.StepFixed();
             Assert.IsTrue(game.ShowHammerApproach);
             return game;
@@ -33,8 +37,8 @@ namespace BlazeRush.Tests
         }
 
         [TestCase(2200)]
-        [TestCase(3000)]
-        [TestCase(4600)]
+        [TestCase(3800)]
+        [TestCase(5400)]
         public void ChainIsSafeAndBothWallHitsMatchCliffs(int meters)
         {
             var game=Approach(meters);
@@ -140,9 +144,9 @@ namespace BlazeRush.Tests
                 Assert.AreEqual(next,ClimbRoute.Meters(y,game.OffsetMeters));
                 Assert.IsFalse(game.RockPlates.Exists(g=>!g.IsSmashed && g.Y>=y-500 && g.Y<y+500));
                 Assert.IsFalse(game.Crystals.Exists(c=>Mathf.Abs(c.PosU.y-y)<70));
-                next+=800;
+                next+=1600;
             }
-            Assert.AreEqual(6200,next);
+            Assert.AreEqual(7000,next);
             Assert.Greater(game.OffsetMeters,0);
         }
     }

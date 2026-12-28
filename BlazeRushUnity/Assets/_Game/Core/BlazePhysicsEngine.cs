@@ -44,7 +44,12 @@ namespace BlazeRush.Core
         CrystalShattered,
         GeyserWarmup,
         GeyserErupt,
-        GeyserLift
+        GeyserLift,
+        BoulderWarning,
+        BoulderRelease,
+        BoulderHit,
+        BoulderSmashed,
+        BoulderSplash
     }
 
     public class BrittleRockPlate
@@ -207,6 +212,7 @@ namespace BlazeRush.Core
             Hammer.Reset();
             Crystal.Reset();
             Geyser.Reset();
+            Boulder.Reset();
             ResetRunes(week);
             BuildTrackEntities(level);
         }
@@ -500,6 +506,7 @@ namespace BlazeRush.Core
                 StepHammer(candidatePos);
                 StepCrystal(candidatePos);
                 StepGeyser(candidatePos);
+                StepBoulder(candidatePos);
             }
             PosU = candidatePos;
             PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));
@@ -555,6 +562,8 @@ namespace BlazeRush.Core
             }
             else ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
 
+            if(Endless && Boulder.Land(ChaserYU))
+                OnActionEvent?.Invoke(RunnerActionEvent.BoulderSplash,Boulder.Center,Boulder.Side);
             if (FloorClearance <= 0)
             {
                 WallInward = 0;

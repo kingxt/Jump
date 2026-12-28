@@ -215,6 +215,7 @@ namespace BlazeRush.Gameplay
             DrawRockPlates(game,lo,hi);
             if(!home && game.Geyser.Active) DrawGeyser(game.Geyser,lo,hi);
             if(!home && game.Hammer.Active) DrawHammer(game,lo,hi);
+            if(!home && game.Boulder.Active) DrawBoulder(game.Boulder,lo,hi);
             if(!home && game.Crystal.Active) DrawBurstCrystal(game,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
             runeIndices.Clear();
@@ -299,6 +300,12 @@ namespace BlazeRush.Gameplay
         void DrawLava(BlazePhysicsEngine game,float bottom,float age)
         {
             float x=game.PosU.x,y=game.ChaserYU;
+            if(age<0 && game.Boulder.Phase==BoulderPhase.Splash && game.Boulder.Age<.72f &&
+                !(game.RuneRescueBurst && game.ElapsedSec-game.RuneBurstTime<.72f))
+            {
+                x=game.Boulder.Center.x;
+                age=game.Boulder.Age;
+            }
             heat.SetVector("_Surface",new Vector4(x,y,age,0));
             HeatQuad(-60,420,bottom,y+132,-110);
             if(age<0 && game.RuneRescueBurst)

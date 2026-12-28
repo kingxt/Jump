@@ -24,48 +24,80 @@ namespace BlazeRush.Gameplay
         #pragma warning restore 0649
         private Board board, friends;
 
-        private void SelectNearestRival()
+        private Entry NearestRival()
         {
-            rival=null;
-            if(friends==null || friends.week!=records.week || friends.entries==null) return;
+            if(friends==null || friends.week!=records.week || friends.entries==null) return null;
+            Entry nearest=null;
             foreach(var e in friends.entries)
             {
-                if(e.me || e.score<=records.weekly || (invite.Active && e.score>=invite.Meters)) continue;
-                invite=new HeightChallenge(records.week,e.score);
-                rival=e.alias;
+                if(e.me || e.score<=records.weekly || (nearest!=null && e.score>=nearest.score)) continue;
+                nearest=e;
             }
+            return nearest;
         }
+
         private bool loading, connected, global;
         private float timeout = 0;
         private int boardPage, request;
         private static readonly string LeaderboardID = "com.jzzz.blazerush.height.v" + ClimbRoute.Version;
 #if UNITY_IOS && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern void BlazeShare(string text);
-        [DllImport("__Internal")] static extern IntPtr BlazePollInvite();
-        [DllImport("__Internal")] static extern void BlazeConsumeInvite();
+        [DllImport("__Internal")] static extern void BlazeShare(string text, string title, string imagePath);
         [DllImport("__Internal")] static extern void BlazeAuthenticate(string host, [MarshalAs(UnmanagedType.I1)] bool interactive);
         [DllImport("__Internal")] static extern void BlazeScores(string host, string player, string boardID,
             int request, int week, int score, [MarshalAs(UnmanagedType.I1)] bool global);
 #endif
-        private void Share(int meters)
+        private void ShareWeeklyScore()
         {
-            if(meters<=0 || startWeek!=Today && page==Page.Results)
+            records.Refresh(Today);
+            int meters=records.weekly;
+            if(meters<=0)
             {
                 Notice(Copy.runFirst);
                 return;
             }
-            var link=new HeightChallenge(Today,meters).Link;
-            string message=string.Format(Copy.shareMessage,meters)+"\n"+link;
-#if UNITY_IOS && !UNITY_EDITOR
-            BlazeShare(message);
+            string message=string.Format(Copy.shareMessage,meters);
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+            if(!sharing) StartCoroutine(ShareResult(Copy,meters,message));
 #else
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (AndroidPlatform.Share(message)) return;
-#endif
             GUIUtility.systemCopyBuffer=message;
             Notice(Copy.copied);
 #endif
         }
+
+#if (UNITY_IOS || UNITY_ANDROID) && !UNITY_EDITOR
+        private bool sharing;
+
+        private System.Collections.IEnumerator ShareResult(PanelText copy,int meters,string message)
+        {
+            sharing=true;
+            // Leave IMGUI before changing the render target. Capture the score and
+            // locale at tap time even if the leaderboard updates during this frame.
+            yield return new WaitForEndOfFrame();
+            try
+            {
+                string title=copy.gameTitle+" · "+meters+" m";
+                string path=null;
+                try
+                {
+                    path=ScoreCard.Save(copy,meters,true);
+                }
+                catch(Exception e)
+                {
+                    Debug.LogWarning("Score card unavailable, sharing the score as text: "+e.Message);
+                }
+#if UNITY_IOS
+                BlazeShare(message,title,path);
+#else
+                if(!AndroidPlatform.Share(message,title,path))
+                {
+                    GUIUtility.systemCopyBuffer=message;
+                    Notice(copy.copied);
+                }
+#endif
+            }
+            finally { sharing=false; }
+        }
+#endif
 
         private void PollBoard()
         {
@@ -74,15 +106,6 @@ namespace BlazeRush.Gameplay
                 loading=false;
                 if(page==Page.Board) Notice(Copy.offline);
             }
-#if UNITY_IOS && !UNITY_EDITOR
-            var url=BlazePollInvite();
-            if(url!=IntPtr.Zero)
-            {
-                var link=Marshal.PtrToStringUTF8(url);
-                BlazeConsumeInvite();
-                Receive(link);
-            }
-#endif
         }
 
         [UnityEngine.Scripting.Preserve]
@@ -137,14 +160,27 @@ namespace BlazeRush.Gameplay
 
         private static bool LocalBoard => Application.platform == RuntimePlatform.Android;
 
+        private static string BoardLabel => LocalBoard ? Copy.weekly : Copy.rankings;
+
+        private void OpenBoard()
+        {
+            page=Page.Board;
+            records.Refresh(Today);
+            if(!LocalBoard) SyncRecord();
+        }
+
+        private void BoardActions(float y)
+        {
+            if(IconButton(-73,y,"Icon-share",Copy.shareWeekly,false)) ShareWeeklyScore();
+            if(IconButton(73,y,"Icon-home",Copy.home,false)) Home();
+        }
+
         private void DrawLocalBoard()
         {
             Header(string.Format(Copy.week,records.week),Copy.weekly);
             Stats(-98);
             Label(At(0,-18,280,32),Copy.local,14,Fog);
-            if(Button(R(-140,38,280,45),Copy.shareWeekly,true)) Share(records.weekly);
-            if(Button(R(-140,108,280,45),Copy.challenge)) page=Page.Challenge;
-            if(Button(R(-140,178,280,46),Copy.home)) Home();
+            BoardActions(87);
         }
 
         private void DrawBoard()
@@ -169,12 +205,6 @@ namespace BlazeRush.Gameplay
                     if(index>=count) break;
                     var entry=board.entries[index];
                     Rect row=R(-141,-93+39*i,282,36);
-                    if(ClickArea(row,!global && !entry.me))
-                    {
-                        invite=new HeightChallenge(records.week,entry.score);
-                        rival=entry.alias;
-                        page=Page.Challenge;
-                    }
                     Panel(row,entry.me?Tile:new Color(.12f,.14f,.22f));
                     Number(R(-141,-93+39*i,48,36),"#"+entry.rank,13,Fog);
                     Label(R(-91,-93+39*i,136,36),entry.alias,13,Color.white,true,TextAnchor.MiddleLeft);
@@ -188,7 +218,7 @@ namespace BlazeRush.Gameplay
             string rank=current && board.rank>0?"#"+board.rank+"    ":"";
             Label(R(-94,65,188,32),rank+string.Format(Copy.me,records.weekly),15,Gold,true);
             if(Button(R(-140,108,280,45),loading?Copy.loading:connected?Copy.refresh:Copy.connect,true,!loading)) SyncRecord(true);
-            if(Button(R(-140,178,280,46),Copy.home)) Home();
+            BoardActions(201);
         }
     }
 }

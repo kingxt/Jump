@@ -39,10 +39,10 @@ done";
         {
             // Unity's test target already has its own InfoPlist.strings variant group.
             // Copy the app's localization folders directly into the main bundle.
-            foreach (string locale in new[] { "en", "zh-Hans", "zh-Hant" })
+            foreach (string locale in PanelText.SupportedLocales)
             {
                 string folder = locale + ".lproj";
-                string title = PanelText.Load(locale == "en" ? "en" : "zh-Hans").gameTitle;
+                string title = PanelText.Load(locale).gameTitle;
                 Directory.CreateDirectory(Path.Combine(root, folder));
                 File.WriteAllText(Path.Combine(root, folder, "InfoPlist.strings"),
                     $"\"CFBundleDisplayName\" = \"{title}\";\n\"CFBundleName\" = \"{title}\";\n");
@@ -70,6 +70,7 @@ done";
             string ufwGuid = pbx.GetUnityFrameworkTargetGuid();
             pbx.AddFrameworkToProject(ufwGuid, "CoreHaptics.framework", true);
             pbx.AddFrameworkToProject(ufwGuid, "GameKit.framework", false);
+            pbx.AddFrameworkToProject(ufwGuid, "LinkPresentation.framework", false);
             // GameKit runs in UnityFramework, but the app owns the signed entitlement.
             string main = pbx.GetUnityMainTargetGuid();
             AddDisplayNames(pbx, main, pathToBuiltProject);
@@ -91,12 +92,7 @@ done";
             plist.root.SetBoolean("CADisableMinimumFrameDuration", true);
             plist.root.SetBoolean("CADisableMinimumFrameDurationOnPhone", true);
 
-            var urls = plist.root.values.TryGetValue("CFBundleURLTypes", out var existing)
-                ? existing.AsArray() : plist.root.CreateArray("CFBundleURLTypes");
-            var scheme = urls.AddDict();
-            scheme.SetString("CFBundleURLName","com.jzzz.blazerush.climb");
-            scheme.CreateArray("CFBundleURLSchemes").AddString("blazerush");
-            plist.root.SetString("NSGKFriendListUsageDescription","Show friends’ climbing records for weekly challenges.");
+            plist.root.SetString("NSGKFriendListUsageDescription","Show friends’ scores on the weekly leaderboard.");
             PlistElementDict manifest = plist.root.CreateDict("UIApplicationSceneManifest");
             manifest.SetBoolean("UIApplicationSupportsMultipleScenes", false);
             PlistElementDict configs = manifest.CreateDict("UISceneConfigurations");
@@ -129,7 +125,7 @@ done";
                         "    return config;"
                     );
 
-                    src += "\nextern \"C\" void BlazeOpenURL(NSURL *url);\n@interface UnitySceneDelegate : UIResponder <UIWindowSceneDelegate>\n@property (nonatomic, strong) UIWindow *window;\n@end\n" +
+                    src += "\n@interface UnitySceneDelegate : UIResponder <UIWindowSceneDelegate>\n@property (nonatomic, strong) UIWindow *window;\n@end\n" +
                            "@implementation UnitySceneDelegate\n" +
                            "- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {\n" +
                            "    UnityAppController *ctrl = GetAppController();\n" +
@@ -138,9 +134,8 @@ done";
                            "        ctrl.window.windowScene = (UIWindowScene *)scene;\n" +
                            "        [ctrl.window makeKeyAndVisible];\n" +
                            "    }\n" +
-                           "    self.window = ctrl.window;\n    BlazeOpenURL(connectionOptions.URLContexts.anyObject.URL);\n" +
+                           "    self.window = ctrl.window;\n" +
                            "}\n" +
-                           "- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)contexts { BlazeOpenURL(contexts.anyObject.URL); }\n" +
                            "- (void)sceneDidBecomeActive:(UIScene *)scene { [GetAppController() applicationDidBecomeActive:[UIApplication sharedApplication]]; }\n" +
                            "- (void)sceneWillResignActive:(UIScene *)scene { [GetAppController() applicationWillResignActive:[UIApplication sharedApplication]]; }\n" +
                            "- (void)sceneWillEnterForeground:(UIScene *)scene { [GetAppController() applicationWillEnterForeground:[UIApplication sharedApplication]]; }\n" +
