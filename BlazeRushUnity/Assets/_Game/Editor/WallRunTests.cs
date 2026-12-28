@@ -18,7 +18,9 @@ namespace BlazeRush.Tests
             {
                 if(game.VelU.y<-70 && !game.ActiveCord.IsActive && !game.IsInvincibleRush)
                 {
-                    bool aim=game.PeakMeters>=start-25;
+                    // Clear the 950 m shelf before aiming for the right face.
+                    // The run no longer loses a bounce at the old 750 m gate.
+                    bool aim=game.PeakMeters>=start-10;
                     var half=aim ? new Vector2(55,35*inward) : Vector2.right*53;
                     var mid=game.PosU+new Vector2(aim ? 0:22,-8);
                     game.SetOrUpdateCord(mid-half,mid+half);

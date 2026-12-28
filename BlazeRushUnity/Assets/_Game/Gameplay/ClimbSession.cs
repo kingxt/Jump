@@ -31,7 +31,7 @@ namespace BlazeRush.Gameplay
         private float nextWeekCheck;
         private float _accumulator, _hitstopTimer, _shakeTimer, _shakeIntensity, _heartbeatCooldown;
         private float countdown, cameraY, sceneClock;
-        private float wallZoom;
+        private float traversalZoom;
         private const float SplashDuration = .83f;
         private float lavaAge;
         private bool InLava => _engine.State == RunState.FellIntoLava;
@@ -50,6 +50,7 @@ namespace BlazeRush.Gameplay
         private AudioClip _baseToneClip;
         private AudioSource wallAudio;
         private AudioClip wallStep,wallLeap,hammerThud,crystalBurst;
+        private AudioClip ventRumble,ventRush;
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
@@ -111,6 +112,8 @@ namespace BlazeRush.Gameplay
             if(wallLeap) Destroy(wallLeap);
             if(hammerThud) Destroy(hammerThud);
             if(crystalBurst) Destroy(crystalBurst);
+            if(ventRumble) Destroy(ventRumble);
+            if(ventRush) Destroy(ventRush);
             if(runeSound) Destroy(runeSound);
             if(runeRing) Destroy(runeRing);
             ReleasePortrait();
@@ -211,6 +214,28 @@ namespace BlazeRush.Gameplay
             return clip;
         }
 
+        // Filtered steam noise over a low pressure rumble, synthesized once.
+        static AudioClip VentSound(bool erupt)
+        {
+            const int rate=22050;
+            var data=new float[rate*3/5];
+            var noise=new System.Random(730);
+            float bass=0,air=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=(float)i/data.Length;
+                float n=(float)noise.NextDouble()*2-1;
+                bass+=.031f*(n-bass);
+                air+=Mathf.Lerp(.33f,.08f,t)*(n-air);
+                float envelope=erupt ? (1-t)*(1-t) : t*t;
+                float pressure=3*bass+(erupt ? 1.05f : .18f)*(air-bass);
+                data[i]=Mathf.Clamp(pressure,-1,1)*envelope*Mathf.Clamp01(Mathf.Min(60*t,35*(1-t)));
+            }
+            var clip=AudioClip.Create(erupt ? "Geyser" : "Vent",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
         private void SetupSynthAudio()
         {
             _sfxSource = gameObject.AddComponent<AudioSource>();
@@ -221,6 +246,8 @@ namespace BlazeRush.Gameplay
             wallLeap=WallSound(true);
             hammerThud=HammerSound();
             crystalBurst=CrystalBurstSound();
+            ventRumble=VentSound(false);
+            ventRush=VentSound(true);
 
             // UI taps keep a fixed pitch, including while the music or a rush is paused.
             _buttonSource=gameObject.AddComponent<AudioSource>();
@@ -292,7 +319,7 @@ namespace BlazeRush.Gameplay
         private void Home()
         {
             rescueSlow=0;
-            wallZoom=0;
+            traversalZoom=0;
             page=Page.Home;
             arena.ClearStrike();
             ResetNitro();
@@ -318,7 +345,7 @@ namespace BlazeRush.Gameplay
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
             rescueSlow=0;
-            wallZoom=0;
+            traversalZoom=0;
             startWeek=Today;
             records.Refresh(startWeek);
             if (invite.Week != startWeek) invite=default;
@@ -484,9 +511,10 @@ namespace BlazeRush.Gameplay
             _mainCam.rect=new Rect((1-w)*.5f,0,w,1);
             // Reveal the outer rock faces without altering the logical track or input rays.
             float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
-            if(moving) wallZoom=Mathf.Lerp(wallZoom,_engine.WallRunning?1:0,1-Mathf.Exp(-9*dt));
+            bool lifting=_engine.Geyser.Lifting && !_engine.IsInvincibleRush && !InLava;
+            if(moving) traversalZoom=Mathf.Lerp(traversalZoom,(_engine.WallRunning || lifting)?1:0,1-Mathf.Exp(-9*dt));
             float baseHalf=Mathf.Max(320,180/(w*aspect))*framing;
-            float half=baseHalf*(1+.065f*wallZoom);
+            float half=baseHalf*(1+.065f*traversalZoom);
             _mainCam.orthographicSize=half*.02f;
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
             if(moving)
@@ -526,7 +554,7 @@ namespace BlazeRush.Gameplay
                 _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
                 _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                     _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,
-                    _engine.CordLoad,_engine.WallInward,_engine.WallDistance);
+                    _engine.CordLoad,_engine.WallInward,_engine.WallDistance,lifting ? _engine.Geyser.Path.Inward : 0);
             }
             UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
@@ -677,6 +705,12 @@ namespace BlazeRush.Gameplay
                 RuneFeedback(evt==RunnerActionEvent.GuardBroken);
                 return;
             }
+            if(evt==RunnerActionEvent.GeyserWarmup || evt==RunnerActionEvent.GeyserErupt)
+            {
+                if(!_engine.IsInvincibleRush && Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f+64)
+                    wallAudio.PlayOneShot(evt==RunnerActionEvent.GeyserErupt ? ventRush : ventRumble,.65f);
+                return;
+            }
             if(evt==RunnerActionEvent.CrystalPulse || evt==RunnerActionEvent.CrystalBurst)
             {
                 if(Mathf.Abs(posU.y-cameraY)<_mainCam.orthographicSize/.02f+BurstCrystal.Radius)
@@ -716,6 +750,11 @@ namespace BlazeRush.Gameplay
                     }
                     arena.StepOnWall(posU,param,sceneClock);
                     wallAudio.PlayOneShot(wallStep,evt==RunnerActionEvent.WallRunStarted?.8f:.48f);
+                    break;
+
+                case RunnerActionEvent.GeyserLift:
+                    iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                    PlayChordTone(9,.55f);
                     break;
 
                 case RunnerActionEvent.WallRunEnded:

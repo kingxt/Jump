@@ -17,8 +17,8 @@ namespace BlazeRush.Gameplay
         readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
         static readonly int Charge = Shader.PropertyToID("_Charge");
         RunnerActionEvent trick;
-        Quaternion wallTransition;
-        float time, elapsed, duration, heading, sail, descent, air, offset;
+        Quaternion transitionFrom;
+        float time, elapsed, duration, heading, sail, descent, air, offset, lift;
         bool fresh, lastShowcase, previewing;
 
         sealed class Side
@@ -93,7 +93,7 @@ namespace BlazeRush.Gameplay
         {
             if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68);
             trick=RunnerActionEvent.None;
-            time=elapsed=duration=sail=descent=offset=0;
+            time=elapsed=duration=sail=descent=offset=lift=0;
             heading=1;
             air=-1;
             previewing=false;
@@ -106,10 +106,14 @@ namespace BlazeRush.Gameplay
             {
                 case RunnerActionEvent.WallRunStarted:
                 case RunnerActionEvent.WallRunEnded:
-                    wallTransition=hips.localRotation;
+                    transitionFrom=hips.localRotation;
                     duration=.38f;
                     break;
                 case RunnerActionEvent.CordLoaded: duration=0; break;
+                case RunnerActionEvent.GeyserLift:
+                    transitionFrom=hips.localRotation;
+                    duration=.12f;
+                    break;
                 case RunnerActionEvent.HammerHit: duration=.36f; break;
                 case RunnerActionEvent.BounceGood: duration=.53f; break;
                 case RunnerActionEvent.BouncePerfect: duration=.61f; break;
@@ -229,7 +233,7 @@ namespace BlazeRush.Gameplay
             hips.localPosition=Vector3.zero;
             var run=Quaternion.AngleAxis(-90*inward,Vector3.forward)*Quaternion.Euler(0,80*inward,0);
             hips.localPosition=Vector3.right*(inward*(.034f-.050f*bob));
-            hips.localRotation=Quaternion.Slerp(wallTransition,run,Ease(0,.085f,elapsed));
+            hips.localRotation=Quaternion.Slerp(transitionFrom,run,Ease(0,.085f,elapsed));
             Rotate(chest,-23-4*bob,12*Mathf.Sin(cycle*2*Mathf.PI),0,follow);
             Rotate(head,-10+3*bob,-12*inward,0,follow);
             for(int i=0;i<2;i++)
@@ -266,7 +270,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load,
-            int wallInward=0,float wallDistance=0)
+            int wallInward=0,float wallDistance=0,int jetInward=0)
         {
             if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
@@ -274,6 +278,7 @@ namespace BlazeRush.Gameplay
             float follow=fresh?1:1-Mathf.Exp(-21*dt);
             time+=dt;
             elapsed+=dt;
+            lift=Mathf.Lerp(lift,jetInward!=0 ? 1 : 0,follow);
             if(wallInward!=0)
             {
                 RunAlongWall(wallInward,wallDistance,follow);
@@ -291,6 +296,7 @@ namespace BlazeRush.Gameplay
             float stretch=Ease(.06f,.46f,t);
             float wave=Mathf.Sin(time*4.6f);
             float face=showcase ? 1 : Mathf.Abs(velocity.x)>35 ? Mathf.Sign(velocity.x) : Mathf.Sign(heading);
+            if(jetInward!=0) face=jetInward;
             if(wall && !exit && t<1) face=trick==RunnerActionEvent.WallKickLeft ? 1 : -1;
             heading=Mathf.Lerp(heading,face,fresh ? 1 : 1-Mathf.Exp(-15*dt));
             sail=Mathf.Lerp(sail, flying && !showcase ? 1:0,follow);
@@ -300,14 +306,18 @@ namespace BlazeRush.Gameplay
             float lateral=Mathf.Clamp(velocity.x/480,-1,1);
             float yaw=showcase ? -52+wave*4 : -heading*(49-26*descent-26*sail+12*kick);
             float lean=showcase ? -5 : -lateral*14-6*heading*(1-descent)-heading*12*kick;
+            yaw=Mathf.Lerp(yaw,-heading*24,lift);
+            lean=Mathf.Lerp(lean,-heading*4+wave*3,lift);
             if(trick==RunnerActionEvent.HammerHit) lean+=face*38*Ease(0,.15f,t)*(1-Ease(.15f,1,t));
             // Keep the feet near the contact point on approach. Roll around the pelvis in flight.
             offset=Mathf.Lerp(offset,showcase?0:.45f*descent+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
             hips.localPosition=new Vector3(0,offset,0);
             hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
-            if(exit && t<1) hips.localRotation=Quaternion.Slerp(wallTransition,hips.localRotation,Ease(0,.36f,t));
+            if(exit && t<1) hips.localRotation=Quaternion.Slerp(transitionFrom,hips.localRotation,Ease(0,.36f,t));
+            if(trick==RunnerActionEvent.GeyserLift && t<1)
+                hips.localRotation=Quaternion.Slerp(transitionFrom,hips.localRotation,Ease(0,1,t));
             float twist=(1-descent)*heading;
-            Rotate(chest,-9-10*descent-23*press+12*sail,-6*twist+24*tuck,5*twist+wave*2,follow);
+            Rotate(chest,-9-10*descent-23*press+12*sail+14*lift,-6*twist+24*tuck,5*twist+wave*2,follow);
             if(Hopper)
             {
                 float burst=spin ? Ease(0,.13f,t)*(1-Ease(.18f,.57f,t)) : 0;
@@ -363,6 +373,14 @@ namespace BlazeRush.Gameplay
                 spread=Mathf.Lerp(spread,leading?21:13,sail);
                 thigh=Mathf.Lerp(thigh,leading?36:-16,sail);
                 knee=Mathf.Lerp(knee,leading?-61:-5,sail);
+                // Balance in the updraft with open arms and one knee raised.
+                a=Mathf.Lerp(a,4*s,lift);
+                elbow=Mathf.Lerp(elbow,12,lift);
+                spread=Mathf.Lerp(spread,90+6*wave+s*8,lift);
+                thigh=Mathf.Lerp(thigh,leading ? -9 : 86+wave*6,lift);
+                knee=Mathf.Lerp(knee,leading ? -15 : -109,lift);
+                legOut=Mathf.Lerp(legOut,leading ? 8 : 24,lift);
+                foot=Mathf.Lerp(foot,leading ? -15 : 16,lift);
                 if(Hopper)
                 {
                     // Sweep past the outer edge of the cheeks when raising a paw.
@@ -385,6 +403,7 @@ namespace BlazeRush.Gameplay
                     float ripple=Mathf.Sin(time*11-j*.91f+i*1.16f);
                     float pitch=j==0 ? air*35+5-i*22+ripple*6 : ripple*(9+j*1.8f);
                     float sweep=j==0 ? -90-heading*49-5*i : ripple*5;
+                    if(j==0) pitch=Mathf.Lerp(pitch,-57-13*i+ripple*8,lift);
                     Rotate(tails[i,j],0,sweep,pitch,follow);
                 }
             }

@@ -213,6 +213,7 @@ namespace BlazeRush.Gameplay
             }
             DrawCrosswind(game,lo,hi,time,runner,span);
             DrawRockPlates(game,lo,hi);
+            if(!home && game.Geyser.Active) DrawGeyser(game.Geyser,lo,hi);
             if(!home && game.Hammer.Active) DrawHammer(game,lo,hi);
             if(!home && game.Crystal.Active) DrawBurstCrystal(game,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);

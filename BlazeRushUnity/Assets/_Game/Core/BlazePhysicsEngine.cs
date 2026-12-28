@@ -41,7 +41,10 @@ namespace BlazeRush.Core
         CrystalPulse,
         CrystalBurst,
         CrystalHit,
-        CrystalShattered
+        CrystalShattered,
+        GeyserWarmup,
+        GeyserErupt,
+        GeyserLift
     }
 
     public class BrittleRockPlate
@@ -203,6 +206,7 @@ namespace BlazeRush.Core
             CordLoad = 0;
             Hammer.Reset();
             Crystal.Reset();
+            Geyser.Reset();
             ResetRunes(week);
             BuildTrackEntities(level);
         }
@@ -495,6 +499,7 @@ namespace BlazeRush.Core
             {
                 StepHammer(candidatePos);
                 StepCrystal(candidatePos);
+                StepGeyser(candidatePos);
             }
             PosU = candidatePos;
             PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));

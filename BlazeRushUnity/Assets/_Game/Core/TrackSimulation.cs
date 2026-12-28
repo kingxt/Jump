@@ -39,6 +39,18 @@ namespace BlazeRush.Core
         {
             int i = _nextCluster++;
             int h = 300 + i * TrailSpacingU;
+            // Move an existing five-coin line onto the jet. Keep the 538 m
+            // rune pocket and the next normal trail clear of the last coin.
+            if(LavaGeyser.TryTrail(h,out var jet,out float rise))
+            {
+                for(int k=0;k<CoinsPerTrail;k++)
+                {
+                    var coin=_pickups[(i*CoinsPerTrail+k)%_pickups.Length];
+                    coin.PosU=jet.At(rise+k*CoinSpacingU);
+                    coin.Collected=false;
+                }
+                return;
+            }
             int safeLane=BurstCrystal.SafeLane(h,out bool crossesCrystal);
             var zone = WallRunZone.At(ClimbRoute.StartY+h);
             // Reposition one existing five-coin trail per face. No extra fuel.
@@ -85,7 +97,7 @@ namespace BlazeRush.Core
         {
             float y=ClimbRoute.StartY+height;
             // Leave a clear approach instead of launching from rivets into the hammer.
-            return IsFork(y) || WallRunZone.At(y).Contains(y) ||
+            return LavaGeyser.ReplacesGate(height) || IsFork(y) || WallRunZone.At(y).Contains(y) ||
                 (height>=RockHammer.FirstU-500 && (height+500-RockHammer.FirstU)%ClimbRoute.CycleU==0) ||
                 (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
         }

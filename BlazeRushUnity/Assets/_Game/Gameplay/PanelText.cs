@@ -24,6 +24,7 @@ namespace BlazeRush.Gameplay
         public string wallApproach, wallJump;
         public string hammerApproach, hammerHit, hammerBroken;
         public string crystalApproach, crystalHit, crystalBroken;
+        public string geyserApproach;
         public string runeGold, runeMagnet, runeGuard, runeThunder, runeBreaker, runeFlame, runeSaved;
 
         public static string Locale(SystemLanguage language)
