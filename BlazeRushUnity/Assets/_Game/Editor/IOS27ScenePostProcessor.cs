@@ -74,6 +74,12 @@ done";
             // GameKit runs in UnityFramework, but the app owns the signed entitlement.
             string main = pbx.GetUnityMainTargetGuid();
             AddDisplayNames(pbx, main, pathToBuiltProject);
+            const string gameCategory = "public.app-category.arcade-games";
+            // Recheck export compliance if a future SDK adds its own encryption.
+            const bool usesNonExemptEncryption = false;
+            pbx.SetBuildProperty(main, "INFOPLIST_KEY_LSApplicationCategoryType", gameCategory);
+            pbx.SetBuildProperty(main, "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption",
+                usesNonExemptEncryption ? "YES" : "NO");
             string entitlements = pbx.GetBuildPropertyForAnyConfig(main,"CODE_SIGN_ENTITLEMENTS");
             if(string.IsNullOrEmpty(entitlements)) entitlements = "BlazeRush.entitlements";
             string file = Path.Combine(pathToBuiltProject,entitlements);
@@ -89,6 +95,9 @@ done";
             string plistPath = Path.Combine(pathToBuiltProject, "Info.plist");
             var plist = new PlistDocument();
             plist.ReadFromFile(plistPath);
+            // Unity supplies a physical Info.plist, so set the bundle values directly too.
+            plist.root.SetString("LSApplicationCategoryType", gameCategory);
+            plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", usesNonExemptEncryption);
             plist.root.SetBoolean("CADisableMinimumFrameDuration", true);
             plist.root.SetBoolean("CADisableMinimumFrameDurationOnPhone", true);
 

@@ -197,6 +197,8 @@ Android 保存个人最佳和本周最高，支持系统分享战绩。成绩保
 
 Unity 6000.0.0f1 的 iOS 导出由 [IOS27ScenePostProcessor](Assets/_Game/Editor/IOS27ScenePostProcessor.cs) 修正 GameAssembly 脚本。若旧工程提示找不到 `deploy_arm64/il2cpp`，检查 `artifacts/arm64/buildstate`。它应是一个目录，里面分别有 `Il2CppOutputProject` 和 `Libraries` 两个链接。修复后的脚本会在下次构建时自动处理旧的错误链接。
 
+iOS 首页左上角可打开隐私政策。按钮文案跟随游戏语言，[PanelText](Assets/_Game/Gameplay/PanelText.cs) 将简中、繁中分别指向[简体中文](https://redonote.com/cinderhop/privacy-zh-Hans.html)和[繁體中文](https://redonote.com/cinderhop/privacy-zh-Hant.html)政策，其余语言打开[英文版](https://redonote.com/cinderhop/privacy.html)。更新数据处理方式时，请同步核对官网和 App Store Connect 的隐私答复。
+
 iOS 默认启用 [GameKit](Assets/Plugins/iOS/ClimbSocial.mm)。启动时自动尝试连接已登录的玩家。需要登录时，从「本周排行 → 连接 Game Center」打开 Apple 登录界面。取消登录后仍可离线玩和分享战绩。
 
 正式无尽局结算时同步当周最高米数。首次连接时合并本机游客成绩，切换账号时分开保存各自的周成绩。未同步的成绩在回到前台、打开周榜或点击「同步周榜」时重试。练习、冒险和跨周结束的局不计入周榜。好友榜和全球榜各取前 100 名及本人排名。

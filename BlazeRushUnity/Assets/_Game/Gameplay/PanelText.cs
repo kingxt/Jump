@@ -9,7 +9,7 @@ namespace BlazeRush.Gameplay
     public sealed class PanelText
     {
         public string regularFont, boldFont;
-        public string gameTitle, strapline, tagline, best, weekly, start;
+        public string gameTitle, strapline, tagline, privacy, best, weekly, start;
         public string rankings, characters, practice;
         public string kane, fireSwallow, mio, echoBat, saku, moonCrow, dongdong, cloudHopper, selected;
         public string paused, height, markers, resume, abandon;
@@ -105,6 +105,14 @@ namespace BlazeRush.Gameplay
 
         private static PanelText current;
         private static string currentLocale;
+
+        public static string PrivacyUrl(string locale)
+        {
+            string suffix = locale == "zh-Hans" || locale == "zh-Hant" ? "-" + locale : "";
+            return "https://redonote.com/cinderhop/privacy" + suffix + ".html";
+        }
+
+        internal static string CurrentPrivacyUrl => PrivacyUrl(currentLocale);
 
         internal static void RefreshLocale()
         {

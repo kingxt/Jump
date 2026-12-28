@@ -109,7 +109,16 @@ namespace BlazeRush.Gameplay
             DisplayText(At(0,logo,255,86),Copy.gameTitle,54,new Color32(255,239,175,255),true);
             DisplayText(At(0,logo+45,132,28),Copy.strapline,15,Gold);
             Label(At(0,logo+76,274,24),Copy.tagline,12,Color.white,true);
-            MusicButton(At(140,Mathf.Max(logo-69,25-half),46,46));
+            float controlsY=Mathf.Max(logo-69,25-half);
+            MusicButton(At(140,controlsY,46,46));
+#if UNITY_IOS
+            var policy=At(-105,controlsY,116,46);
+            if(ClickArea(policy)) Application.OpenURL(PanelText.CurrentPrivacyUrl);
+            Color policyTint=Fog;
+            policyTint.a=.76f;
+            Label(At(-105,controlsY,104,24),Copy.privacy,11,Pressed(policy)?Color.white:policyTint,
+                false,TextAnchor.MiddleLeft);
+#endif
 
             float y=Mathf.Min(80,half-256);
             PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));

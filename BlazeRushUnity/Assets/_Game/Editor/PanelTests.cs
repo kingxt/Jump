@@ -91,6 +91,16 @@ namespace BlazeRush.Tests
             StringAssert.StartsWith(chinese.gameTitle,chinese.shareMessage);
         }
 
+        [TestCase("zh-Hans", "privacy-zh-Hans.html")]
+        [TestCase("zh-Hant", "privacy-zh-Hant.html")]
+        [TestCase("en", "privacy.html")]
+        [TestCase("ko", "privacy.html")]
+        [TestCase("../", "privacy.html")]
+        public void PrivacyPolicyUsesPublishedPages(string locale, string page)
+        {
+            Assert.AreEqual("https://redonote.com/cinderhop/" + page, PanelText.PrivacyUrl(locale));
+        }
+
         [Test]
         public void MissingLocaleFallsBackToEnglish()
         {
