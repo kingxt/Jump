@@ -161,7 +161,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float halfWidth,float time,bool guide,bool home,Vector2 runner,
-            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0)
+            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0,bool practice=false)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
@@ -169,6 +169,14 @@ namespace BlazeRush.Gameplay
             float extent=Mathf.Max(240,halfWidth+12);
             int amber=DrawVista(game,cameraY,halfHeight,extent,time);
             vista.SetFloat("_InRun",home ? 0 : 1);
+            int peak=game.Endless && !home && !practice ? game.PeakMeters : 0;
+            var regions=regionTransition.Sample(peak,game.ElapsedSec);
+            float height=cameraY+game.OffsetMeters*10f;
+            float phase=SceneryPhase(cameraY,game.OffsetMeters);
+            float soil=Mathf.Clamp01((height-ClimbRoute.StartY)/(10f*LayerMeters)-1f);
+            vista.SetVector("_Journey",new Vector4(soil,phase,0,0));
+            vista.SetVector("_Regions",regions);
+            furnaceMaterial.SetVector("_Regions",regions);
             float furnace=FurnaceWeight(game);
             if(furnace>0)
             {
@@ -179,13 +187,14 @@ namespace BlazeRush.Gameplay
                     span.end.x,span.end.y-cameraY));
             }
             BuildFurnace(game,cameraY,halfHeight,time,furnace,markerSpacing>0 ? markerSpacing : 2*halfHeight);
+            float fire=1-(regions.x+regions.y);
+            if(fire<1) DrawScenery(cameraY,halfHeight,time,phase,regions,runner,span);
             z=90;
-            if(furnace>0) DrawBasalt(game,cameraY,halfHeight,time,runner,span,furnace);
+            if(furnace>0 && fire>0) DrawBasalt(game,cameraY,halfHeight,time,runner,span,fire);
             // Keep the central lane quiet in the furnace.
-            float height=cameraY+game.OffsetMeters*10f;
             for(int i=0;i<66;i++)
             {
-                float visibility=i<24 ? 1 : 1-furnace;
+                float visibility=i<24 ? fire : 1-furnace;
                 if(visibility<=0) break;
                 float depth=.2f+(i%3)*.28f;
                 float sx=9+(i*103)%342+7*Mathf.Sin(time*.9f+i);
@@ -214,11 +223,16 @@ namespace BlazeRush.Gameplay
                 }
             }
             DrawCrosswind(game,lo,hi,time,runner,span);
+            if(!home && game.Vortex.Active && lavaAge<0) DrawVortex(game,runner,lo,hi);
+            else vortexCount=0;
+            if(!home && game.Echo.InZone && lavaAge<0) DrawEcho(game,lo,hi,runner);
+            else echoCount=0;
             DrawRockPlates(game,lo,hi);
             if(!home && game.Geyser.Active) DrawGeyser(game.Geyser,lo,hi);
             if(!home && game.Hammer.Active) DrawHammer(game,lo,hi);
             if(!home && game.Boulder.Active) DrawBoulder(game.Boulder,lo,hi);
             if(!home && game.Crystal.Active) DrawBurstCrystal(game,lo,hi);
+            if(!home && game.Spirit.Active && lavaAge<0) DrawSpirit(game.Spirit,runner,game.ElapsedSec,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
             runeIndices.Clear();
             if(!home && game.Endless && lavaAge<0) DrawRunes(game,runner,lo,hi,time);

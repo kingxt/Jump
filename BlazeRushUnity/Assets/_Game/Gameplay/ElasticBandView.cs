@@ -17,7 +17,8 @@ namespace BlazeRush.Gameplay
         PlasmaCordSegment released;
         float age, depth, fraction, opacity;
         int releaseOffset;
-        bool perfect,flame,releaseFlame;
+        bool perfect,flame,releaseFlame,releaseEcho;
+        float echoStart=-1;
 
         // The most visible span wins when a new drag overlaps a fading rebound.
         public struct Footprint
@@ -44,12 +45,14 @@ namespace BlazeRush.Gameplay
         {
             VisibleSpan=default;
             released=default;
+            echoStart=-1;
             mesh.Clear();
         }
 
         public void Release(BlazePhysicsEngine game)
         {
             releaseFlame=game.TimedRune==RuneKind.Flame;
+            releaseEcho=game.Echo.Returning;
             released=game.ActiveCord;
             released.IsActive=true;
             releaseOffset=game.OffsetMeters;
@@ -136,7 +139,7 @@ namespace BlazeRush.Gameplay
             Ring(center,radius-.8f,radius,light,.7f*(1-pulse));
         }
 
-        void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview,bool charged=false)
+        void Band(Vector2 a,Vector2 b,float along,float sag,float load,float sweet,bool preview,bool charged=false,bool echo=false)
         {
             if (opacity>=VisibleSpan.alpha)
                 VisibleSpan=new Footprint {start=a,end=b,sag=sag,along=along,alpha=opacity};
@@ -157,24 +160,36 @@ namespace BlazeRush.Gameplay
             }
             float r=preview?1.4f:Mathf.Lerp(3.6f,2.5f,Mathf.InverseLerp(45,180,(b-a).magnitude))-.54f*load;
             int tint=charged?0xffcb35:flame?0xff6818:load>.77f?0xffbb44:0x48fadd;
+            if(echo) tint=load>.77f?0xffadff:0xd38dff;
             float halo=r+(charged?11:6)+load*6;
             Stroke(0,Steps,halo*.5f,halo*.5f,tint,tint,.32f+load*.21f,true);
             Stroke(0,Steps,-halo*.5f,-halo*.5f,tint,tint,.32f+load*.21f,true);
-            Stroke(0,Steps,r+1,0,0x092035,0x1c5664);
-            Stroke(0,Steps,r,0,charged?0xf26806:flame?0xde2104:0x048d9f,tint);
-            Stroke(0,Steps,r*.24f,r*.51f,charged||flame?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
+            if(echo)
+            {
+                Stroke(0,Steps,r+1,0,0x241440,0x4f297c);
+                Stroke(0,Steps,r,0,0x6d38e8,tint);
+                Stroke(0,Steps,r*.24f,r*.51f,0xd38dff,0xfff9ff);
+                // A pale reflection, never the gold perfect-catch target.
+                sweet=.08f;
+            }
+            else
+            {
+                Stroke(0,Steps,r+1,0,0x092035,0x1c5664);
+                Stroke(0,Steps,r,0,charged?0xf26806:flame?0xde2104:0x048d9f,tint);
+                Stroke(0,Steps,r*.24f,r*.51f,charged||flame?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
+            }
             if(!preview && !charged)
             {
                 // Invert the split at the contact so the gold stays fixed on the rubber.
                 float IndexAt(float x) => x<=along ? joint*x/along :
                     Steps-(Steps-joint)*(1-x)/(1-along);
                 float lo=IndexAt(.5f-sweet), hi=IndexAt(.5f+sweet);
-                Stroke(lo,hi,r+.5f,0,0xff750e,0xffe36e);
-                Stroke(lo,hi,.66f,r*.54f,0xffd367,0xffffce);
+                Stroke(lo,hi,r+.5f,0,echo?0xd374ff:0xff750e,echo?0xffcbff:0xffe36e);
+                Stroke(lo,hi,.66f,r*.54f,echo?0xffadff:0xffd367,echo?0xfffaff:0xffffce);
                 if(load>0)
                 {
-                    Ring(path[joint],0,9+10*load,0xffcf44,.52f*load,true);
-                    Ring(path[joint],0,3+load,0xfff7b4,load);
+                    Ring(path[joint],0,9+10*load,echo?0xe8a9ff:0xffcf44,.52f*load,true);
+                    Ring(path[joint],0,3+load,echo?0xffeeff:0xfff7b4,load);
                 }
             }
             if(!charged)
@@ -195,20 +210,41 @@ namespace BlazeRush.Gameplay
                 var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
                 float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
                 flame=releaseFlame;
-                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false,released.RivetGate!=null);
+                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false,released.RivetGate!=null,releaseEcho);
                 float ring=7+age*110;
-                Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,perfect||released.RivetGate!=null?0xffd95e:0x8affea,.84f);
+                int hue=releaseEcho?0xe1b0ff:perfect||released.RivetGate!=null?0xffd95e:0x8affea;
+                Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,hue,.84f);
                 if(age>=.32f) released=default;
             }
             flame=game.TimedRune==RuneKind.Flame;
             var c=game.ActiveCord;
+            var echo=game.Echo;
+            if(echo.Armed)
+            {
+                // The first stroke is the only physical cord until it launches.
+                // Render the exact reflected segment without replacing its footprint.
+                var m=echo.Mirror;
+                opacity=.67f;
+                Band(m.PointA,m.PointB,.5f,0,0,0,false,echo:true);
+                if(echoStart<0) echoStart=game.ElapsedSec;
+                float pulse=(game.ElapsedSec-echoStart)/.36f;
+                if(pulse<1)
+                {
+                    float r=7+24*pulse;
+                    Ring(m.PointA,r-.6f,r+.6f,0xe7acff,1-pulse);
+                    Ring(m.PointB,r-.6f,r+.6f,0xe7acff,1-pulse);
+                }
+                if(dragging) Ring(tip,11.3f,12.7f,0xfaffff);
+            }
+            else echoStart=-1;
             if(c.IsActive)
             {
-                opacity=1;
+                // Bring the echo from half-light to solid as the runner crosses it.
+                opacity=echo.Returning?Mathf.SmoothStep(.67f,1,Mathf.InverseLerp(.33f,.62f,game.ElapsedSec-echo.FirstTime)):1;
                 var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
                 float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
-                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false,c.RivetGate!=null);
-                if(flame && c.RivetGate==null)
+                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false,c.RivetGate!=null,echo.Returning);
+                if(flame && c.RivetGate==null && !echo.Returning)
                 {
                     for(int i=0;i<10;i++)
                     {

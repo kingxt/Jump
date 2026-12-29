@@ -8,16 +8,21 @@ namespace BlazeRush.Gameplay
     {
         static readonly Dictionary<string,Texture2D> textures = new Dictionary<string,Texture2D>();
 
-        internal static void Draw(string name, Rect bounds, bool pressed = false)
+        internal static Texture2D Load(string name)
         {
-            if (Event.current.type != EventType.Repaint) return;
             if (!textures.TryGetValue(name, out var texture) || !texture)
             {
                 texture = Resources.Load<Texture2D>("Panels/" + name);
                 textures[name] = texture;
             }
+            return texture;
+        }
+
+        internal static void Draw(string name, Rect bounds, bool pressed = false)
+        {
+            if (Event.current.type != EventType.Repaint) return;
             var tint = pressed ? new Color(.77f,.78f,.86f,1) : Color.white;
-            GUI.DrawTexture(bounds, texture, ScaleMode.StretchToFill, true, 0, tint, 0, 0);
+            GUI.DrawTexture(bounds, Load(name), ScaleMode.StretchToFill, true, 0, tint, 0, 0);
         }
     }
 }

@@ -49,7 +49,12 @@ namespace BlazeRush.Core
         BoulderRelease,
         BoulderHit,
         BoulderSmashed,
-        BoulderSplash
+        BoulderSplash,
+        SpiritAppeared,
+        SpiritCaught,
+        VortexEntered,
+        VortexGold,
+        VortexReleased
     }
 
     public class BrittleRockPlate
@@ -124,6 +129,7 @@ namespace BlazeRush.Core
     public partial class BlazePhysicsEngine
     {
         public const float FIXED_DT = 1f / 120f;
+        internal const float AirDrag = .995f;
         public const float RUNNER_RADIUS_U = 14f;
 
         public readonly PhysicsConstants Consts;
@@ -213,6 +219,9 @@ namespace BlazeRush.Core
             Crystal.Reset();
             Geyser.Reset();
             Boulder.Reset();
+            Echo.Reset(Endless);
+            Spirit.Reset(Endless);
+            Vortex.Reset(Endless);
             ResetRunes(week);
             BuildTrackEntities(level);
         }
@@ -306,7 +315,7 @@ namespace BlazeRush.Core
 
         public PlasmaCordSegment SetOrUpdateCord(Vector2 rawStartU, Vector2 rawEndU)
         {
-            if (OnCord || WallRunning || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
+            if (OnCord || WallRunning || Vortex.Orbiting || IsInvincibleRush || State != RunState.Playing) return ActiveCord;
             Vector2 p1 = rawStartU;
             Vector2 p2 = rawEndU;
             if (p1.x > p2.x)
@@ -320,7 +329,8 @@ namespace BlazeRush.Core
             float rawLen = delta.magnitude;
             if (rawLen < Consts.minCordLengthU)
             {
-                ActiveCord = default;
+                // A fresh tap cannot replace an automatic return.
+                if (!Echo.Returning) ClearCord();
                 return ActiveCord;
             }
 
@@ -369,6 +379,7 @@ namespace BlazeRush.Core
                     Consts.sweetSpotMinHalfWidthU, Consts.sweetSpotMaxHalfWidthU),
                 TiltDeg = tiltDeg
             };
+            if(Endless) Echo.Preview(ActiveCord,PosU.y,OffsetMeters);
             return ActiveCord;
         }
 
@@ -380,7 +391,7 @@ namespace BlazeRush.Core
             OverdriveGauge = 0f;
             OverdriveTimer = Consts.overdriveDurationSec;
             _requiresCatch = Endless;
-            ActiveCord = default;
+            ClearCord();
             chargedTarget = null;
             VelU = new Vector2(VelU.x * 0.25f, Consts.overdriveSpeedU);
             OnActionEvent?.Invoke(RunnerActionEvent.OverdriveTriggered, PosU, TotalPerfectCombo);
@@ -394,6 +405,7 @@ namespace BlazeRush.Core
             if (Endless)
             {
                 UpdateStream();
+                Vortex.Locate(PosU.y,OffsetMeters,ChaserYU);
                 if(runeTicks>0 && --runeTicks==0) TimedRune=RuneKind.None;
             }
             PrevPosU = PosU;
@@ -402,7 +414,12 @@ namespace BlazeRush.Core
             if (ArmorPierceTimer > 0f) ArmorPierceTimer = Mathf.Max(0f, ArmorPierceTimer - FIXED_DT);
 
             Vector2 candidatePos = PosU;
-            if (WallRunning)
+            bool beganInRush=IsInvincibleRush;
+            if (Vortex.Orbiting)
+            {
+                StepVortex(ref candidatePos);
+            }
+            else if (WallRunning)
             {
                 StepWall(ref candidatePos);
             }
@@ -436,7 +453,7 @@ namespace BlazeRush.Core
                 {
                     float nextVy = VelU.y - Consts.gravityU * FIXED_DT;
                     if (nextVy < -Consts.terminalFallSpeedU) nextVy = -Consts.terminalFallSpeedU;
-                    VelU = new Vector2(VelU.x * 0.995f + WindAt(PosU.y) * FIXED_DT, nextVy);
+                    VelU = new Vector2(VelU.x * AirDrag + WindAt(PosU.y) * FIXED_DT, nextVy);
                 }
 
                 candidatePos = PosU + VelU * FIXED_DT;
@@ -507,13 +524,18 @@ namespace BlazeRush.Core
                 StepCrystal(candidatePos);
                 StepGeyser(candidatePos);
                 StepBoulder(candidatePos);
+                if(Vortex.Ready) EnterVortex(candidatePos,beganInRush);
             }
             PosU = candidatePos;
             PeakMeters = Mathf.Max(PeakMeters, ClimbRoute.Meters(PosU.y, OffsetMeters));
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
                 CheckpointReached = true;
 
-            if(Endless) CheckRunes();
+            if(Endless)
+            {
+                StepEcho();
+                CheckRunes();
+            }
             // 5. A rush or magnet moves nearby coins. Only body contact awards them.
             for (int i = 0; i < Crystals.Count; i++)
             {
@@ -560,6 +582,8 @@ namespace BlazeRush.Core
                 ChaserYU-=600f*retreatTicks/(RetreatSteps*(RetreatSteps+1));
                 retreatTicks--;
             }
+            else if(Vortex.Orbiting)
+                ChaserYU=Mathf.Min(Vortex.SafeLavaY,ChaserYU+chaseSpeed*.20f*FIXED_DT);
             else ChaserYU = Mathf.Max(ChaserYU + chaseSpeed * FIXED_DT, PosU.y - Consts.chaserMaxRubberbandLagU);
 
             if(Endless && Boulder.Land(ChaserYU))
@@ -569,16 +593,19 @@ namespace BlazeRush.Core
                 WallInward = 0;
                 if(Guarded) { Rescue(); return; }
                 State = InFurnace ? RunState.FellIntoLava : RunState.DefeatedByChaser;
-                if (InFurnace) ActiveCord = default;
+                if (InFurnace) ClearCord();
                 OnActionEvent?.Invoke(InFurnace ? RunnerActionEvent.LavaImpact :
                     RunnerActionEvent.CaughtByChaser, PosU, 0);
             }
+            else if(Endless) StepSpirit();
         }
 
         public bool InFurnace => Endless || (Level != null && Level.chapter == 1);
 
         void KnockBack(int direction)
         {
+            if(Echo.Returning) ClearCord();
+            else Echo.Cancel();
             RocketStack=TotalPerfectCombo=0;
             ArmorPierceTimer=0;
             chargedTarget=null;
@@ -588,7 +615,7 @@ namespace BlazeRush.Core
                 OnCord=false;
                 CordLoad=0;
                 contact=default;
-                ActiveCord=default;
+                ClearCord();
             }
             VelU=new Vector2(135*direction,-190);
         }
@@ -643,6 +670,13 @@ namespace BlazeRush.Core
                 vyOut = Consts.baseBounceSpeedU * kLen * Mathf.Sqrt(3f);
                 OnActionEvent?.Invoke(RunnerActionEvent.BounceGood, hit.HitPointU, 0);
             }
+            else if (Echo.Returning)
+            {
+                // A reflected catch preserves the manual combo. It cannot
+                // award a second perfect or trigger an automatic third jump.
+                vyOut=Consts.baseBounceSpeedU*kLen;
+                OnActionEvent?.Invoke(RunnerActionEvent.BounceGood,hit.HitPointU,0);
+            }
             else if (hit.IsPerfect)
             {
                 RocketStack = Mathf.Min(RocketStack + 1, 3);
@@ -675,8 +709,12 @@ namespace BlazeRush.Core
                 vyOut*=Mathf.Sqrt(1.5f);
             float tiltRad = cord.TiltDeg * Mathf.Deg2Rad;
             float vxOut = 0.35f * incomingX + vyOut * Mathf.Sin(tiltRad) * 0.75f;
+            if(Echo.Armed && !IsInvincibleRush)
+                vxOut=Echo.LimitTravel(hit.HitPointU,vxOut,vyOut,Consts.gravityU);
             VelU = new Vector2(vxOut, vyOut);
 
+            // Release callbacks must see the segment that just launched.
+            Echo.Launch(hit.HitPointU,ElapsedSec,IsInvincibleRush,ref ActiveCord);
             candidatePos = hit.HitPointU + VelU * remaining;
         }
 

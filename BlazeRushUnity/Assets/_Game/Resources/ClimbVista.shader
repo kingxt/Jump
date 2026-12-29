@@ -21,6 +21,7 @@ Shader "BlazeRush/Vista"
             float _Clock, _InRun, _Furnace;
             sampler2D _Noise;
             #include "FurnaceDepth.cginc"
+            #include "AscentDepth.cginc"
             struct V { float4 pos:POSITION; };
             struct P { float4 pos:SV_POSITION; float2 uv:TEXCOORD0; };
             P vert(V v)
@@ -40,7 +41,7 @@ Shader "BlazeRush/Vista"
                 half3 col;
                 UNITY_BRANCH if (_Furnace > .5)
                 {
-                    col=furnaceDepth(p);
+                    col=ascentDepth(p);
                     #ifndef UNITY_COLORSPACE_GAMMA
                         col=GammaToLinearSpace(col);
                     #endif
@@ -55,6 +56,7 @@ Shader "BlazeRush/Vista"
                     exposure *= exposure;
                 #endif
                 col *= exposure;
+                col *= 1 + dot(_Regions,half2(.12,.19));
                 col += half3(.012,.026,.038) * beam * beam * p.y;
                 half header = smoothstep(.885, 1, uv.y)*(1-.52*_Furnace);
                 return half4(lerp(col, half3(.008,.012,.035), header),1);

@@ -168,6 +168,7 @@ namespace BlazeRush.Tests
         [TestCase("Hud-Combo",91,28)]
         [TestCase("Hud-Charge",28,19)]
         [TestCase("Hud-Pause",50,50)]
+        [TestCase("Button-Page",48,38)]
         public void RunHudLayersRetainThreeSamplesPerUnit(string layer,int width,int height)
         {
             var texture=Resources.Load<Texture2D>("Panels/"+layer);

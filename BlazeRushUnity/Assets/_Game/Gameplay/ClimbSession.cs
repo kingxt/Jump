@@ -48,7 +48,10 @@ namespace BlazeRush.Gameplay
         private AudioClip _baseToneClip;
         private AudioSource wallAudio;
         private AudioClip wallStep,wallLeap,hammerThud,crystalBurst;
-        private AudioClip ventRumble,ventRush;
+        private AudioClip ventRumble,ventRush,echoPluck;
+        private AudioClip spiritCall,spiritLeap;
+        private AudioSource vortexAudio;
+        private AudioClip vortexPull,vortexJet;
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
@@ -109,6 +112,11 @@ namespace BlazeRush.Gameplay
             if(crystalBurst) Destroy(crystalBurst);
             if(ventRumble) Destroy(ventRumble);
             if(ventRush) Destroy(ventRush);
+            if(echoPluck) Destroy(echoPluck);
+            if(spiritCall) Destroy(spiritCall);
+            if(spiritLeap) Destroy(spiritLeap);
+            if(vortexPull) Destroy(vortexPull);
+            if(vortexJet) Destroy(vortexJet);
             if(runeSound) Destroy(runeSound);
             if(runeRing) Destroy(runeRing);
             ReleasePortrait();
@@ -232,6 +240,97 @@ namespace BlazeRush.Gameplay
             return clip;
         }
 
+        // A rising rubber snap with three progressively softer reflections.
+        // Bake the echoes once, so the pickup source cannot retune the tail.
+        static AudioClip EchoSound()
+        {
+            const int rate=44100;
+            var data=new float[Mathf.CeilToInt(.66f*rate)];
+            float phase=0;
+            for(int i=0;i<rate*.4f;i++)
+            {
+                float t=(float)i/rate;
+                float hz=235+410*(1-Mathf.Exp(-20*t))-107*Mathf.Exp(-16*t)*Mathf.Sin(41*t);
+                phase+=2*Mathf.PI*hz/rate;
+                float envelope=(1-Mathf.Exp(-820*t))*Mathf.Exp(-13*t)*Mathf.Clamp01((.4f-t)*50);
+                float pulse=(.6f*Mathf.Sin(phase)+.16f*Mathf.Sin(2.028f*phase)+.1f*Mathf.Sin(3.04f*phase))*envelope;
+                data[i]+=pulse;
+                data[i+(int)(.078f*rate)]+=.24f*pulse;
+                data[i+(int)(.163f*rate)]+=.18f*pulse;
+                data[i+(int)(.256f*rate)]+=.07f*pulse;
+            }
+            var clip=AudioClip.Create("Echo cord",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
+        // A fluttering call, then a deeper kick and an upward rush on contact.
+        static AudioClip SpiritSound(bool caught)
+        {
+            const int rate=22050;
+            var data=new float[Mathf.RoundToInt(rate*(caught ? .38f : .24f))];
+            var noise=new System.Random(137);
+            float phase=0,air=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=i/(float)rate, u=i/(float)data.Length;
+                float hz=caught ? 250+870*(1-Mathf.Exp(-12*t)) :
+                    1020+460*u+180*Mathf.Sin(10*u);
+                phase+=2*Mathf.PI*hz/rate;
+                float sound=.42f*Mathf.Sin(phase)+.09f*Mathf.Sin(2*phase);
+                if(caught)
+                {
+                    air+=.27f*((float)noise.NextDouble()*2-1-air);
+                    float kick=Mathf.Sin(2*Mathf.PI*(98*t+1.9f*(1-Mathf.Exp(-40*t))));
+                    sound=sound*Mathf.Exp(-8*t)+kick*.48f*Mathf.Exp(-19*t)+air*.55f*(1-u);
+                }
+                else sound*=Mathf.Sin(Mathf.PI*u)*(.75f+.25f*Mathf.Sin(15*u));
+                float envelope=Mathf.Clamp01(Mathf.Min(t*340,(1-u)*6));
+                data[i]=Mathf.Clamp(sound*envelope,-.95f,.95f);
+            }
+            var clip=AudioClip.Create(caught ? "Spirit leap" : "Spirit call",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
+        // Accelerating air pulses wind up to the gold arc. A perfect release
+        // reverses the envelope and adds a short bass hit under the jet.
+        static AudioClip VortexSound(bool jet)
+        {
+            const int rate=22050;
+            var data=new float[Mathf.RoundToInt(rate*(jet ? .43f : GravityVortex.GoldStart))];
+            var noise=new System.Random(613);
+            float air=0,low=0,phase=0;
+            for(int i=0;i<data.Length;i++)
+            {
+                float t=i/(float)rate,u=i/(float)data.Length;
+                float n=(float)noise.NextDouble()*2-1;
+                air+=(jet ? .64f-.55f*u : .12f+.28f*u)*(n-air);
+                low+=.06f*(n-low);
+                phase+=2*Mathf.PI*(jet ? 150+790*(1-Mathf.Exp(-14*t)) : 104+335*u*u)/rate;
+                float sound=.72f*(air-low)+.26f*Mathf.Sin(phase)+.08f*Mathf.Sin(2*phase);
+                if(jet)
+                {
+                    float kick=Mathf.Sin(2*Mathf.PI*(89*t+2.4f*(1-Mathf.Exp(-52*t))));
+                    sound=sound*Mathf.Exp(-5*t)+kick*.64f*Mathf.Exp(-16*t);
+                }
+                else sound*=(.24f+.76f*u)*(.8f+.2f*Mathf.Sin(2*Mathf.PI*(2*u+3*u*u)));
+                float fade=Mathf.Clamp01(Mathf.Min(t*230,(1-u)*38));
+                data[i]=Mathf.Clamp(sound*fade,-.95f,.95f);
+            }
+            var clip=AudioClip.Create(jet ? "Vortex jet" : "Vortex pull",data.Length,1,rate,false);
+            clip.SetData(data,0);
+            return clip;
+        }
+
+        private void PlayVortex(AudioClip clip,float gain)
+        {
+            // Replace the pull immediately, even when the player exits early.
+            vortexAudio.clip=clip;
+            vortexAudio.volume=gain;
+            vortexAudio.Play();
+        }
+
         private void SetupSynthAudio()
         {
             _sfxSource = gameObject.AddComponent<AudioSource>();
@@ -244,6 +343,13 @@ namespace BlazeRush.Gameplay
             crystalBurst=CrystalBurstSound();
             ventRumble=VentSound(false);
             ventRush=VentSound(true);
+            echoPluck=EchoSound();
+            spiritCall=SpiritSound(false);
+            spiritLeap=SpiritSound(true);
+            vortexAudio=gameObject.AddComponent<AudioSource>();
+            vortexAudio.playOnAwake=false;
+            vortexPull=VortexSound(false);
+            vortexJet=VortexSound(true);
 
             // UI taps keep a fixed pitch, including while the music or a rush is paused.
             _buttonSource=gameObject.AddComponent<AudioSource>();
@@ -300,6 +406,7 @@ namespace BlazeRush.Gameplay
             rescueSlow=0;
             traversalZoom=0;
             page=Page.Home;
+            vortexAudio.Stop();
             arena.ClearStrike();
             ResetNitro();
             band.Clear();
@@ -319,6 +426,7 @@ namespace BlazeRush.Gameplay
             traversalZoom=0;
             startWeek=Today;
             records.Refresh(startWeek);
+            vortexAudio.Stop();
             arena.ClearStrike();
             ResetNitro();
             _kaneView.ResetPose();
@@ -329,6 +437,12 @@ namespace BlazeRush.Gameplay
             rival=target?.alias;
             goal=target?.score ?? records.best;
             if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level,startWeek);
+            if(practice)
+            {
+                _engine.Echo.DisableForRun();
+                _engine.Spirit.DisableForRun();
+                _engine.Vortex.DisableForRun();
+            }
             page=Page.Running;
             cameraY=_engine.PosU.y+60;
             _accumulator=_hitstopTimer=_shakeTimer=_bannerTimer=_heartbeatCooldown=0;
@@ -345,6 +459,7 @@ namespace BlazeRush.Gameplay
         {
             // Record the result immediately. Only presentation waits for the splash.
             page=Page.Results;
+            vortexAudio.Stop();
             lavaAge=0;
             if (InLava) band.Clear();
             _isDragging=false;
@@ -371,6 +486,7 @@ namespace BlazeRush.Gameplay
             boostTap = default;
             _isDragging = false;
             page = Page.Paused;
+            vortexAudio.Pause();
             UpdateRushAudio();
         }
 
@@ -432,7 +548,11 @@ namespace BlazeRush.Gameplay
             if (Splashing) lavaAge=Mathf.Min(SplashDuration,lavaAge+dt);
             PollBoard();
             _bannerTimer-=dt;
-            if (page==Page.Countdown && (countdown-=dt)<=0) page=Page.Running;
+            if (page==Page.Countdown && (countdown-=dt)<=0)
+            {
+                page=Page.Running;
+                vortexAudio.UnPause();
+            }
             if(page==Page.Running)
             {
                 HandlePointerInput();
@@ -484,7 +604,8 @@ namespace BlazeRush.Gameplay
             var pos=Vector2.Lerp(_engine.PrevPosU,_engine.PosU,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT));
             if(moving)
             {
-                float wanted=pos.y+half*.22f;
+                // Keep the ring stable on screen while the runner orbits it.
+                float wanted=_engine.Vortex.Orbiting ? _engine.Vortex.Center.y+half*.12f : pos.y+half*.22f;
                 cameraY=Mathf.Lerp(cameraY,wanted,1-Mathf.Exp(-13*dt));
                 cameraY=Mathf.Clamp(cameraY,pos.y-half*.28f,pos.y+half*.5f);
             }
@@ -519,7 +640,8 @@ namespace BlazeRush.Gameplay
                 _kaneView.transform.localScale = Vector3.one * (home ? 2.85f : GameplayRunnerScale) * framing;
                 _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                     _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,
-                    _engine.CordLoad,_engine.WallInward,_engine.WallDistance,lifting ? _engine.Geyser.Path.Inward : 0);
+                    _engine.CordLoad,_engine.WallInward,_engine.WallDistance,lifting ? _engine.Geyser.Path.Inward : 0,
+                    _engine.Vortex);
             }
             UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
@@ -529,7 +651,7 @@ namespace BlazeRush.Gameplay
                 _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
                 _isDragging?ScreenToLogicalU(dragTip):default);
             arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,practice && catches==0 && moving,home,pos,
-                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
+                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf,practice);
         }
 
         private void HandlePointerInput()
@@ -590,13 +712,20 @@ namespace BlazeRush.Gameplay
 
 
             Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
+            if (pressed && ((practice && SkipRect.Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos)))
+            {
+                boostTap=default;
+                return;
+            }
+            // Entry cancels the old stroke. Consume only a new press here,
+            // and never feed that gesture to the cord or double-tap detector.
+            if(_engine.Vortex.Orbiting)
+            {
+                if(pressed) _engine.TryReleaseVortex();
+                return;
+            }
             if (pressed)
             {
-                if ((practice && SkipRect.Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos))
-                {
-                    boostTap=default;
-                    return;
-                }
                 // Only a fresh press can leave the wall. Finishing the stroke
                 // that launched us must never count as a jump or a nitro tap.
                 if(_engine.TryWallJump()) return;
@@ -626,7 +755,7 @@ namespace BlazeRush.Gameplay
             if(length<_engine.Consts.minCordLengthU)
             {
                 // A tap must not destroy a previously armed band.
-                if(drewValid) _engine.ActiveCord=default;
+                if(drewValid) _engine.ClearCord();
                 return;
             }
             var cord=_engine.SetOrUpdateCord(a,b);
@@ -658,6 +787,13 @@ namespace BlazeRush.Gameplay
             return new Vector2(180f, _engine.PosU.y);
         }
 
+        private void CancelStroke()
+        {
+            _isDragging=drewValid=limitTick=false;
+            boostTap=default;
+            band.Clear();
+        }
+
         private void HandlePhysicsActionEvent(RunnerActionEvent evt, Vector2 posU, int param)
         {
             if(evt==RunnerActionEvent.CoinsCollected)
@@ -668,6 +804,47 @@ namespace BlazeRush.Gameplay
             if(evt==RunnerActionEvent.RuneTaken || evt==RunnerActionEvent.GuardBroken)
             {
                 RuneFeedback(evt==RunnerActionEvent.GuardBroken);
+                return;
+            }
+            if(evt==RunnerActionEvent.SpiritAppeared)
+            {
+                if(!_engine.IsInvincibleRush) wallAudio.PlayOneShot(spiritCall,.35f);
+                return;
+            }
+            if(evt==RunnerActionEvent.SpiritCaught)
+            {
+                CancelStroke();
+                // Blend out of the current trick without counting a cord catch.
+                _kaneView.TriggerAction(RunnerActionEvent.GeyserLift);
+                wallAudio.PlayOneShot(spiritLeap,.75f);
+                iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                return;
+            }
+            if(evt==RunnerActionEvent.VortexEntered)
+            {
+                CancelStroke();
+                _kaneView.TriggerAction(evt);
+                PlayVortex(vortexPull,.64f);
+                iOSHapticsBridge.Play(HapticPreset.CordCompression);
+                return;
+            }
+            if(evt==RunnerActionEvent.VortexGold)
+            {
+                PlayVortex(runeSound,.44f);
+                iOSHapticsBridge.Play(HapticPreset.CordTensionTick);
+                return;
+            }
+            if(evt==RunnerActionEvent.VortexReleased)
+            {
+                bool perfect=param==1;
+                _kaneView.TriggerAction(evt);
+                PlayVortex(perfect ? vortexJet : wallLeap,perfect ? .83f : .60f);
+                iOSHapticsBridge.Play(perfect ? HapticPreset.PerfectArmorSmash : HapticPreset.GoodBounce);
+                if(perfect)
+                {
+                    _shakeTimer=.10f;
+                    _shakeIntensity=.09f;
+                }
                 return;
             }
             if(evt==RunnerActionEvent.GeyserWarmup || evt==RunnerActionEvent.GeyserErupt)
@@ -749,11 +926,17 @@ namespace BlazeRush.Gameplay
 
                 case RunnerActionEvent.CordLoaded:
                     _isDragging=false;
-                    iOSHapticsBridge.Play(HapticPreset.CordCompression);
+                    iOSHapticsBridge.Play(_engine.Echo.Returning ? HapticPreset.CordTensionTick : HapticPreset.CordCompression);
                     PlayChordTone(-14, .18f+.15f*Mathf.Clamp01(_engine.CordDepth/32));
                     break;
 
                 case RunnerActionEvent.BounceGood:
+                    if(_engine.Echo.Returning)
+                    {
+                        wallAudio.PlayOneShot(echoPluck,.65f);
+                        iOSHapticsBridge.Play(HapticPreset.GoodBounce);
+                        break;
+                    }
                     if(_engine.ActiveCord.RivetGate!=null)
                     {
                         PlayChordTone(16,.86f);

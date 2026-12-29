@@ -175,6 +175,23 @@ namespace BlazeRush.Gameplay
             if(IconButton(73,y,"Icon-home",Copy.home,false)) Home();
         }
 
+        private bool BoardPageButton(bool next,bool available)
+        {
+            float x=next?119:-119;
+            Rect hit=At(x,83,46,44);
+            bool action=ClickArea(hit,available);
+            if(Event.current.type!=EventType.Repaint) return action;
+
+            bool down=available && Pressed(hit);
+            Color saved=GUI.color;
+            GUI.color=!available ? new Color(.65f,.72f,.85f,.38f) :
+                down ? new Color(.77f,.78f,.86f,1) : Color.white;
+            Rect uv=next?new Rect(0,0,1,1):new Rect(1,0,-1,1);
+            GUI.DrawTextureWithTexCoords(At(x,down?85:83,48,38),PanelArt.Load("Button-Page"),uv);
+            GUI.color=saved;
+            return action;
+        }
+
         private void DrawLocalBoard()
         {
             Header(string.Format(Copy.week,records.week),Copy.weekly);
@@ -199,9 +216,10 @@ namespace BlazeRush.Gameplay
             int count=current && board.entries!=null ? board.entries.Length:0;
             if(count>0)
             {
-                for(int i=0;i<4;i++)
+                const int pageSize=4;
+                for(int i=0;i<pageSize;i++)
                 {
-                    int index=boardPage*4+i;
+                    int index=boardPage*pageSize+i;
                     if(index>=count) break;
                     var entry=board.entries[index];
                     Rect row=R(-141,-93+39*i,282,36);
@@ -210,13 +228,16 @@ namespace BlazeRush.Gameplay
                     Label(R(-91,-93+39*i,136,36),entry.alias,13,Color.white,true,TextAnchor.MiddleLeft);
                     Number(R(45,-93+39*i,88,36),entry.score+" m",16,Mint,TextAnchor.MiddleRight);
                 }
-                if(boardPage>0 && Button(R(-141,66,44,30),"‹")) boardPage--;
-                if((boardPage+1)*4<count && Button(R(97,66,44,30),"›")) boardPage++;
+                if(count>pageSize)
+                {
+                    if(BoardPageButton(false,boardPage>0)) boardPage--;
+                    if(BoardPageButton(true,(boardPage+1)*pageSize<count)) boardPage++;
+                }
             }
             else Label(R(-150,-80,300,103),loading?Copy.loading:current?
                 Copy.empty:connected?Copy.offline:Copy.signIn,13,Fog);
             string rank=current && board.rank>0?"#"+board.rank+"    ":"";
-            Label(R(-94,65,188,32),rank+string.Format(Copy.me,records.weekly),15,Gold,true);
+            Label(At(0,83,188,32),rank+string.Format(Copy.me,records.weekly),15,Gold,true);
             if(Button(R(-140,108,280,45),loading?Copy.loading:connected?Copy.refresh:Copy.connect,true,!loading)) SyncRecord(true);
             BoardActions(201);
         }

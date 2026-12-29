@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 38" width="144" height="114">
+  <defs>
+    <linearGradient id="slate" x2="0" y2="1">
+      <stop stop-color="#35415d"/>
+      <stop offset=".5" stop-color="#242c43"/>
+      <stop offset="1" stop-color="#181c30"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#8498ba"/>
+      <stop offset=".5" stop-color="#384358"/>
+      <stop offset="1" stop-color="#494c67"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fffac4"/>
+      <stop offset=".33" stop-color="#ffdf65"/>
+      <stop offset=".67" stop-color="#ffab1c"/>
+      <stop offset="1" stop-color="#fe7020"/>
+    </linearGradient>
+    <path id="plate" d="M9 2H39L46 9V27L39 34H9L2 27V9Z"/>
+    <path id="arrow" d="M18 9H24L32 18L24 27H18L26 18Z"/>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#plate" y="2" fill="#0a0c1c" stroke="#080d1c"/>
+    <use href="#plate" fill="url(#slate)" stroke="url(#edge)"/>
+    <path d="M9 3H38L41 6Z" fill="#dae8ff" opacity=".16"/>
+    <use href="#arrow" y="1.5" fill="#0b1022" stroke="#0b1022" stroke-width="2"/>
+    <use href="#arrow" fill="url(#gold)" stroke="url(#gold)" stroke-width="1.4"/>
+  </g>
+</svg>

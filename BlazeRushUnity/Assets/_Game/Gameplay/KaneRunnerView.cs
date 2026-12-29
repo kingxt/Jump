@@ -111,7 +111,7 @@ namespace BlazeRush.Gameplay
 
         public void SyncFrame(Vector3 worldPos, Vector2 velU, bool isArmorPiercing, bool isInvincibleRush, float dt,
             bool showcase = false, bool onCord = false, float load = 0, int wallInward = 0, float wallDistance = 0,
-            int jetInward = 0)
+            int jetInward = 0, GravityVortex vortex = null)
         {
             transform.position = worldPos;
 
@@ -122,7 +122,7 @@ namespace BlazeRush.Gameplay
                 characterAnimator.SetBool(HashIsJetWing, isInvincibleRush);
             }
 
-            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load,wallInward,wallDistance,jetInward);
+            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load,wallInward,wallDistance,jetInward,vortex);
         }
     }
 }

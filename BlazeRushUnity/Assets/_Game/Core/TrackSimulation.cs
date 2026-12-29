@@ -12,7 +12,7 @@ namespace BlazeRush.Core
         // Keep the full meter lit while the spring is compressing.
         public bool BoostReady => State == RunState.Playing && !IsInvincibleRush &&
             OverdriveGauge >= 100 && !_requiresCatch;
-        public bool CanBoost => BoostReady && !OnCord && !WallRunning;
+        public bool CanBoost => BoostReady && !OnCord && !WallRunning && !Vortex.Orbiting;
         public bool CheckpointReached { get; private set; }
         private bool _requiresCatch;
         private const int FirstGateU = 3500, GateSpacingU = 1000;
@@ -54,6 +54,8 @@ namespace BlazeRush.Core
             int safeLane=BurstCrystal.SafeLane(h,out bool crossesCrystal);
             int boulderLane=FallingBoulder.SafeLane(h,OffsetMeters);
             if(boulderLane!=0) safeLane=boulderLane;
+            int vortexLane=GravityVortex.CoinLane(h/10+OffsetMeters);
+            if(vortexLane!=0) safeLane=vortexLane;
             var zone = WallRunZone.At(ClimbRoute.StartY+h);
             // Reposition one existing five-coin trail per face. No extra fuel.
             float entry = ClimbRoute.StartY+h-zone.Start;
@@ -153,6 +155,9 @@ namespace BlazeRush.Core
                 ChaserYU -= delta.y;
                 RuneBurstPosition -= delta;
                 Boulder.Rebase(delta);
+                Echo.Rebase(delta);
+                Spirit.Rebase(delta);
+                Vortex.Rebase(delta);
                 if (OnCord) contact.hit.HitPointU -= delta;
                 ActiveCord.PointA -= delta;
                 ActiveCord.PointB -= delta;

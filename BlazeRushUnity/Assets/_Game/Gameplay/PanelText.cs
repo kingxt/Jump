@@ -26,6 +26,9 @@ namespace BlazeRush.Gameplay
         public string boulderLeft, boulderRight, boulderHit, boulderBroken;
         public string crystalApproach, crystalHit, crystalBroken;
         public string geyserApproach;
+        public string echoApproach, echoActive;
+        public string spiritChase, spiritCaught;
+        public string vortexApproach, vortexRelease, vortexGold, vortexPerfect;
         public string runeGold, runeMagnet, runeGuard, runeThunder, runeBreaker, runeFlame, runeSaved;
 
         // Also drives native launcher localizations and editor coverage.

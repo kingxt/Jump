@@ -164,6 +164,10 @@ namespace BlazeRush.Gameplay
             float margin=.5f*markerSpacing-Mathf.Abs(markerY-camera);
             if(game.Geyser.Active && Mathf.Abs(markerY-game.Geyser.Path.Mouth.y)<220) margin=0;
             if(game.Boulder.Active && Mathf.Abs(markerY-game.Boulder.Seat.y)<150) margin=0;
+            if(game.Spirit.Flying && game.Spirit.Age<.85f && Mathf.Abs(markerY-game.Spirit.Origin.y)<96) margin=0;
+            if(game.Vortex.Active && Mathf.Abs(markerY-game.Vortex.Center.y)<115) margin=0;
+            // The four violet crystal clusters take the place of the chevrons.
+            if(game.Echo.InZone && markerY>game.Echo.BaseY-75 && markerY<game.Echo.BaseY+745) margin=0;
             furnaceMaterial.SetVector("_WallMark",new Vector4(markerY,Mathf.SmoothStep(0,1,margin/30),0,0));
             rock.Clear(); stoneUV.Clear(); faces.Clear();
             const int step=ClimbRoute.CliffStep;

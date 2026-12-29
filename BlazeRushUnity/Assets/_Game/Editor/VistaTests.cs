@@ -9,6 +9,57 @@ namespace BlazeRush.Tests
 {
     public class VistaTests
     {
+        [TestCase(0,0,0)]
+        [TestCase(2999,0,0)]
+        [TestCase(3000,1,0)]
+        [TestCase(5999,1,0)]
+        [TestCase(6000,0,1)]
+        [TestCase(8999,0,1)]
+        [TestCase(9000,0,1)]
+        [TestCase(11999,0,1)]
+        [TestCase(12000,0,1)]
+        [TestCase(15000,0,1)]
+        [TestCase(18000,0,1)]
+        public void OceanRemainsTheFinalRegion(int peak,int soil,int water)
+        {
+            Assert.AreEqual(new Vector2(soil,water),ClimbArena.RegionWeights(peak));
+        }
+
+        [Test]
+        public void OnlyFirstEntryFadesAndNewRunStartsInFire()
+        {
+            var view=new ClimbArena.RegionTransition();
+            Assert.AreEqual(Vector2.zero,view.Sample(2999,85));
+            Assert.AreEqual(Vector2.zero,view.Sample(3000,86));
+            Assert.AreEqual(Vector2.right*.5f,view.Sample(3005,86.375f));
+            Assert.AreEqual(Vector2.right,view.Sample(5999,164));
+            Assert.AreEqual(Vector2.right,view.Sample(6000,165));
+            var paused=view.Sample(6004,165.375f);
+            Assert.AreEqual(Vector2.one*.5f,paused);
+            Assert.AreEqual(paused,view.Sample(6004,165.375f));
+            Assert.AreEqual(Vector2.up,view.Sample(6004,166));
+            foreach(int peak in new[]{8999,9000,9001,12000,18000})
+                Assert.AreEqual(Vector2.up,view.Sample(peak,peak/35f));
+            Assert.AreEqual(Vector2.zero,view.Sample(0,0));
+        }
+
+        [Test]
+        public void SceneryLoopsEveryThreeKilometresAcrossOriginShifts()
+        {
+            for(int offset=0;offset<=16000;offset+=ClimbRoute.RebaseU/10)
+            {
+                float camera=ClimbRoute.StartY+48000.5f;
+                float phase=ClimbArena.SceneryPhase(camera,offset);
+                Assert.AreEqual(phase,ClimbArena.SceneryPhase(camera-ClimbRoute.RebaseU,
+                    offset+ClimbRoute.RebaseU/10),.000001f);
+                Assert.AreEqual(phase,ClimbArena.SceneryPhase(camera,offset+3000),.000001f);
+            }
+            float seam=ClimbRoute.StartY+42000;
+            Assert.AreEqual(2999f/3000,ClimbArena.SceneryPhase(seam-10,4800),.000001f);
+            Assert.AreEqual(0,ClimbArena.SceneryPhase(seam,4800));
+            Assert.AreEqual(1f/3000,ClimbArena.SceneryPhase(seam+10,4800),.000001f);
+        }
+
         [TestCase("NitroCrest",108,182)]
         [TestCase("NitroCells",40,120)]
         [TestCase("NitroGlow",80,80)]

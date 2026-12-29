@@ -11,6 +11,7 @@ namespace BlazeRush.Gameplay
         private static readonly Color Fog = new Color32(184,199,220,255);
         private static readonly Color Gold = new Color32(255,186,71,255);
         private static readonly Color Mint = new Color32(98,240,221,255);
+        private static readonly Color Lilac = new Color32(221,179,255,255);
         private static readonly Color Red = new Color32(255,94,63,255);
         private float U => Mathf.Min(Screen.safeArea.width/360f,Screen.safeArea.height/600f);
         private float Mid => Screen.safeArea.center.x;
@@ -178,16 +179,36 @@ namespace BlazeRush.Gameplay
             {PauseRun();return;}
             PanelArt.Draw("Hud-Pause",PauseRect,Pressed(PauseRect));
             bool danger=_engine.FloorClearance<(_engine.InFurnace?320:206);
+            Color hintColor=danger?Red:Gold;
             string hint=null;
-            if(danger && _engine.InFurnace) hint=Copy.rising;
+            if(_engine.Vortex.Orbiting)
+            {
+                hint=_engine.Vortex.InGold ? Copy.vortexGold : Copy.vortexRelease;
+                hintColor=_engine.Vortex.InGold ? Gold : Mint;
+            }
+            else if(danger && _engine.InFurnace) hint=Copy.rising;
             else if(practice) hint=string.Format(catches==0?Copy.swipe:Copy.aim,catches);
+            else if(_engine.Vortex.Released && _engine.Vortex.Perfect) hint=Copy.vortexPerfect;
             else if(_engine.WallRunning) hint=Copy.wallJump;
             else if(_engine.ShowWallApproach) hint=Copy.wallApproach;
             else if(danger) hint=Copy.jaws;
             else if(_engine.ShowBoulderApproach) hint=_engine.Boulder.Side<0 ? Copy.boulderLeft : Copy.boulderRight;
             else if(_engine.ShowHammerApproach) hint=Copy.hammerApproach;
             else if(_engine.ShowCrystalApproach) hint=Copy.crystalApproach;
+            else if(_engine.Spirit.Caught && !_engine.IsInvincibleRush)
+            {
+                hint=Copy.spiritCaught;
+                hintColor=Mint;
+            }
             else if(_engine.ShowGeyserApproach) hint=Copy.geyserApproach;
+            else if(_engine.ShowVortexApproach) hint=Copy.vortexApproach;
+            else if(_engine.Echo.Active || _engine.ShowEchoApproach)
+            {
+                hint=_engine.Echo.Active ? Copy.echoActive : Copy.echoApproach;
+                hintColor=Lilac;
+            }
+            else if(_engine.Spirit.Flying && _engine.Spirit.Age<2.2f && !_engine.IsInvincibleRush)
+                hint=Copy.spiritChase;
             else if(_engine.BoostReady && sceneClock-readyAt<1.65f) hint=Copy.nitroFull;
             else if(_bannerTimer>0) hint=_bannerPopup;
             else if(_engine.Endless && records.markers && !exceeded)
@@ -217,7 +238,7 @@ namespace BlazeRush.Gameplay
                 float width=Mathf.Min(practice?334:270,24+textStyle.CalcSize(new GUIContent(hint)).x/U);
                 var note=HudRect(practice?-width/2:169-width,practice?84:119,width,26);
                 Panel(note,Ink,12);
-                Label(note,hint,size,danger?Red:Gold,true);
+                Label(note,hint,size,hintColor,true);
             }
             if(practice)
             {

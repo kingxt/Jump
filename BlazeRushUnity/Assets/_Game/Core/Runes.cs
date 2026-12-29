@@ -167,7 +167,7 @@ namespace BlazeRush.Core
             OnCord=false;
             CordLoad=0;
             contact=default;
-            ActiveCord=default;
+            ClearCord();
             chargedTarget=null;
             _requiresCatch=false;
             // Clear the surface even if a low ceiling immediately deflects us.

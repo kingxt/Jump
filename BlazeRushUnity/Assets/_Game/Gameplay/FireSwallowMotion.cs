@@ -110,6 +110,8 @@ namespace BlazeRush.Gameplay
                     duration=.38f;
                     break;
                 case RunnerActionEvent.CordLoaded: duration=0; break;
+                case RunnerActionEvent.VortexEntered:
+                case RunnerActionEvent.VortexReleased:
                 case RunnerActionEvent.GeyserLift:
                     transitionFrom=hips.localRotation;
                     duration=.12f;
@@ -269,8 +271,51 @@ namespace BlazeRush.Gameplay
             fresh=false;
         }
 
+        // Tuck into the turn and extend the leading arm as the gold arc
+        // approaches. The pelvis tracks the tangent of the mirrored orbit.
+        void Orbit(GravityVortex vortex,float follow)
+        {
+            int side=vortex.Side;
+            float t=vortex.Age;
+            Vector2 radius=vortex.Point(t)-vortex.Center;
+            float roll=-side*Mathf.Atan2(radius.y,-side*radius.x)*Mathf.Rad2Deg;
+            float reach=Ease(GravityVortex.GoldStart-.18f,GravityVortex.GoldStart,t);
+            float curl=1-reach;
+            offset=descent=sail=0;
+            heading=-side;
+            hips.localPosition=Vector3.Lerp(hips.localPosition,Vector3.zero,follow);
+            var turn=Quaternion.AngleAxis(roll,Vector3.forward)*Quaternion.Euler(9*curl,27*side,0);
+            hips.localRotation=Quaternion.Slerp(transitionFrom,turn,Ease(0,.18f,t));
+            Rotate(chest,-9-26*curl,-12*side,6*side,follow);
+            Rotate(head,9+6*reach,-18*side,5*side,follow);
+            if(Hopper) PoseHopper(-1,0,28*side,0,0,follow);
+            for(int i=0;i<2;i++)
+            {
+                int s=i*2-1;
+                bool lead=side==s;
+                var limb=sides[i];
+                Rotate(limb.arm,lead?46+76*reach:-26,0,s*(lead?29:42),follow);
+                Rotate(limb.elbow,16+57*curl,0,-s*9,follow);
+                Rotate(limb.wrist,8,0,0,follow);
+                Rotate(limb.thigh,lead?27+42*curl:4+82*curl,0,s*10,follow);
+                Rotate(limb.knee,lead?-45-69*curl:-12-99*curl,0,0,follow);
+                Rotate(limb.foot,12-25*reach,-s*7,0,follow);
+                limb.wing.localScale=Vector3.one*.001f;
+                if(Hopper) continue;
+                for(int j=0;j<6;j++)
+                {
+                    float sway=6*Mathf.Sin(t*18-j*.94f+i);
+                    Rotate(tails[i,j],0,j==0?-90+side*33:0,j==0?-48-i*17:side*6+sway,follow);
+                }
+            }
+            compass.localScale=Vector3.one*(1+.15f*reach);
+            properties.SetFloat(Charge,vortex.InGold ? 1 : .32f);
+            skin.SetPropertyBlock(properties);
+            fresh=false;
+        }
+
         public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load,
-            int wallInward=0,float wallDistance=0,int jetInward=0)
+            int wallInward=0,float wallDistance=0,int jetInward=0,GravityVortex vortex=null)
         {
             if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
@@ -279,6 +324,11 @@ namespace BlazeRush.Gameplay
             time+=dt;
             elapsed+=dt;
             lift=Mathf.Lerp(lift,jetInward!=0 ? 1 : 0,follow);
+            if(vortex!=null && vortex.Orbiting)
+            {
+                Orbit(vortex,follow);
+                return;
+            }
             if(wallInward!=0)
             {
                 RunAlongWall(wallInward,wallDistance,follow);
@@ -314,7 +364,7 @@ namespace BlazeRush.Gameplay
             hips.localPosition=new Vector3(0,offset,0);
             hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
             if(exit && t<1) hips.localRotation=Quaternion.Slerp(transitionFrom,hips.localRotation,Ease(0,.36f,t));
-            if(trick==RunnerActionEvent.GeyserLift && t<1)
+            if((trick==RunnerActionEvent.GeyserLift || trick==RunnerActionEvent.VortexReleased) && t<1)
                 hips.localRotation=Quaternion.Slerp(transitionFrom,hips.localRotation,Ease(0,1,t));
             float twist=(1-descent)*heading;
             Rotate(chest,-9-10*descent-23*press+12*sail+14*lift,-6*twist+24*tuck,5*twist+wave*2,follow);

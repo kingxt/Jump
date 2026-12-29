@@ -61,7 +61,7 @@ namespace BlazeRush.Core
             wallEnd = zone.End;
             WallInward = zone.Inward;
             WallDistance = 0;
-            ActiveCord = default;
+            ClearCord();
             chargedTarget = null;
             pos.x = zone.Lane(left,right);
             VelU = Vector2.up*WallSpeed;
