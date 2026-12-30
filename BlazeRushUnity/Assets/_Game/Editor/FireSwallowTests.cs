@@ -7,6 +7,38 @@ namespace BlazeRush.Tests
 {
     public class FireSwallowTests
     {
+        [TestCase(RunnerId.Kane)]
+        [TestCase(RunnerId.Mio)]
+        [TestCase(RunnerId.Saku)]
+        [TestCase(RunnerId.Dongdong)]
+        public void OpeningPoseDoesNotLiftTheBodyAfterTheApex(RunnerId id)
+        {
+            var host=new GameObject("Opening fall");
+            try
+            {
+                var view=host.AddComponent<KaneRunnerView>();
+                view.SelectRunner(id);
+                var hips=host.GetComponentInChildren<SkinnedMeshRenderer>().rootBone;
+                var game=new BlazePhysicsEngine(new Configs.PhysicsConstants());
+                game.ResetEndless();
+                // Hold the root fixed to isolate the pose from the camera and gravity.
+                void Step()
+                {
+                    game.StepFixed();
+                    view.SyncFrame(Vector3.zero,game.VelU,false,false,BlazePhysicsEngine.FIXED_DT);
+                }
+                while(game.VelU.y>0) Step();
+                float apex=hips.localPosition.y;
+                for(int i=0;i<48;i++)
+                {
+                    Step();
+                    Assert.LessOrEqual(hips.localPosition.y,apex+.02f);
+                }
+                Assert.AreEqual(.45f,hips.localPosition.y,.01f);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
         [Test]
         public void SakuClosesHandAfterPreviewAndCanSwitchBack()
         {

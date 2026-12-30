@@ -40,19 +40,28 @@ namespace BlazeRush.Gameplay
 
         static Vector2 RayAt(float angle) => new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
 
+        static Vector2[] ArcDirections(float start,float angle,int steps)
+        {
+            var directions=new Vector2[steps+1];
+            for(int i=0;i<=steps;i++) directions[i]=RayAt(start+angle*i/steps);
+            return directions;
+        }
+
         void RuneArc(Vector2 p,float radius,float width,float start,float angle,int tint,byte alpha)
         {
             int steps=Mathf.Max(4,Mathf.CeilToInt(angle*radius/6));
             for(int j=0;j<=steps;j++)
-            {
-                Vector2 dir=RayAt(start+angle*j/steps);
-                Vector2 a=p+dir*radius,b=a+dir*width;
-                V(a.x,a.y,tint,alpha); V(b.x,b.y,tint,alpha);
-                if(j==0) continue;
-                int n=points.Count-4;
-                indices.Add(n); indices.Add(n+1); indices.Add(n+3);
-                indices.Add(n); indices.Add(n+3); indices.Add(n+2);
-            }
+                ArcRow(p,RayAt(start+angle*j/steps),radius,width,tint,alpha,j>0);
+        }
+
+        void ArcRow(Vector2 p,Vector2 dir,float radius,float width,int tint,byte alpha,bool join)
+        {
+            Vector2 a=p+dir*radius,b=a+dir*width;
+            V(a.x,a.y,tint,alpha); V(b.x,b.y,tint,alpha);
+            if(!join) return;
+            int n=points.Count-4;
+            indices.Add(n); indices.Add(n+1); indices.Add(n+3);
+            indices.Add(n); indices.Add(n+3); indices.Add(n+2);
         }
 
         void DrawRunes(BlazePhysicsEngine game,Vector2 runner,float lo,float hi,float time)

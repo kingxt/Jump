@@ -9,11 +9,15 @@ namespace BlazeRush.Gameplay
     {
         const int Steps=48;
         readonly Vector2[] path=new Vector2[Steps+1], normal=new Vector2[Steps+1];
+        bool straight;
+        Vector2 straightNormal;
+        static readonly Vector2[] Circle=BuildCircle();
         readonly List<Vector3> vertices=new List<Vector3>(3200);
         readonly List<Color32> colors=new List<Color32>(3200);
         readonly List<int> triangles=new List<int>(9600);
         Mesh mesh;
         Material material;
+        bool firstFrame=true;
         PlasmaCordSegment released;
         float age, depth, fraction, opacity;
         int releaseOffset;
@@ -77,12 +81,22 @@ namespace BlazeRush.Gameplay
             triangles.Add(i); triangles.Add(i-1); triangles.Add(i+1);
         }
 
-        void Ring(Vector2 p,float inner,float outer,int color,float alpha=1,bool fade=false)
+        static Vector2[] BuildCircle()
         {
-            for(int i=0;i<=24;i++)
+            var circle=new Vector2[25];
+            for(int i=0;i<circle.Length;i++)
             {
                 float a=i*(Mathf.PI/12);
-                var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                circle[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+            }
+            return circle;
+        }
+
+        void Ring(Vector2 p,float inner,float outer,int color,float alpha=1,bool fade=false)
+        {
+            for(int i=0;i<Circle.Length;i++)
+            {
+                var d=Circle[i];
                 if(i>0) Join(vertices.Count);
                 Point(p+d*inner,color,alpha);
                 Point(p+d*outer,color,fade?0:alpha);
@@ -99,6 +113,21 @@ namespace BlazeRush.Gameplay
 
         void Stroke(float lo,float hi,float radius,float lift,int lower,int upper,float alpha=1,bool fade=false)
         {
+            // An unloaded strip is a single quad, including the fractional
+            // ends of the sweet spot. Only a bent strip needs all 48 segments.
+            if(straight)
+            {
+                var a=Vector2.Lerp(path[0],path[Steps],lo/Steps);
+                var b=Vector2.Lerp(path[0],path[Steps],hi/Steps);
+                var low=straightNormal*(lift-radius);
+                var high=straightNormal*(lift+radius);
+                Point(a+low,lower,alpha);
+                Point(a+high,upper,fade?0:alpha);
+                Join(vertices.Count);
+                Point(b+low,lower,alpha);
+                Point(b+high,upper,fade?0:alpha);
+                return;
+            }
             int first=Mathf.FloorToInt(lo),last=Mathf.CeilToInt(hi);
             for(int i=first;i<=last;i++)
             {
@@ -146,17 +175,16 @@ namespace BlazeRush.Gameplay
             if((b-a).sqrMagnitude<4) { Cap(a,5,0x70ffe6);return; }
             // Put a vertex exactly under the landing. The two sides can stretch independently.
             int joint=Mathf.Clamp(Mathf.RoundToInt(along*Steps),1,Steps-1);
-            for(int i=0;i<=Steps;i++)
+            straight=sag==0 && along==.5f;
+            if(straight)
             {
-                float f=i<=joint ? (float)i/joint : (float)(Steps-i)/(Steps-joint);
-                float x=i<=joint ? f*along : 1-f*(1-along);
-                float bow=f*(1.48f-.48f*f);
-                path[i]=Vector2.Lerp(a,b,x)-Vector2.up*(sag*bow);
+                straightNormal=new Vector2(a.y-b.y,b.x-a.x).normalized;
+                // The flame and rivet effects still sample the centreline.
+                for(int i=0;i<=Steps;i++) path[i]=Vector2.Lerp(a,b,i/(float)Steps);
             }
-            for(int i=0;i<=Steps;i++)
+            else
             {
-                var tangent=path[Mathf.Min(Steps,i+1)]-path[Mathf.Max(0,i-1)];
-                normal[i]=new Vector2(-tangent.y,tangent.x).normalized;
+                Bend(a,b,joint,along,sag);
             }
             float r=preview?1.4f:Mathf.Lerp(3.6f,2.5f,Mathf.InverseLerp(45,180,(b-a).magnitude))-.54f*load;
             int tint=charged?0xffcb35:flame?0xff6818:load>.77f?0xffbb44:0x48fadd;
@@ -196,6 +224,22 @@ namespace BlazeRush.Gameplay
             {
                 Cap(a,preview?4.3f:6.2f,tint);
                 Cap(b,preview?4.3f:6.2f,tint);
+            }
+        }
+
+        void Bend(Vector2 a,Vector2 b,int joint,float along,float sag)
+        {
+            for(int i=0;i<=Steps;i++)
+            {
+                float f=i<=joint ? (float)i/joint : (float)(Steps-i)/(Steps-joint);
+                float x=i<=joint ? f*along : 1-f*(1-along);
+                float bow=f*(1.48f-.48f*f);
+                path[i]=Vector2.Lerp(a,b,x)-Vector2.up*(sag*bow);
+            }
+            for(int i=0;i<=Steps;i++)
+            {
+                var tangent=path[Mathf.Min(Steps,i+1)]-path[Mathf.Max(0,i-1)];
+                normal[i]=new Vector2(-tangent.y,tangent.x).normalized;
             }
         }
 
@@ -293,6 +337,19 @@ namespace BlazeRush.Gameplay
                     }
                     Rivet(gate.LeftRivet,powered,game.ElapsedSec);
                     Rivet(gate.RightRivet,powered,game.ElapsedSec);
+                }
+            }
+            if(firstFrame)
+            {
+                firstFrame=false;
+                // Submit the real vertex layout and shader once on the home screen.
+                // Keep it in view so the camera won't cull the transparent draw.
+                if(vertices.Count==0)
+                {
+                    opacity=0;
+                    var half=Vector2.right*40;
+                    Band(game.PosU-half,game.PosU+half,.5f,0,0,.08f,false);
+                    VisibleSpan=default;
                 }
             }
             if(vertices.Count==0 && mesh.vertexCount==0) return;

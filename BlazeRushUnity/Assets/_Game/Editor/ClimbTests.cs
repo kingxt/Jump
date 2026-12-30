@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using BlazeRush.Core;
 using BlazeRush.Configs;
 using UnityEngine;
@@ -62,6 +63,88 @@ namespace BlazeRush.Tests
             var game = new BlazePhysicsEngine(new PhysicsConstants());
             game.ResetEndless();
             return game;
+        }
+
+        private static void WithBandView(Action<Gameplay.ElasticBandView,Mesh> check)
+        {
+            var host=new GameObject("Band test");
+            try
+            {
+                var view=host.AddComponent<Gameplay.ElasticBandView>();
+                // EditMode does not run MonoBehaviour.Awake.
+                view.GetType().GetMethod("Awake",BindingFlags.Instance|BindingFlags.NonPublic)
+                    .Invoke(view,null);
+                check(view,host.GetComponent<MeshFilter>().sharedMesh);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host.GetComponent<MeshFilter>()?.sharedMesh);
+                UnityEngine.Object.DestroyImmediate(host.GetComponent<MeshRenderer>()?.sharedMaterial);
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void BandWarmsOnceWithoutLeavingAStroke()
+        {
+            var game=Start();
+            WithBandView((view,mesh)=>
+            {
+                view.Draw(game,0,0,false,default,default);
+                Assert.Greater(mesh.triangles.Length,0);
+                Assert.IsTrue(mesh.bounds.Contains(game.PosU));
+                Assert.IsTrue(System.Array.TrueForAll(mesh.colors32,c=>c.a==0));
+                Assert.AreEqual(default(Gameplay.ElasticBandView.Footprint),view.VisibleSpan);
+                Assert.IsFalse(game.ActiveCord.IsActive);
+
+                view.Draw(game,0,0,false,default,default);
+                Assert.AreEqual(0,mesh.vertexCount);
+                view.Clear();
+                view.Draw(game,0,0,false,default,default);
+                Assert.AreEqual(0,mesh.vertexCount);
+
+                var tip=game.PosU+Vector2.right*5;
+                view.Draw(game,0,0,true,game.PosU,tip);
+                Assert.AreEqual(tip,view.VisibleSpan.end);
+                Assert.IsTrue(System.Array.Exists(mesh.colors32,c=>c.a>0));
+
+                tip=game.PosU+Vector2.right*80;
+                game.SetOrUpdateCord(game.PosU,tip);
+                view.Draw(game,0,0,true,game.PosU,tip);
+                Assert.AreEqual(tip,view.VisibleSpan.end);
+                Assert.AreEqual(1,view.VisibleSpan.alpha);
+            });
+        }
+
+        [Test]
+        public void StraightBandKeepsGoldSpanAndBendsAtContact()
+        {
+            var game=Start();
+            for(int i=0;i<250 && game.VelU.y>-300;i++) game.StepFixed();
+            var center=game.PosU-Vector2.up*15;
+            var half=new Vector2(60,12);
+            var cord=game.SetOrUpdateCord(center-half,center+half);
+            WithBandView((view,mesh)=>
+            {
+                view.Draw(game,0,1,false,default,default);
+                int straightVertices=mesh.vertexCount;
+                var colors=mesh.colors32;
+                var points=mesh.vertices;
+                // Project the orange edge of the gold strip along the tilted cord.
+                int first=Array.FindIndex(colors,c=>c.r==255 && c.g==117 && c.b==14);
+                int last=Array.FindLastIndex(colors,c=>c.r==255 && c.g==117 && c.b==14);
+                Assert.GreaterOrEqual(first,0);
+                Assert.Greater(last,first);
+                Assert.AreEqual(-cord.SweetHalfWidthU,Vector2.Dot((Vector2)points[first]-center,half.normalized),.001f);
+                Assert.AreEqual(cord.SweetHalfWidthU,Vector2.Dot((Vector2)points[last]-center,half.normalized),.001f);
+
+                for(int i=0;i<48 && game.CordLoad<.5f;i++) game.StepFixed();
+                Assert.IsTrue(game.OnCord);
+                view.Draw(game,0,1,false,default,default);
+                Assert.Greater(mesh.vertexCount,straightVertices);
+                Assert.Greater(view.VisibleSpan.sag,0);
+                Assert.AreEqual(game.CordContact.y-game.PosU.y,view.VisibleSpan.sag,.001f);
+            });
         }
 
         private static void AutoPlay(BlazePhysicsEngine game)

@@ -13,14 +13,13 @@ Shader "BlazeRush/Furnace"
             Cull Off
             // Occlude the buried ends of rock shelves and detached debris.
             ZWrite On
-            Blend SrcAlpha OneMinusSrcAlpha
             CGPROGRAM
             #pragma target 3.0
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
             sampler2D _Noise;
-            float _Clock, _Fade;
+            float _Clock;
             float2 _Regions;
             float4 _Strike; // contact Y, inward direction, remaining intensity
             float4 _WallFace; // bottom, top, inward sign, running
@@ -135,7 +134,7 @@ Shader "BlazeRush/Furnace"
                 #ifndef UNITY_COLORSPACE_GAMMA
                     stone=GammaToLinearSpace(stone);
                 #endif
-                return half4(stone,_Fade);
+                return half4(stone,1);
             }
             ENDCG
         }

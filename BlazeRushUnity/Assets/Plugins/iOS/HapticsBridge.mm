@@ -4,30 +4,45 @@
 
 static CHHapticEngine *_blazeHapticEngine = nil;
 
-static void _EnsureBlazeHapticEngine(void) {
-    if (![CHHapticEngine.capabilitiesForHardware supportsHaptics]) return;
+// Serialize preparation and playback without blocking Unity's main thread.
+static dispatch_queue_t BlazeHapticsQueue(void) {
+    static dispatch_queue_t queue = dispatch_queue_create("com.jzzz.blazerush.haptics", DISPATCH_QUEUE_SERIAL);
+    return queue;
+}
+
+static BOOL StartBlazeHapticEngine(void) {
+    NSError *err = nil;
     if (_blazeHapticEngine == nil) {
-        NSError *err = nil;
         _blazeHapticEngine = [[CHHapticEngine alloc] initAndReturnError:&err];
+        _blazeHapticEngine.playsHapticsOnly = YES;
         _blazeHapticEngine.autoShutdownEnabled = YES;
-        [_blazeHapticEngine startAndReturnError:&err];
     }
+    // Also restart after an idle timeout or an interruption.
+    return [_blazeHapticEngine startAndReturnError:&err];
 }
 
 extern "C" {
+    void _BlazePrepareHaptics(void) {
+        dispatch_async(BlazeHapticsQueue(), ^{
+            if ([CHHapticEngine.capabilitiesForHardware supportsHaptics])
+                StartBlazeHapticEngine();
+        });
+    }
+
     void _BlazePlayHapticPreset(int presetId) {
-        dispatch_async(dispatch_get_main_queue(), ^{
+        dispatch_async(BlazeHapticsQueue(), ^{
             if (![CHHapticEngine.capabilitiesForHardware supportsHaptics]) {
-                UIImpactFeedbackGenerator *gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:
-                    (presetId == 0 ? UIImpactFeedbackStyleLight :
-                     presetId == 5 ? UIImpactFeedbackStyleSoft :
-                     presetId >= 2 ? UIImpactFeedbackStyleHeavy : UIImpactFeedbackStyleMedium)];
-                [gen impactOccurred];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    UIImpactFeedbackGenerator *gen = [[UIImpactFeedbackGenerator alloc] initWithStyle:
+                        (presetId == 0 ? UIImpactFeedbackStyleLight :
+                         presetId == 5 ? UIImpactFeedbackStyleSoft :
+                         presetId >= 2 ? UIImpactFeedbackStyleHeavy : UIImpactFeedbackStyleMedium)];
+                    [gen impactOccurred];
+                });
                 return;
             }
 
-            _EnsureBlazeHapticEngine();
-            if (_blazeHapticEngine == nil) return;
+            if (!StartBlazeHapticEngine()) return;
 
             NSMutableArray<CHHapticEvent *> *events = [NSMutableArray array];
             switch (presetId) {
@@ -76,8 +91,7 @@ extern "C" {
             CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:events parameters:@[] error:&err];
             if (pattern && !err) {
                 id<CHHapticPatternPlayer> player = [_blazeHapticEngine createPlayerWithPattern:pattern error:&err];
-                [_blazeHapticEngine startAndReturnError:nil];
-                [player startAtTime:0 error:nil];
+                [player startAtTime:0 error:&err];
             }
         });
     }

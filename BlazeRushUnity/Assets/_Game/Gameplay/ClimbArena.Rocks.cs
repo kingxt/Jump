@@ -34,8 +34,13 @@ namespace BlazeRush.Gameplay
         void Vein(Vector2 a,Vector2 b,float width,int color)
         {
             Vector2 normal=new Vector2(b.y-a.y,a.x-b.x).normalized*width;
-            RockTriangle(a-normal,a+normal,b-normal,color,color);
-            RockTriangle(a+normal,b+normal,b-normal,color,color);
+            int i=points.Count;
+            V(a.x-normal.x,a.y-normal.y,color);
+            V(a.x+normal.x,a.y+normal.y,color);
+            V(b.x-normal.x,b.y-normal.y,color);
+            V(b.x+normal.x,b.y+normal.y,color);
+            indices.Add(i); indices.Add(i+1); indices.Add(i+2);
+            indices.Add(i+1); indices.Add(i+3); indices.Add(i+2);
         }
 
         void DrawRockPlates(BlazePhysicsEngine game,float lo,float hi)

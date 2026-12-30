@@ -20,6 +20,8 @@ namespace BlazeRush.Gameplay
         BoostTap boostTap;
 
         Texture2D crest,cells,glow;
+        readonly GUIContent fuelText=new GUIContent();
+        int lastPercent=-1;
 
         const float NitroLeft=-173, FlameX=NitroLeft+26;
         // Only the header and the slim rail accept single taps. The space
@@ -159,8 +161,19 @@ namespace BlazeRush.Gameplay
                 GUI.DrawTexture(HudRect(FlameX-40,HudHeaderTop-14.5f,80,80),
                     glow,ScaleMode.StretchToFill,true,0,tint,0,0);
             }
-            string value=active?_engine.OverdriveTimer.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"s":(int)_engine.OverdriveGauge+"%";
-            Number(HeaderNumber(NitroLeft+51,47),value,20,active?Mint:ready?Gold:Ivory);
+            var counter=HeaderNumber(NitroLeft+51,47);
+            if(active)
+                Number(counter,_engine.OverdriveTimer.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+"s",20,Mint);
+            else
+            {
+                int percent=(int)_engine.OverdriveGauge;
+                if(percent!=lastPercent)
+                {
+                    lastPercent=percent;
+                    fuelText.text=percent+"%";
+                }
+                Number(counter,fuelText,20,ready?Gold:Ivory);
+            }
             DrawFlights(surface);
         }
     }

@@ -45,6 +45,17 @@ namespace BlazeRush.Gameplay
             }
         }
 
+        // The bubbles all have the same twelve-sided rim and two reflections.
+        static readonly Vector2[] BubbleRim=ArcDirections(0,2*Mathf.PI,12);
+        static readonly Vector2[] BubbleLight=ArcDirections(1.8f,1.1f,4);
+        static readonly Vector2[] BubbleShade=ArcDirections(4.5f,.84f,4);
+
+        void BubbleArc(Vector2 p,float radius,float width,Vector2[] directions,int tint,byte alpha)
+        {
+            for(int j=0;j<directions.Length;j++)
+                ArcRow(p,directions[j],radius,width,tint,alpha,j>0);
+        }
+
         void DrawScenery(float camera,float half,float time,float phase,Vector2 regions,
             Vector2 runner,ElasticBandView.Footprint span)
         {
@@ -68,11 +79,9 @@ namespace BlazeRush.Gameplay
                 {
                     float a=regions.y*fade;
                     float r=.84f+3.4f*depth*depth;
-                    // At this scale a full arc needs more than the four
-                    // samples used by short, bright reflections.
-                    for(int j=0;j<3;j++) RuneArc(p,r,r*.15f,2.094395f*j,2.094395f,0x81ecff,(byte)(76*a));
-                    RuneArc(p,r*.83f,r*.23f,1.8f,1.1f,0xb5ffff,(byte)(196*a));
-                    RuneArc(p,r*.76f,r*.14f,4.5f,.84f,0x77fbff,(byte)(120*a));
+                    BubbleArc(p,r,r*.15f,BubbleRim,0x81ecff,(byte)(76*a));
+                    BubbleArc(p,r*.83f,r*.23f,BubbleLight,0xb5ffff,(byte)(196*a));
+                    BubbleArc(p,r*.76f,r*.14f,BubbleShade,0x77fbff,(byte)(120*a));
                 }
                 float fleck=fade*regions.x;
                 if(fleck<=.001f) continue;

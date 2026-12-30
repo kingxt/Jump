@@ -8,9 +8,11 @@ namespace BlazeRush.Gameplay
     // outwards from the playable edge and altitude in simulation units.
     public sealed partial class ClimbArena
     {
-        readonly List<Vector3> rock = new List<Vector3>(640);
-        readonly List<Vector4> stoneUV = new List<Vector4>(640);
-        readonly List<int> faces = new List<int>(960);
+        readonly List<Vector3> rock = new List<Vector3>(768);
+        readonly List<Vector4> stoneUV = new List<Vector4>(768);
+        readonly List<int> faces = new List<int>(3072);
+        Configs.LevelConfig wallLevel;
+        float wallBottom,wallTop,markerLeft,markerRight;
         Mesh furnaceMesh;
         MeshRenderer furnaceRenderer;
         Material furnaceMaterial;
@@ -152,7 +154,6 @@ namespace BlazeRush.Gameplay
             furnaceRenderer.enabled=weight>0;
             if(weight<=0) return;
             furnaceMaterial.SetFloat("_Clock",clock);
-            furnaceMaterial.SetFloat("_Fade",weight);
             var zone=WallRunZone.At(camera);
             if(zone.End<camera-half-60) zone=WallRunZone.At(camera+half+60);
             furnaceMaterial.SetVector("_WallFace",new Vector4(zone.Start,zone.End,
@@ -169,15 +170,25 @@ namespace BlazeRush.Gameplay
             // The four violet crystal clusters take the place of the chevrons.
             if(game.Echo.InZone && markerY>game.Echo.BaseY-75 && markerY<game.Echo.BaseY+745) margin=0;
             furnaceMaterial.SetVector("_WallMark",new Vector4(markerY,Mathf.SmoothStep(0,1,margin/30),0,0));
-            rock.Clear(); stoneUV.Clear(); faces.Clear();
+            // The rock is fixed in world space. Keep a few extra rows on both
+            // ends so the camera can scroll without uploading a new mesh.
             const int step=ClimbRoute.CliffStep;
             float lo=Mathf.Floor((camera-half-60)/step)*step;
             float hi=camera+half+60;
-            for(float y=lo;y<=hi+step;y+=step)
+            if(lo>=wallBottom && hi<=wallTop && game.Level==wallLevel &&
+                ml==markerLeft && mr==markerRight) return;
+
+            wallLevel=game.Level;
+            markerLeft=ml;
+            markerRight=mr;
+            wallBottom=lo-8*step;
+            wallTop=Mathf.Ceil(hi/step)*step+8*step;
+            rock.Clear(); stoneUV.Clear(); faces.Clear();
+            for(float y=wallBottom;y<=wallTop;y+=step)
             {
                 game.GetCorridorBounds(y,out float l,out float r);
-                WallRow(l,y,1,y>lo,ml);
-                WallRow(r,y,-1,y>lo,mr);
+                WallRow(l,y,1,y>wallBottom,ml);
+                WallRow(r,y,-1,y>wallBottom,mr);
             }
             furnaceMesh.Clear();
             furnaceMesh.SetVertices(rock);

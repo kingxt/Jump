@@ -5,13 +5,15 @@ namespace BlazeRush.Gameplay
 {
     public sealed partial class ClimbArena
     {
+        static readonly Vector2[] GlowRim=ArcDirections(0,2*Mathf.PI,48);
+
         void CrystalGlow(Vector2 p,float radius,int color,byte center,byte rim)
         {
             int start=points.Count;
             V(p.x,p.y,color,center);
-            for(int i=0;i<=48;i++)
+            for(int i=0;i<GlowRim.Length;i++)
             {
-                Vector2 v=p+RayAt(i*(2*Mathf.PI/48))*radius;
+                Vector2 v=p+GlowRim[i]*radius;
                 V(v.x,v.y,color,rim);
                 if(i==0) continue;
                 indices.Add(start); indices.Add(start+i); indices.Add(start+i+1);

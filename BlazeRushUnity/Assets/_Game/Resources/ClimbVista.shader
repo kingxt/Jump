@@ -6,7 +6,9 @@ Shader "BlazeRush/Vista"
     }
     SubShader
     {
-        Tags { "Queue"="Background" }
+        // Let opaque cliffs reject hidden background pixels before shading.
+        // The alpha-blended scenery in the Geometry queue still draws last.
+        Tags { "Queue"="Geometry-5" }
         Pass
         {
             Cull Off

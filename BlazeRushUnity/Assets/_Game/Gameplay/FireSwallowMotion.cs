@@ -359,8 +359,10 @@ namespace BlazeRush.Gameplay
             yaw=Mathf.Lerp(yaw,-heading*24,lift);
             lean=Mathf.Lerp(lean,-heading*4+wave*3,lift);
             if(trick==RunnerActionEvent.HammerHit) lean+=face*38*Ease(0,.15f,t)*(1-Ease(.15f,1,t));
-            // Keep the feet near the contact point on approach. Roll around the pelvis in flight.
-            offset=Mathf.Lerp(offset,showcase?0:.45f*descent+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
+            // Settle the opening pose during ascent. Raising the hips after the
+            // apex would briefly move the body back up against the falling camera.
+            float stance=trick==RunnerActionEvent.None && !onCord ? Ease(520,120,velocity.y) : descent;
+            offset=Mathf.Lerp(offset,showcase?0:.45f*stance+.29f*press,fresh?1:1-Mathf.Exp(-22*dt));
             hips.localPosition=new Vector3(0,offset,0);
             hips.localRotation=Quaternion.Euler(0,yaw,lean)*Quaternion.Euler(flip?turn:0,spin?turn:0,spin?-24*tuck:0);
             if(exit && t<1) hips.localRotation=Quaternion.Slerp(transitionFrom,hips.localRotation,Ease(0,.36f,t));

@@ -22,8 +22,18 @@ namespace BlazeRush.NativeIOS
 
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")]
+        private static extern void _BlazePrepareHaptics();
+
+        [DllImport("__Internal")]
         private static extern void _BlazePlayHapticPreset(int presetId);
 #endif
+
+        public static void Prepare()
+        {
+#if UNITY_IOS && !UNITY_EDITOR
+            if (HapticsEnabled) _BlazePrepareHaptics();
+#endif
+        }
 
         public static void Play(HapticPreset preset)
         {

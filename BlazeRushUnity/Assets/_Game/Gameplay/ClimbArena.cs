@@ -13,6 +13,7 @@ namespace BlazeRush.Gameplay
         readonly List<int> indices = new List<int>(12288);
         Mesh mesh;
         Material material, vista, heat, coins;
+        bool heatReady;
         public Texture2D CoinIcon { get; private set; }
         readonly List<int> coinIndices=new List<int>(120);
         readonly List<int> heatIndices = new List<int>(12);
@@ -207,10 +208,10 @@ namespace BlazeRush.Gameplay
             z=75;
             for(float y=Mathf.Floor(lo/20)*20;y<hi;y+=20)
             {
-                game.GetCorridorBounds(y,out float l,out float r);
-                game.GetCorridorBounds(y+20,out float n,out float m);
                 if (furnace<1)
                 {
+                    game.GetCorridorBounds(y,out float l,out float r);
+                    game.GetCorridorBounds(y+20,out float n,out float m);
                     opacityScale=1-furnace;
                     Wall(l,n,y,-1,amber);
                     Wall(r,m,y,1,amber);
@@ -256,6 +257,17 @@ namespace BlazeRush.Gameplay
                 DrawStrike(time);
             }
             else DrawGuardian(game.ChaserYU,lo,Mathf.Max(280,extent));
+            if(!heatReady)
+            {
+                heatReady=true;
+                if(heatIndices.Count==0)
+                {
+                    // Submit the lava pass before the first fall. The quad is in
+                    // view but above the glow cutoff (132 units above _Surface).
+                    heat.SetVector("_Surface",new Vector4(180,cameraY-160,-1,0));
+                    HeatQuad(178,182,cameraY-2,cameraY+2,-110);
+                }
+            }
             if(guide && !game.ActiveCord.IsActive && lavaAge<0)
                 for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
             mesh.Clear();

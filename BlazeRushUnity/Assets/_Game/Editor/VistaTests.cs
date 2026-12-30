@@ -185,6 +185,14 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void OpaqueWallsOccludeVistaBeforeBlendedScenery()
+        {
+            var vista=Resources.Load<Shader>("ClimbVista");
+            Assert.Less(Resources.Load<Shader>("Furnace").renderQueue,vista.renderQueue);
+            Assert.Less(vista.renderQueue,Resources.Load<Shader>("ClimbStone").renderQueue);
+        }
+
+        [Test]
         public void PortraitVistasAreReadyForMobile()
         {
             foreach (string name in new[]{"ThunderPass","StarSpire"})

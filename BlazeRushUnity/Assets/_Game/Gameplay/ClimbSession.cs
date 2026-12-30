@@ -59,6 +59,8 @@ namespace BlazeRush.Gameplay
 
         private void Awake()
         {
+            useGUILayout=false; // All controls use explicit pixel rectangles.
+            UpdateHudLayout();
             var legacy=GetComponent<Level01SessionController>();
             if(legacy && !kaneHumanoidPrefab) kaneHumanoidPrefab=legacy.kaneHumanoidPrefab;
             Application.targetFrameRate = 120;
@@ -422,6 +424,7 @@ namespace BlazeRush.Gameplay
 
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
+            iOSHapticsBridge.Prepare();
             rescueSlow=0;
             traversalZoom=0;
             startWeek=Today;
@@ -539,6 +542,7 @@ namespace BlazeRush.Gameplay
 
         private void Update()
         {
+            UpdateHudLayout();
             float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
             if (Time.realtimeSinceStartup >= nextWeekCheck)
             {
@@ -588,13 +592,28 @@ namespace BlazeRush.Gameplay
             RenderFrame(dt);
         }
 
+        private Page? frozenPage;
+        private float frozenAspect;
+
         private void RenderFrame(float dt)
         {
             bool moving=page==Page.Running;
             bool home=page==Page.Home || page==Page.Characters;
-            if(moving || home || Splashing) sceneClock+=dt;
-            // Wide displays reveal more rock on the sides at the same vertical scale.
             float aspect=_mainCam.aspect;
+            // The camera keeps rendering the last meshes behind the live UI.
+            // Rebuild once on entry, after the splash, or when the viewport changes.
+            if(moving || home || Splashing)
+            {
+                frozenPage=null;
+                sceneClock+=dt;
+            }
+            else
+            {
+                if(frozenPage==page && frozenAspect==aspect) return;
+                frozenPage=page;
+                frozenAspect=aspect;
+            }
+            // Wide displays reveal more rock on the sides at the same vertical scale.
             float framing=1+.145f*ClimbArena.FurnaceWeight(_engine);
             bool lifting=_engine.Geyser.Lifting && !_engine.IsInvincibleRush && !InLava;
             if(moving) traversalZoom=Mathf.Lerp(traversalZoom,(_engine.WallRunning || lifting)?1:0,1-Mathf.Exp(-9*dt));
@@ -646,10 +665,10 @@ namespace BlazeRush.Gameplay
             UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
             // Keep both drag points under the fingers as the camera scrolls.
-            if (_isDragging && moving) UpdateStroke();
+            Vector2 start=default,tip=default;
+            if (_isDragging && moving) UpdateStroke(out start,out tip);
             if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
-                _isDragging,_isDragging?ScreenToLogicalU(dragStart):default,
-                _isDragging?ScreenToLogicalU(dragTip):default);
+                _isDragging,start,tip);
             arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,practice && catches==0 && moving,home,pos,
                 band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf,practice);
         }
@@ -737,20 +756,20 @@ namespace BlazeRush.Gameplay
             if (_isDragging && (held || released))
             {
                 dragTip=screenPos;
-                if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,OnBoostMeter(gui)) && _engine.TryTriggerOverdrive())
+                if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,released && OnBoostMeter(gui)) && _engine.TryTriggerOverdrive())
                 {
                     _isDragging=false;
                     return;
                 }
-                UpdateStroke();
+                UpdateStroke(out _,out _);
             }
             if (released || !held) _isDragging=false;
         }
 
-        private void UpdateStroke()
+        private void UpdateStroke(out Vector2 a,out Vector2 b)
         {
-            var a=ScreenToLogicalU(dragStart);
-            var b=ScreenToLogicalU(dragTip);
+            a=ScreenToLogicalU(dragStart);
+            b=ScreenToLogicalU(dragTip);
             float length=(b-a).magnitude;
             if(length<_engine.Consts.minCordLengthU)
             {
