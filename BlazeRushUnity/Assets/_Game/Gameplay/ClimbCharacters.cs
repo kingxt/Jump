@@ -18,8 +18,9 @@ namespace BlazeRush.Gameplay
 
         private void ChooseRunner(RunnerId id)
         {
-            if(records.runner==id) return;
+            // A locked character may pose here, but never replace the saved runner.
             _kaneView.SelectRunner(id);
+            if(!records.IsRunnerUnlocked(_kaneView.Current) || records.runner==_kaneView.Current) return;
             records.runner=_kaneView.Current;
             Save();
         }
@@ -51,7 +52,7 @@ namespace BlazeRush.Gameplay
         {
             var entry=RunnerRoster.At(index);
             float x=runnerStrip.Left(index)+RunnerStrip.Card*.5f;
-            bool selected=records.runner==entry.Id;
+            bool selected=_kaneView.Current==entry.Id;
             float y=RunnerStrip.Height*.5f+(runnerStrip.Pressed==index ? 1 : 0);
             Rect Part(float dx,float dy,float width,float height) =>
                 new Rect((x+dx-width*.5f)*U,(y+dy-height*.5f)*U,width*U,height*U);
@@ -60,6 +61,15 @@ namespace BlazeRush.Gameplay
             Panel(Part(0,0,RunnerStrip.Card-4,86),selected?Color.Lerp(Ink,entry.Accent,.2f):Tile,8);
             PanelArt.Draw(entry.Portrait,Part(0,-11,60,60));
             Label(Part(0,30,64,22),entry.Labels(Copy).name,15,selected?entry.Accent:Ivory,true);
+            if(!records.IsRunnerUnlocked(entry.Id))
+            {
+                Panel(Part(24,-32,20,20),Ink,10);
+                Panel(Part(24,-35,9,10),Gold,5);
+                Panel(Part(24,-35,5,6),Ink,3);
+                Panel(Part(24,-30,12,8),Gold,2);
+                Panel(Part(24,-30,2,4),Ink,1);
+                return;
+            }
             if(!selected) return;
 
             var badge=Part(25,-33,17,17);
@@ -82,7 +92,7 @@ namespace BlazeRush.Gameplay
                 e.Use();
             }
             if(e.type!=EventType.Repaint) return;
-            var current=RunnerRoster.At(RunnerRoster.IndexOf(records.runner));
+            var current=RunnerRoster.At(RunnerRoster.IndexOf(_kaneView.Current));
             var (name,title)=current.Labels(Copy);
             // Measure each localized string so the pair stays centered as a unit.
             float Measure(string text,int size,float maxWidth)
@@ -117,7 +127,16 @@ namespace BlazeRush.Gameplay
             float y=CharacterTrayY;
             PanelArt.Draw("Frame-Home",R(-180,y-52,360,356));
             DrawRunnerStrip(y);
-            if(Primary(y+193,Copy.start)) { StartRun(null,!records.tutorialDone); return; }
+            if(!records.IsRunnerUnlocked(_kaneView.Current))
+            {
+                if(RunnerOfferButton(0,y+193,284,Copy.shop,true))
+                {
+                    RestoreRunner();
+                    page=Page.Shop;
+                    return;
+                }
+            }
+            else if(Primary(y+193,Copy.start)) { StartRun(null,!records.tutorialDone); return; }
             var back=At(0,y+250,220,44);
             if(ClickArea(back)) Home();
             Label(back,Copy.home,15,Pressed(back)?Gold:Fog,true);

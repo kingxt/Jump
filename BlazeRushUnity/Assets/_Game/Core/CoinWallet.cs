@@ -15,6 +15,8 @@ namespace BlazeRush.Core
 
     public partial class HeightRecords : ICoinWallet
     {
+        public const int AkariCost = 5000;
+        [SerializeField] private bool akariUnlocked;
         [SerializeField] private bool hasCoinBalance;
         [SerializeField] private long coinBalance;
         [SerializeField] private List<string> creditedPurchases;
@@ -44,6 +46,19 @@ namespace BlazeRush.Core
             long balance = CoinBalance;
             if (amount <= 0 || amount > balance) return false;
             CoinBalance = balance - amount;
+            return true;
+        }
+
+        public bool IsRunnerUnlocked(RunnerId id) => id != RunnerId.Akari || akariUnlocked;
+
+        // A selection saved by the free preview build is not proof of purchase.
+        public RunnerId PlayableRunner => IsRunnerUnlocked(runner) ? runner : DefaultRunner;
+
+        public bool TryUnlockAkari()
+        {
+            if (akariUnlocked || !TrySpendCoins(AkariCost)) return false;
+            akariUnlocked = true;
+            runner = RunnerId.Akari;
             return true;
         }
 

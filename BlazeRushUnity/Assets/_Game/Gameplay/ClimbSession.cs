@@ -389,8 +389,7 @@ namespace BlazeRush.Gameplay
             GameObject kaneObj = new GameObject("Runner");
             _kaneView = kaneObj.AddComponent<KaneRunnerView>();
             _kaneView.humanoidModelPrefab = kaneHumanoidPrefab;
-            _kaneView.SelectRunner(records.runner);
-            records.runner=_kaneView.Current;
+            RestoreRunner();
 
             arena = new GameObject("Temple canyon").AddComponent<ClimbArena>();
             arena.transform.SetParent(transform,true);
@@ -405,8 +404,15 @@ namespace BlazeRush.Gameplay
             _bannerTimer=duration;
         }
 
+        private void RestoreRunner()
+        {
+            _kaneView.SelectRunner(records.PlayableRunner);
+            records.runner=_kaneView.Current;
+        }
+
         private void Home()
         {
+            RestoreRunner();
             rescueSlow=0;
             traversalZoom=0;
             page=Page.Home;
@@ -426,6 +432,7 @@ namespace BlazeRush.Gameplay
 
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
+            RestoreRunner();
             iOSHapticsBridge.Prepare();
             rescueSlow=0;
             traversalZoom=0;

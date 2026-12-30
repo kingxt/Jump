@@ -6,6 +6,55 @@ namespace BlazeRush.Tests
 {
     public class CoinMedalTests
     {
+        [Test]
+        public void FreePreviewSaveDoesNotUnlockAkariOrSpendAutomatically()
+        {
+            var records=new HeightRecords();
+            JsonUtility.FromJsonOverwrite("{\"runner\":4,\"totalCoins\":5000}",records);
+            Assert.IsFalse(records.IsRunnerUnlocked(RunnerId.Akari));
+            Assert.AreEqual(HeightRecords.DefaultRunner,records.PlayableRunner);
+            Assert.AreEqual(5000,records.CoinBalance);
+            foreach(var id in new[]{RunnerId.Kane,RunnerId.Mio,RunnerId.Saku,RunnerId.Dongdong})
+                Assert.IsTrue(records.IsRunnerUnlocked(id));
+        }
+
+        [Test]
+        public void AkariUsesAvailableBalanceAndDoesNotConsumeMedalProgress()
+        {
+            var records=new HeightRecords { runner=RunnerId.Saku };
+            records.CollectCoins(14999);
+            Assert.IsTrue(records.TrySpendCoins(BlazePhysicsEngine.ReviveCost));
+            Assert.IsFalse(records.TryUnlockAkari());
+            Assert.AreEqual(4999,records.CoinBalance);
+            Assert.AreEqual(RunnerId.Saku,records.PlayableRunner);
+            Assert.IsFalse(records.IsRunnerUnlocked(RunnerId.Akari));
+            records.CollectCoins(1);
+            Assert.IsTrue(records.TryUnlockAkari());
+            Assert.AreEqual(0,records.CoinBalance);
+            Assert.AreEqual(15000,records.totalCoins);
+            Assert.AreEqual(4,records.CoinMedalTier);
+            Assert.AreEqual(RunnerId.Akari,records.PlayableRunner);
+        }
+
+        [Test]
+        public void AkariIsChargedOnceAcrossTapsReloadsAndWeeks()
+        {
+            var records=new HeightRecords { totalCoins=15000 };
+            Assert.IsTrue(records.TryUnlockAkari());
+            Assert.IsFalse(records.TryUnlockAkari());
+            records.runner=RunnerId.Kane;
+            var loaded=new HeightRecords();
+            JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(records),loaded);
+            loaded.Refresh(20270104);
+            Assert.IsTrue(loaded.IsRunnerUnlocked(RunnerId.Akari));
+            Assert.IsFalse(loaded.TryUnlockAkari());
+            Assert.AreEqual(RunnerId.Kane,loaded.PlayableRunner);
+            Assert.AreEqual(10000,loaded.CoinBalance);
+            Assert.IsTrue(loaded.TrySpendCoins(BlazePhysicsEngine.ReviveCost));
+            loaded.runner=RunnerId.Akari;
+            Assert.AreEqual(RunnerId.Akari,loaded.PlayableRunner);
+        }
+
         [TestCase(0,0,0,100)]
         [TestCase(99,0,0,100)]
         [TestCase(100,1,100,500)]

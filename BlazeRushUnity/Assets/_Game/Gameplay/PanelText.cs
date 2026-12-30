@@ -14,6 +14,7 @@ namespace BlazeRush.Gameplay
         public string practiceCatch, practiceShort, practiceTilt, practiceEcho, practicePerfect;
         public string totalCoins, coinMedal, nextMedal, coinBalance;
         public string shop, menu, reviveItem, shopTip, shopSpend, reviveReady;
+        public string unlockForever, unlock, unlockShort, unlocked, equip;
         public string reviveTitle, reviveCost, reviveRule, reviveSkip, reviveShort, reviveShield, reviveUsed;
         public string kane, fireSwallow, mio, echoBat, saku, moonCrow, dongdong, cloudHopper, akari, goldfishLantern, selected;
         public string paused, height, markers, resume, abandon;
