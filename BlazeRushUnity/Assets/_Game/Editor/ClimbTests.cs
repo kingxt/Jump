@@ -620,6 +620,12 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void WeeklyBoardKeepsItsAppStoreConnectIdentifierAcrossCourseUpdates()
+        {
+            Assert.AreEqual("com.jzzz.blazerush.height.v12",HeightChallenge.LeaderboardID);
+        }
+
+        [Test]
         public void WeeklyBoardPreservesOpeningDayAndResetsAtNineUtc()
         {
             var start = new DateTime(2026,12,28,9,0,0,DateTimeKind.Utc);
@@ -721,17 +727,20 @@ namespace BlazeRush.Tests
             Assert.IsFalse(game.CheckpointReached);
         }
 
-        [TestCase(0,180,160)]
+        [TestCase(0,180,120)]
+        [TestCase(50,180,130)]
+        [TestCase(100,180,140)]
+        [TestCase(200,180,150)]
         [TestCase(300,165,160)]
         [TestCase(550,165,175)]
         [TestCase(800,150,190)]
-        [TestCase(1200,150,210)]
-        [TestCase(1600,140,230)]
-        [TestCase(1675,140,230)]
-        [TestCase(1750,140,230)]
-        [TestCase(2075,140,255)]
-        [TestCase(2400,130,280)]
-        [TestCase(2800,130,295)]
+        [TestCase(1200,150,205)]
+        [TestCase(1600,140,220)]
+        [TestCase(1675,140,220)]
+        [TestCase(1750,140,220)]
+        [TestCase(2075,140,245)]
+        [TestCase(2400,130,270)]
+        [TestCase(2800,130,290)]
         [TestCase(3200,130,310)]
         [TestCase(4000,130,325)]
         [TestCase(4800,130,340)]
@@ -745,14 +754,104 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void OpeningAllowsLongOrdinaryCatchesToReachFirstGoal()
+        {
+            var game=Start();
+            for(int i=0;i<120*16 && game.PeakMeters<100;i++)
+            {
+                if(game.VelU.y<0 && !game.ActiveCord.IsActive)
+                {
+                    var center=game.PosU+new Vector2(16,-140);
+                    game.SetOrUpdateCord(center-Vector2.right*90,center+Vector2.right*90);
+                }
+                game.StepFixed();
+                Assert.AreEqual(0,game.MaxComboInRun);
+                Assert.IsFalse(game.Vortex.Active);
+            }
+            Assert.AreEqual(RunState.Playing,game.State);
+            Assert.GreaterOrEqual(game.PeakMeters,100);
+        }
+
+        [Test]
+        public void IntroductoryPickupsAndFirstWindHaveSpaceBeforeTheNextGate()
+        {
+            var game=Start();
+            int checkedGates=0;
+            for(int i=0;i<120*45 && game.PeakMeters<1900;i++)
+            {
+                AutoPlay(game);
+                foreach(var gate in game.RockPlates)
+                {
+                    int m=ClimbRoute.Meters(gate.Y,game.OffsetMeters);
+                    if(m<650 || m>1750 || m%100!=50) continue;
+                    int bit=1<<((m-650)/100);
+                    if((checkedGates&bit)!=0) continue;
+                    checkedGates|=bit;
+                    if(m==650 || m==950 || m==1650 || m==1750)
+                        Assert.IsTrue(gate.IsSmashed,"Crowded introduction at "+m);
+                    if(m==850 || m==1150 || m==1550)
+                        Assert.IsFalse(gate.IsSmashed,"Missing obstacle at "+m);
+                }
+            }
+            Assert.AreEqual((1<<12)-1,checkedGates);
+        }
+
+        [Test]
+        public void RegionCurrentsAndCoinTrailsSurviveOriginShifts()
+        {
+            float Wind(int m,int offset=0) => ClimbRoute.Wind(ClimbRoute.StartY+10*(m-offset),offset);
+            Assert.AreEqual(280,Wind(1600));
+            Assert.AreEqual(-280,Wind(1675));
+            Assert.AreEqual(0,Wind(1750));
+            Assert.AreEqual(280,Wind(2400));
+            Assert.AreEqual(-280,Wind(2475));
+            Assert.AreEqual(350,Wind(3259));
+            Assert.AreEqual(0,Wind(3260));
+            Assert.AreEqual(-350,Wind(3290));
+            Assert.AreEqual(300,Wind(6400));
+            Assert.AreEqual(-300,Wind(6450));
+            Assert.AreEqual(300,Wind(6500));
+            Assert.AreEqual(-300,Wind(7200));
+            for(int m=6400;m<=7350;m++)
+                Assert.AreEqual(Wind(m),Wind(m,3200));
+            var game=Start();
+            int forks=0;
+            for(int i=0;i<120*165 && game.PeakMeters<9000;i++)
+            {
+                AutoPlay(game);
+                int fork=1825+800*forks;
+                if(game.PeakMeters<fork-80) continue;
+                bool right=forks<2 || forks%2==1;
+                int count=0, approach=0;
+                foreach(var coin in game.Crystals)
+                {
+                    int m=ClimbRoute.Meters(coin.PosU.y,game.OffsetMeters);
+                    if(m>=fork-35 && m<fork-15)
+                    {
+                        game.GetCorridorBounds(coin.PosU.y,out float l,out float r);
+                        Assert.AreEqual(right,coin.PosU.x>(l+r)*.5f,"Approach at "+m);
+                        approach++;
+                    }
+                    if(m<fork || m>=fork+110) continue;
+                    Assert.IsTrue(right?coin.PosU.x>222:coin.PosU.x<178,"Coin at "+m);
+                    count++;
+                }
+                Assert.AreEqual(5,approach,"Approach to "+fork);
+                Assert.AreEqual(15,count,"Fork at "+fork);
+                forks++;
+            }
+            Assert.GreaterOrEqual(forks,9);
+        }
+
+        [Test]
         public void LavaPaceRisesGraduallyThroughEveryBand()
         {
             float previous = ClimbRoute.ChaseSpeed(0);
             for (int m = 1; m <= 8001; m++)
             {
                 float speed = ClimbRoute.ChaseSpeed(m);
-                // Steepest ramp is 50 u/s over 650 m, allowing for float rounding.
-                Assert.That(speed - previous, Is.InRange(0f, .077f), "Height " + m);
+                float maxChange = m<=100 ? .201f : m<=300 ? .101f : .077f;
+                Assert.That(speed - previous, Is.InRange(0f, maxChange), "Height " + m);
                 previous = speed;
             }
         }

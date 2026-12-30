@@ -16,7 +16,7 @@ namespace BlazeRush.Tests
             Set(g,"VelU",Vector2.up*speed);
         }
 
-        static BlazePhysicsEngine Approach(int meters=138)
+        static BlazePhysicsEngine Approach(int meters=GravityVortex.SecondMeters)
         {
             var g=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             g.ResetEndless();
@@ -70,9 +70,8 @@ namespace BlazeRush.Tests
             Assert.AreEqual(5,g.TotalPerfectCombo);
         }
 
-        [TestCase(138,1)]
-        [TestCase(560,-1)]
-        [TestCase(1269,1)]
+        [TestCase(900,1)]
+        [TestCase(1396,-1)]
         [TestCase(2571,-1)]
         [TestCase(3371,1)]
         [TestCase(4171,-1)]
@@ -166,20 +165,31 @@ namespace BlazeRush.Tests
         }
 
         [Test]
-        public void SlopedCordReachesFirstRingAndGoldExitClearsTwoHundredMeters()
+        public void FirstRingIsAnEchoRewardAndGoldExitClearsTwoHundredMeters()
         {
             var g=new BlazePhysicsEngine(ConfigLoader.Load().physicsConstants);
             g.ResetEndless();
-            Place(g,new Vector2(183,1480));
-            Set(g,"ChaserYU",890f);
-            g.SetOrUpdateCord(new Vector2(129,1343),new Vector2(235,1305));
-            for(int i=0;i<150 && !g.Vortex.Orbiting;i++) g.StepFixed();
+            int strokes=0;
+            for(int i=0;i<720 && !g.Vortex.Orbiting;i++)
+            {
+                if(g.VelU.y<0 && !g.OnCord && !g.ActiveCord.IsActive && strokes<2)
+                {
+                    var mid=g.PosU-Vector2.up*100;
+                    var half=strokes++==0 ? new Vector2(60,0) : new Vector2(59.4f,-8.35f);
+                    g.SetOrUpdateCord(mid-half,mid+half);
+                }
+                g.StepFixed();
+                if(g.Echo.SecondTime<0) Assert.IsFalse(g.Vortex.Active);
+            }
+            Assert.AreEqual(2,strokes);
+            Assert.Greater(g.Echo.SecondTime,0);
+            Assert.AreEqual(138,g.Vortex.Meters);
             Assert.IsTrue(g.Vortex.Orbiting);
             for(int i=0;i<111;i++) g.StepFixed();
             Assert.IsTrue(g.TryReleaseVortex());
             Assert.IsTrue(g.Vortex.Perfect);
             for(int i=0;i<150 && g.VelU.y>0;i++) g.StepFixed();
-            Assert.That(g.PeakMeters,Is.InRange(216,218));
+            Assert.That(g.PeakMeters,Is.InRange(211,224));
         }
 
         [Test]

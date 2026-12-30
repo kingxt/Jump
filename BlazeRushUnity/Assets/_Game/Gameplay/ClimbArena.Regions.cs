@@ -5,7 +5,7 @@ namespace BlazeRush.Gameplay
 {
     public sealed partial class ClimbArena
     {
-        public const int LayerMeters=3000;
+        public const int LayerMeters=ClimbRoute.LayerMeters;
         RegionTransition regionTransition;
 
         // Only the view repeats. The route, chase and score use the full altitude.

@@ -34,6 +34,36 @@ namespace BlazeRush.Tests
         }
 
         [Test]
+        public void OpeningPocketsShowMagnetThenBothUtilityRunesBeforeGold()
+        {
+            bool guardFirst=false,thunderFirst=false,split=false;
+            var monday=new System.DateTime(2026,12,28,9,0,0,System.DateTimeKind.Utc);
+            for(int week=0;week<104;week++)
+            {
+                var course=new RuneCourse(HeightChallenge.WeekOf(monday.AddDays(week*7)));
+                Assert.AreEqual(580,course.Meters);
+                Assert.AreEqual(RuneKind.Magnet,course.Primary);
+                Assert.AreEqual(RuneKind.None,course.Alternate);
+                course.Advance();
+                RuneKind second=course.Primary;
+                guardFirst|=second==RuneKind.Guard;
+                thunderFirst|=second==RuneKind.Thunder;
+                Assert.IsTrue(second==RuneKind.Guard || second==RuneKind.Thunder);
+                Assert.AreEqual(RuneKind.None,course.Alternate);
+                course.Advance();
+                Assert.AreEqual(second==RuneKind.Guard ? RuneKind.Thunder : RuneKind.Guard,course.Primary);
+                if(course.Alternate!=RuneKind.None)
+                {
+                    split=true;
+                    Assert.AreEqual(RuneKind.Magnet,course.Alternate);
+                }
+                course.Advance();
+                Assert.AreEqual(RuneKind.Gold,course.Primary);
+            }
+            Assert.IsTrue(guardFirst && thunderFirst && split);
+        }
+
+        [Test]
         public void WeeklyLayoutAvoidsStonesAndRepeatsAcrossDevices()
         {
             int seen=0,choices=0;
@@ -41,8 +71,6 @@ namespace BlazeRush.Tests
             {
                 var a=new RuneCourse(20261221+seed);
                 var b=a;
-                Assert.AreEqual(580,a.Meters);
-                Assert.AreEqual(RuneKind.Gold,a.Primary);
                 for(int i=0;i<80;i++)
                 {
                     int m=a.Meters;
@@ -101,14 +129,14 @@ namespace BlazeRush.Tests
         }
 
         [Test]
-        public void FirstGoldCanBeCollectedFromSpawn()
+        public void FirstMagnetCanBeCollectedFromSpawn()
         {
             var g=Game();
             int hits=0;
             g.OnActionEvent+=(e,p,n)=>{ if(e==RunnerActionEvent.RuneTaken) hits++; };
             for(int i=0;i<5000 && g.PeakMeters<620;i++) Step(g);
             Assert.AreEqual(1,hits);
-            Assert.AreEqual(RuneKind.Gold,g.TimedRune);
+            Assert.AreEqual(RuneKind.Magnet,g.TimedRune);
             Assert.Greater(g.RuneMeters,580);
         }
 
@@ -222,7 +250,7 @@ namespace BlazeRush.Tests
             var g=Game();
             Give(g,kind);
             // Off-centre catches avoid triggering wings and picking up the
-            // real 580 m gold rune while timing this isolated effect.
+            // real 580 m magnet while timing this isolated effect.
             for(int i=0;i<seconds*120-1;i++)
             {
                 if(g.VelU.y<-70 && !g.ActiveCord.IsActive)

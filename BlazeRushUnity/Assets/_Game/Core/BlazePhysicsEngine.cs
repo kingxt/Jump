@@ -128,7 +128,8 @@ namespace BlazeRush.Core
     /// </summary>
     public partial class BlazePhysicsEngine
     {
-        public const float FIXED_DT = 1f / 120f;
+        const int TicksPerSecond = 120;
+        public const float FIXED_DT = 1f / TicksPerSecond;
         internal const float AirDrag = .995f;
         public const float RUNNER_RADIUS_U = 14f;
 
@@ -184,6 +185,10 @@ namespace BlazeRush.Core
         {
             Level = level;
             Endless = level == null;
+            Lesson = PracticeLesson.Off;
+            WaitingForStroke = false;
+            ReviveUsed = false;
+            reviveTicks = 0;
             OffsetMeters = PeakMeters = 0;
             CheckpointReached = _requiresCatch = false;
             State = RunState.Playing;
@@ -400,12 +405,12 @@ namespace BlazeRush.Core
 
         public void StepFixed()
         {
-            if (State != RunState.Playing) return;
+            if (State != RunState.Playing || WaitingForStroke || Lesson == PracticeLesson.Complete) return;
 
-            if (Endless)
+            if (Endless && !Practicing)
             {
                 UpdateStream();
-                Vortex.Locate(PosU.y,OffsetMeters,ChaserYU);
+                Vortex.Locate(PosU.y,OffsetMeters,ChaserYU,Echo.SecondTime>=0);
                 if(runeTicks>0 && --runeTicks==0) TimedRune=RuneKind.None;
             }
             PrevPosU = PosU;
@@ -475,7 +480,7 @@ namespace BlazeRush.Core
                 if (PosU.x < 200) rightWall = 178;
                 else leftWall = 222;
             }
-            TryEnterWall(ref candidatePos,leftWall,rightWall);
+            if (!Practicing) TryEnterWall(ref candidatePos,leftWall,rightWall);
             if (candidatePos.x - RUNNER_RADIUS_U < leftWall)
                 ResolveWall(ref candidatePos, leftWall, 1);
             else if (candidatePos.x + RUNNER_RADIUS_U > rightWall)
@@ -499,7 +504,7 @@ namespace BlazeRush.Core
                 float hitX = Mathf.Lerp(PosU.x, candidatePos.x, t);
                 if (plate.GapHalfWidth > 0 && Mathf.Abs(hitX - plate.GapCenterX) <= plate.GapHalfWidth) continue;
 
-                plate.Hit(hitX, ElapsedSec, IsInvincibleRush || plate == chargedTarget || TimedRune==RuneKind.Breaker);
+                plate.Hit(hitX, ElapsedSec, BreaksObstacles || plate == chargedTarget);
                 chargedTarget = null;
                 var impact = new Vector2(hitX,plate.Y - 14);
                 if (plate.IsSmashed)
@@ -518,7 +523,7 @@ namespace BlazeRush.Core
                 }
             }
 
-            if(Endless)
+            if(Endless && !Practicing)
             {
                 StepHammer(candidatePos);
                 StepCrystal(candidatePos);
@@ -531,6 +536,12 @@ namespace BlazeRush.Core
             if (!Endless && Level.midCheckpointY > 0 && PosU.y >= Level.midCheckpointY)
                 CheckpointReached = true;
 
+            if (Practicing)
+            {
+                StepEcho();
+                CheckPracticeApex();
+                return;
+            }
             if(Endless)
             {
                 StepEcho();
@@ -588,9 +599,19 @@ namespace BlazeRush.Core
 
             if(Endless && Boulder.Land(ChaserYU))
                 OnActionEvent?.Invoke(RunnerActionEvent.BoulderSplash,Boulder.Center,Boulder.Side);
+            bool protectedThisTick = reviveTicks > 0;
+            if (protectedThisTick) reviveTicks--;
             if (FloorClearance <= 0)
             {
                 WallInward = 0;
+                // Give a missed catch a fresh arc without spending a new
+                // guard or granting a second 100 m retreat.
+                if (protectedThisTick)
+                {
+                    ChaserYU = PosU.y - LavaFootOffset - 1;
+                    LaunchFromLava();
+                    return;
+                }
                 if(Guarded) { Rescue(); return; }
                 State = InFurnace ? RunState.FellIntoLava : RunState.DefeatedByChaser;
                 if (InFurnace) ClearCord();
@@ -709,12 +730,15 @@ namespace BlazeRush.Core
                 vyOut*=Mathf.Sqrt(1.5f);
             float tiltRad = cord.TiltDeg * Mathf.Deg2Rad;
             float vxOut = 0.35f * incomingX + vyOut * Mathf.Sin(tiltRad) * 0.75f;
+            // Double the return's rise (h = vy² / 2g) without adding sideways speed.
+            if(Echo.Returning) vyOut*=Mathf.Sqrt(2f);
             if(Echo.Armed && !IsInvincibleRush)
                 vxOut=Echo.LimitTravel(hit.HitPointU,vxOut,vyOut,Consts.gravityU);
             VelU = new Vector2(vxOut, vyOut);
 
             // Release callbacks must see the segment that just launched.
             Echo.Launch(hit.HitPointU,ElapsedSec,IsInvincibleRush,ref ActiveCord);
+            if (Practicing) AdvanceLesson();
             candidatePos = hit.HitPointU + VelU * remaining;
         }
 

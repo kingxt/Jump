@@ -11,7 +11,11 @@ namespace BlazeRush.Gameplay
         public string regularFont, boldFont;
         public string gameTitle, strapline, tagline, privacy, best, weekly, start;
         public string rankings, characters, practice;
-        public string kane, fireSwallow, mio, echoBat, saku, moonCrow, dongdong, cloudHopper, selected;
+        public string practiceCatch, practiceShort, practiceTilt, practiceEcho, practicePerfect;
+        public string totalCoins, coinMedal, nextMedal, coinBalance;
+        public string shop, menu, reviveItem, shopTip, shopSpend, reviveReady;
+        public string reviveTitle, reviveCost, reviveRule, reviveSkip, reviveShort, reviveShield, reviveUsed;
+        public string kane, fireSwallow, mio, echoBat, saku, moonCrow, dongdong, cloudHopper, akari, goldfishLantern, selected;
         public string paused, height, markers, resume, abandon;
         public string practiceOver, summit, rivalPassed, record, complete, lava;
         public string unranked, ahead, remaining, streak, ranked, next, checkpoint, retry;
@@ -20,7 +24,7 @@ namespace BlazeRush.Gameplay
 
         public string passedRival, newBest, wings, nitro, cracked, shattered;
         public string runFirst, copied, unavailable, offline, shareMessage;
-        public string stage, rising, swipe, aim, jaws, nitroFull, firstGoal, rival, bestLabel, tie, toBeat, bestStreak;
+        public string stage, rising, jaws, nitroFull, firstGoal, rival, bestLabel, tie, toBeat, bestStreak;
         public string wallApproach, wallJump;
         public string hammerApproach, hammerHit, hammerBroken;
         public string boulderLeft, boulderRight, boulderHit, boulderBroken;

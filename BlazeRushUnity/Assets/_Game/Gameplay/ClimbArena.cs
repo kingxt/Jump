@@ -162,7 +162,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float halfWidth,float time,bool guide,bool home,Vector2 runner,
-            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0,bool practice=false)
+            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
@@ -170,7 +170,7 @@ namespace BlazeRush.Gameplay
             float extent=Mathf.Max(240,halfWidth+12);
             int amber=DrawVista(game,cameraY,halfHeight,extent,time);
             vista.SetFloat("_InRun",home ? 0 : 1);
-            int peak=game.Endless && !home && !practice ? game.PeakMeters : 0;
+            int peak=game.Endless && !home && !game.Practicing ? game.PeakMeters : 0;
             var regions=regionTransition.Sample(peak,game.ElapsedSec);
             float height=cameraY+game.OffsetMeters*10f;
             float phase=SceneryPhase(cameraY,game.OffsetMeters);
@@ -236,7 +236,7 @@ namespace BlazeRush.Gameplay
             if(!home && game.Spirit.Active && lavaAge<0) DrawSpirit(game.Spirit,runner,game.ElapsedSec,lo,hi);
             if (!game.Endless) Box(15,game.Level.targetHeightU,330,10,0xffb338);
             runeIndices.Clear();
-            if(!home && game.Endless && lavaAge<0) DrawRunes(game,runner,lo,hi,time);
+            if(!home && game.Endless && !game.Practicing && lavaAge<0) DrawRunes(game,runner,lo,hi,time);
             coinIndices.Clear();
             coins.SetFloat("_Double",game.TimedRune==RuneKind.Gold ? 1 : 0);
             coins.SetFloat("_Clock",time);
@@ -268,8 +268,7 @@ namespace BlazeRush.Gameplay
                     HeatQuad(178,182,cameraY-2,cameraY+2,-110);
                 }
             }
-            if(guide && !game.ActiveCord.IsActive && lavaAge<0)
-                for(int i=-5;i<=5;i++) Box(176+i*12,ClimbRoute.StartY-98,8,3,0x72ffe3);
+            if(guide) DrawPracticeGuide(game,time);
             mesh.Clear();
             mesh.SetVertices(points);mesh.SetColors(colors);
             mesh.subMeshCount=5;
@@ -278,6 +277,33 @@ namespace BlazeRush.Gameplay
             mesh.SetTriangles(heatIndices,2,false);
             mesh.SetTriangles(coinIndices,3,false);
             mesh.SetTriangles(runeIndices,4);
+        }
+
+        void DrawPracticeGuide(BlazePhysicsEngine game,float time)
+        {
+            z=49;
+            var mid=game.GuideCenter;
+            var half=game.GuideHalf;
+            int ink=game.Lesson==PracticeLesson.Echo ? 0xe1acff : 0x72ffe3;
+            int dashes=Mathf.RoundToInt(half.magnitude/6);
+            for(int i=0;i<dashes;i++)
+            {
+                float t=(i+.5f)/dashes;
+                var point=mid+half*(2*t-1);
+                var span=half*(.65f/dashes);
+                Vein(point-span,point+span,1.65f,ink);
+            }
+            float pulse=1.3f*Mathf.Sin(time*6);
+            for(int side=-1;side<=1;side+=2)
+            {
+                var p=mid+side*half;
+                Diamond(p.x,p.y,5+pulse,ink,0xffffff,ink,255);
+            }
+            if(game.Lesson==PracticeLesson.Perfect)
+            {
+                Vein(mid-Vector2.right*10,mid+Vector2.right*10,2.6f,0xffc344);
+                Diamond(mid.x,mid.y,6+pulse,0xffbb22,0xffffac,0xffbb22,255);
+            }
         }
 
         void DrawGuardian(float jaws,float lo,float extent)

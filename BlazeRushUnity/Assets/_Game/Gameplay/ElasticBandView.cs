@@ -206,7 +206,7 @@ namespace BlazeRush.Gameplay
                 Stroke(0,Steps,r,0,charged?0xf26806:flame?0xde2104:0x048d9f,tint);
                 Stroke(0,Steps,r*.24f,r*.51f,charged||flame?0xffea80:0x70fff0,charged?0xfffee8:0xe3fff5);
             }
-            if(!preview && !charged)
+            if(!preview && !charged && sweet>0)
             {
                 // Invert the split at the contact so the gold stays fixed on the rubber.
                 float IndexAt(float x) => x<=along ? joint*x/along :
@@ -254,7 +254,8 @@ namespace BlazeRush.Gameplay
                 var shift=Vector2.up*((game.OffsetMeters-releaseOffset)*10);
                 float rebound=-depth*.46f*Mathf.Exp(-age*11)*Mathf.Sin(age*66);
                 flame=releaseFlame;
-                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,released.SweetHalfWidthU/released.LengthU,false,released.RivetGate!=null,releaseEcho);
+                float sweet=game.Practicing && !perfect ? 0 : released.SweetHalfWidthU/released.LengthU;
+                Band(released.PointA-shift,released.PointB-shift,fraction,rebound,0,sweet,false,released.RivetGate!=null,releaseEcho);
                 float ring=7+age*110;
                 int hue=releaseEcho?0xe1b0ff:perfect||released.RivetGate!=null?0xffd95e:0x8affea;
                 Ring(path[Mathf.RoundToInt(Steps*fraction)],ring-1.5f,ring,hue,.84f);
@@ -287,7 +288,8 @@ namespace BlazeRush.Gameplay
                 opacity=echo.Returning?Mathf.SmoothStep(.67f,1,Mathf.InverseLerp(.33f,.62f,game.ElapsedSec-echo.FirstTime)):1;
                 var runner=Vector2.Lerp(game.PrevPosU,game.PosU,interpolation);
                 float sag=game.OnCord?Mathf.Max(0,game.CordContact.y-runner.y):0;
-                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,c.SweetHalfWidthU/c.LengthU,false,c.RivetGate!=null,echo.Returning);
+                float sweet=game.Practicing && game.Lesson!=PracticeLesson.Perfect ? 0 : c.SweetHalfWidthU/c.LengthU;
+                Band(c.PointA,c.PointB,game.OnCord?Along(c,game.CordContact):.5f,sag,game.CordLoad,sweet,false,c.RivetGate!=null,echo.Returning);
                 if(flame && c.RivetGate==null && !echo.Returning)
                 {
                     for(int i=0;i<10;i++)

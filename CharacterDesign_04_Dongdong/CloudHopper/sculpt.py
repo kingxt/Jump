@@ -203,10 +203,35 @@ ball(rim,0,5,28,1,1,1)
 # The curl follows a second pivot beyond the thick base.
 tail=bone('Tail',hips,0,-29,16)
 tip=bone('TailTip',tail,0,-32,48)
-rows=[(-29,14,7),(-31,22,9),(-34,30,12),(-36,39,15),(-35,49,17),(-31,58,19),
-      (-24,64,19),(-16,66,18),(-8,64,17),(-2,60,15),(2,55,13),(3,49,11),(2,44,8),(-1,39,6),(-6,36,3),(-10,37,.1)]
-tube(lambda p,j,i:blend('ac9eb7','594b6a',(j-6)/6),
-     [(0,y,z,r) for y,z,r in rows],32,lambda p,j:(tail,tip,fade((j-2)/5)),axis=(1,0,0))
+def cloud_tail():
+    # Outer YZ, inner YZ, lateral radius. Guide the two edges separately:
+    # a circular tube folds back on itself on the inside of this tight curl.
+    profile=np.array([
+        (-36,12, -22,16, 7), (-40,19, -22,25, 9), (-46,27, -23,33,12),
+        (-52,38, -22,40,15), (-52,54, -20,45,17), (-46,70, -17,48,19),
+        (-33,81, -14,50,19), (-16,85, -11,51,18), ( -1,80, -9,51,17),
+        (  9,71,  -7,50,15), ( 14,60,  -5,48,13), ( 15,49, -4,45,11),
+        ( 10,40,  -4,42, 8), (  3,34,  -5,39, 6), ( -6,33, -7,38, 3),
+        (-10,37,-9.9,37.2,.1)])
+    # Uniform cubic B-spline, with extrapolated ends to keep the root and tip.
+    controls=np.vstack((2*profile[0]-profile[1],profile,2*profile[-1]-profile[-2]))
+    steps=3
+    rings=[]
+    for j in range((len(profile)-1)*steps+1):
+        k=min(j//steps,len(profile)-2)
+        t=j/steps-k
+        basis=np.array([(1-t)**3,4-6*t*t+3*t**3,1+3*t+3*t*t-3*t**3,t**3])/6
+        y,z,iy,iz,r=basis@controls[k:k+4]
+        rings.append((np.array([0,(iy+y)/2,(iz+z)/2]),
+                      np.array([0,(iy-y)/2,(iz-z)/2]),np.array([r,0,0])))
+    def weights(p,j):
+        w=fade((j/steps-1.5)/6)
+        return (tail,tip,w*w*(3-2*w))
+    loft(rings,lambda p,j,i:blend('ac9eb7','594b6a',(j/steps-6)/6),tail_sides,weights)
+tail_sides=40
+tail_begin=len(V)
+cloud_tail()
+tail_end=len(V)
 for s,side in [(-1,'R'),(1,'L')]:
     # Little cloud fins extend from the gauge during a rush.
     bone('Wing'+side,chest,s*10,6,19)
@@ -279,10 +304,14 @@ def bake_shading(pos,normals):
         shaded+=cosine*(far>.67)*np.exp(-np.maximum(far,0)*.108)
         total+=cosine
     ao=1-.62*shaded/np.maximum(total,.01)
+    def smooth_rings(grid):
+        # Wrap around each ring, never across the ends of the surface.
+        for _ in range(3):
+            rows=np.pad(grid,((1,1),(0,0)),mode='edge')
+            grid[:]=(2*grid+rows[2:]+rows[:-2]+np.roll(grid,1,1)+np.roll(grid,-1,1))/6
     face=ao[face_begin:face_end].reshape(-1,len(angles))
-    for _ in range(3):
-        rows=np.pad(face,((1,1),(0,0)),mode='edge')
-        face[:]=(2*face+rows[2:]+rows[:-2]+np.roll(face,1,1)+np.roll(face,-1,1))/6
+    smooth_rings(face)
+    smooth_rings(ao[tail_begin:tail_end].reshape(-1,tail_sides))
     face[:]=.44+.56*face
     for i in range(len(pos)):
         if allowed[i] and not C[i][3]:C[i]=shade(C[i],ao[i])

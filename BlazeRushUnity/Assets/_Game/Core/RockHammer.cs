@@ -97,8 +97,8 @@ namespace BlazeRush.Core
     public partial class BlazePhysicsEngine
     {
         public RockHammer Hammer { get; }=new RockHammer();
-        public bool ShowHammerApproach => Hammer.Active && !Hammer.Smashed && !IsInvincibleRush &&
-            TimedRune!=RuneKind.Breaker && Hammer.ProtectionTicks==0 &&
+        public bool ShowHammerApproach => Hammer.Active && !Hammer.Smashed && !BreaksObstacles &&
+            Hammer.ProtectionTicks==0 &&
             Hammer.Pivot.y-PosU.y>RockHammer.Length && Hammer.Pivot.y-PosU.y<RockHammer.Length+560;
 
         void StepHammer(Vector2 candidate)
@@ -106,7 +106,7 @@ namespace BlazeRush.Core
             Hammer.Advance(PosU.y,OffsetMeters,ElapsedSec,out var previous,out bool wall);
             if(!Hammer.Active || Hammer.Smashed) return;
             if(wall) OnActionEvent?.Invoke(RunnerActionEvent.HammerWallImpact,Hammer.Impact,Hammer.ImpactSide);
-            bool breaks=IsInvincibleRush || TimedRune==RuneKind.Breaker;
+            bool breaks=BreaksObstacles;
             if(!breaks && (Hammer.ProtectionTicks>0 || Boulder.ProtectionTicks>0)) return;
             // Sweep both moving bodies against the same pose as coin collection.
             if(!CoinBody.Touches(previous-PosU,Hammer.Head-candidate,1,RockHammer.Radius-1)) return;

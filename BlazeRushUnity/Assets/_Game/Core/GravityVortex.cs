@@ -5,7 +5,7 @@ namespace BlazeRush.Core
     // The highlighted arc, orbit and tap judgement share one 120 Hz clock.
     public sealed class GravityVortex
     {
-        public const int FirstMeters=138, SecondMeters=560, ThirdMeters=1269, RepeatMeters=2571;
+        public const int FirstMeters=138, SecondMeters=900, ThirdMeters=1396, RepeatMeters=2571;
         const int Interval=ClimbRoute.CycleU/10;
         const int GoldTick=96, EndTick=126, ExitTick=144, FadeTicks=102;
         public const float GoldStart=GoldTick*BlazePhysicsEngine.FIXED_DT;
@@ -58,13 +58,14 @@ namespace BlazeRush.Core
             entry-=delta;
         }
 
-        static int SideAt(int m) => m==FirstMeters || m==ThirdMeters ||
+        static int SideAt(int m) => m==FirstMeters || m==SecondMeters ||
             (m>=RepeatMeters && ((m-RepeatMeters)/Interval)%2==1) ? 1 : -1;
 
         // Send the existing five coins down the open lane beside the ring.
         internal static int CoinLane(int meters)
         {
-            if(meters==SecondMeters-10) return 1;
+            if(meters==SecondMeters-30) return -1;
+            if(meters==ThirdMeters-6) return 1;
             int start=meters+21;
             return start>=RepeatMeters && (start-RepeatMeters)%Interval==0 ? -SideAt(start) : 0;
         }
@@ -92,7 +93,7 @@ namespace BlazeRush.Core
             Perfect=passingThrough=false;
         }
 
-        internal void Locate(float y,int offset,float lava)
+        internal void Locate(float y,int offset,float lava,bool openingEcho)
         {
             if(disabled || Orbiting) return;
             if(Released)
@@ -104,6 +105,9 @@ namespace BlazeRush.Core
             int h=ClimbRoute.Meters(y,offset);
             int m=h<SecondMeters-100 ? FirstMeters : h<ThirdMeters-100 ? SecondMeters :
                 h<RepeatMeters-100 ? ThirdMeters : RepeatMeters+((h+100-RepeatMeters)/Interval)*Interval;
+            // Leave the opening free of tap timing unless the player already
+            // completed the purple rebound. The 900 m ring is available to all.
+            if (m==FirstMeters && !openingEcho) return;
             if(m<=lastUsed || Mathf.Abs(h-m)>90)
             {
                 phase=Phase.Dormant;
@@ -184,7 +188,7 @@ namespace BlazeRush.Core
     public partial class BlazePhysicsEngine
     {
         public GravityVortex Vortex { get; }=new GravityVortex();
-        public bool ShowVortexApproach => Vortex.Ready && Vortex.Meters==GravityVortex.FirstMeters &&
+        public bool ShowVortexApproach => Vortex.Ready && Vortex.Meters<=GravityVortex.SecondMeters &&
             !IsInvincibleRush && !Echo.Active && !OnCord && PosU.y>=Vortex.Center.y-320 && PosU.y<Vortex.Center.y+60;
 
         void EnterVortex(Vector2 p,bool rushing)

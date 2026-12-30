@@ -36,7 +36,7 @@ namespace BlazeRush.Gameplay
             bool running=page==Page.Running;
             bool rush=running && _engine.IsInvincibleRush;
             bool silent=!musicEnabled || page==Page.Paused;
-            float target=silent ? 0 : running ? (rush ? .31f : .25f) : page==Page.Results ? .09f : .13f;
+            float target=silent ? 0 : running ? (rush ? .31f : .25f) : (page==Page.Results || page==Page.Revive) ? .09f : .13f;
             float cutoff=running ? (rush ? 21000 : 15500) : page==Page.Countdown ? 3600 : 1900;
             musicDuck=Mathf.Max(0,musicDuck-dt);
             if(musicDuck>0) target*=Mathf.Lerp(1,.70f,Mathf.Clamp01(musicDuck/.16f));

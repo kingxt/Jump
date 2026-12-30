@@ -39,7 +39,6 @@ namespace BlazeRush.Gameplay
         private bool loading, connected, global;
         private float timeout = 0;
         private int boardPage, request;
-        private static readonly string LeaderboardID = "com.jzzz.blazerush.height.v" + ClimbRoute.Version;
 #if UNITY_IOS && !UNITY_EDITOR
         [DllImport("__Internal")] static extern void BlazeShare(string text, string title, string imagePath);
         [DllImport("__Internal")] static extern void BlazeAuthenticate(string host, [MarshalAs(UnmanagedType.I1)] bool interactive);
@@ -130,7 +129,7 @@ namespace BlazeRush.Gameplay
             loading=true;
             timeout=Time.realtimeSinceStartup+30;
             if(!connected) BlazeAuthenticate(gameObject.name,true);
-            else BlazeScores(gameObject.name,records.weeklyPlayer,LeaderboardID,++request,
+            else BlazeScores(gameObject.name,records.weeklyPlayer,HeightChallenge.LeaderboardID,++request,
                 records.week,records.PendingScore,global);
 #else
             Notice(Copy.unavailable);

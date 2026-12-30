@@ -7,10 +7,41 @@ namespace BlazeRush.Tests
 {
     public class FireSwallowTests
     {
+        [Test]
+        public void AkariLanternFollowsPerfectStepsWithoutCountingNitro()
+        {
+            var host=new GameObject("Lantern");
+            try
+            {
+                var view=host.AddComponent<KaneRunnerView>();
+                view.SelectRunner(RunnerId.Akari);
+                var bones=host.GetComponentInChildren<SkinnedMeshRenderer>().bones;
+                Transform Joint(string name)=>System.Array.Find(bones,b=>b.name==name);
+                void Check(int n)
+                {
+                    for(int i=0;i<3;i++) Assert.AreEqual(i<n,Joint("Lamp"+i).localScale.x>.9f);
+                }
+                void Frame(int combo,bool jet=false,bool nitro=false) =>
+                    view.SyncFrame(Vector3.zero,Vector2.up*100, false, jet||nitro,.25f,rocketStack:combo,jetWing:jet);
+                view.Preview(Vector3.zero,1);
+                Check(3);
+                Frame(0); Check(0);
+                Frame(1); Check(1);
+                Frame(2,false,true); Check(2);
+                Assert.Less(Joint("WingL").localScale.x,.01f);
+                Frame(0,true); Check(3);
+                Assert.Greater(Joint("WingL").localScale.x,.98f);
+                view.ResetPose();
+                Check(0);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
         [TestCase(RunnerId.Kane)]
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
+        [TestCase(RunnerId.Akari)]
         public void OpeningPoseDoesNotLiftTheBodyAfterTheApex(RunnerId id)
         {
             var host=new GameObject("Opening fall");
@@ -93,6 +124,7 @@ namespace BlazeRush.Tests
             finally { Object.DestroyImmediate(host); }
         }
 
+        [TestCase("AkariGoldfishLantern","GoldfishLanternFace")]
         [TestCase("DongdongCloudHopper","CloudHopperFace")]
         [TestCase("SakuMoonCrow","MoonCrowFace")]
         [TestCase("MioEchoBat","EchoBatFace")]
@@ -124,6 +156,7 @@ namespace BlazeRush.Tests
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
+        [TestCase(RunnerId.Akari)]
         public void CoinContactFollowsTheVisiblePose(RunnerId id)
         {
             var host=new GameObject("Kane contact test");
@@ -175,6 +208,7 @@ namespace BlazeRush.Tests
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
+        [TestCase(RunnerId.Akari)]
         public void RunnerChoiceSurvivesSaveAndWeekChange(RunnerId id)
         {
             var records = new HeightRecords { best=82, opened=5, runner=id };
@@ -190,6 +224,7 @@ namespace BlazeRush.Tests
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
+        [TestCase(RunnerId.Akari)]
         public void BundledRigCanDeployAndResetWithoutMovingPhysicsRoot(RunnerId id)
         {
             var host = new GameObject("Kane test");
@@ -206,14 +241,14 @@ namespace BlazeRush.Tests
                 var skins = host.GetComponentsInChildren<SkinnedMeshRenderer>();
                 Assert.AreEqual(1, skins.Length);
                 var skin = skins[0];
-                Assert.AreEqual(id == RunnerId.Dongdong ? "CloudHopper" :
+                Assert.AreEqual(id == RunnerId.Akari ? "GoldfishLantern" : id == RunnerId.Dongdong ? "CloudHopper" :
                     id == RunnerId.Saku ? "MoonCrow" : id == RunnerId.Mio ? "EchoBat" : "FireSwallow",skin.sharedMesh.name);
                 Assert.AreEqual("BlazeRush/FireSwallow", skin.sharedMaterial.shader.name);
                 Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(skin.sharedMaterial.shader));
                 Assert.AreEqual(skin.bones.Length, skin.sharedMesh.bindposes.Length);
                 var wing = System.Array.Find(skin.bones, b => b.name == "WingL");
                 Vector3 pos = new Vector3(1, 16, 0);
-                void Frame(float dt, bool rush) => view.SyncFrame(pos, Vector2.up*810, false, rush, dt);
+                void Frame(float dt, bool rush) => view.SyncFrame(pos, Vector2.up*810, false, rush, dt, jetWing:rush);
                 Frame(.016f, false);
                 var launch = skin.rootBone.localRotation;
                 Assert.Less(wing.localScale.x,.01f);

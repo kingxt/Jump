@@ -14,7 +14,7 @@ namespace BlazeRush.Gameplay
     public partial class ClimbSession : MonoBehaviour
     {
         public GameObject kaneHumanoidPrefab;
-        private enum Page { Home, Running, Results, Paused, Countdown, Characters, Board }
+        private enum Page { Home, Running, Results, Paused, Countdown, Characters, Board, Revive, Menu, Shop }
         private Page page;
         private GameConfigRoot _config;
         private BlazePhysicsEngine _engine;
@@ -25,8 +25,9 @@ namespace BlazeRush.Gameplay
         private ElasticBandView band;
         private Vector2 dragStart, dragTip;
         private bool drewValid, limitTick;
-        private bool _isDragging, practice, exceeded, newBest;
-        private int catches;
+        private bool _isDragging, exceeded, newBest;
+        private bool practice => _engine.Practicing;
+        private float practiceRetryUntil;
         private string rival;
         private float nextWeekCheck;
         private float _accumulator, _hitstopTimer, _shakeTimer, _shakeIntensity, _heartbeatCooldown;
@@ -40,6 +41,7 @@ namespace BlazeRush.Gameplay
         private float _bannerTimer;
         private static readonly string SaveKey = "Blaze.Climb.v" + ClimbRoute.Version;
         private HeightRecords records;
+        private RunRewards rewards;
         private int goal, startWeek;
         private bool friendGoal;
         private int Today => HeightChallenge.WeekOf(DateTime.UtcNow);
@@ -408,11 +410,11 @@ namespace BlazeRush.Gameplay
             rescueSlow=0;
             traversalZoom=0;
             page=Page.Home;
+            rewards=null;
             vortexAudio.Stop();
             arena.ClearStrike();
             ResetNitro();
             band.Clear();
-            practice=false;
             _engine.ResetEndless();
             cameraY = ClimbRoute.StartY+60;
             _isDragging=false;
@@ -433,29 +435,28 @@ namespace BlazeRush.Gameplay
             arena.ClearStrike();
             ResetNitro();
             _kaneView.ResetPose();
-            practice=tutorial;
-            catches=0;
-            var target=level==null && !practice ? NearestRival() : null;
+            practiceRetryUntil=0;
+            lastPerfectStep=-1;
+            var target=level==null && !tutorial ? NearestRival() : null;
             friendGoal=target!=null;
             rival=target?.alias;
             goal=target?.score ?? records.best;
-            if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level,startWeek);
-            if(practice)
-            {
-                _engine.Echo.DisableForRun();
-                _engine.Spirit.DisableForRun();
-                _engine.Vortex.DisableForRun();
-            }
+            if(tutorial) _engine.ResetPractice();
+            else if(!checkpoint || !_engine.RestartCheckpoint()) _engine.ResetForLevel(level,startWeek);
+            rewards=_engine.Endless && !practice ? new RunRewards(_engine,records,startWeek) : null;
             page=Page.Running;
             cameraY=_engine.PosU.y+60;
             _accumulator=_hitstopTimer=_shakeTimer=_bannerTimer=_heartbeatCooldown=0;
             newBest=exceeded=_isDragging=false;
             band.Clear();
-            if (!tutorial && level==null && !records.tutorialDone)
-            {
-                records.tutorialDone=true;
-                Save();
-            }
+            if (!tutorial && level==null) MarkTutorialDone();
+        }
+
+        private void MarkTutorialDone()
+        {
+            if (records.tutorialDone) return;
+            records.tutorialDone=true;
+            Save();
         }
 
         private void Finish()
@@ -467,11 +468,16 @@ namespace BlazeRush.Gameplay
             if (InLava) band.Clear();
             _isDragging=false;
             _bannerTimer=0;
-            if(practice) return;
+            if(practice)
+            {
+                MarkTutorialDone();
+                return;
+            }
             if(_engine.Endless)
             {
-                newBest = _engine.PeakMeters>records.best;
-                records.Record(startWeek,Today,_engine.PeakMeters);
+                if(!rewards.SettleFall(Today)) return;
+                newBest=rewards.NewBest;
+                if(rewards.Offering) page=Page.Revive;
                 Save();
                 SyncRecord();
             }
@@ -486,6 +492,7 @@ namespace BlazeRush.Gameplay
         private void PauseRun()
         {
             if (page != Page.Running && page != Page.Countdown) return;
+            if (_engine.WaitingForStroke) _engine.ClearCord();
             boostTap = default;
             _isDragging = false;
             page = Page.Paused;
@@ -502,7 +509,7 @@ namespace BlazeRush.Gameplay
 #if UNITY_ANDROID && !UNITY_EDITOR
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) PauseRun();
+            if (!focused) { runnerStrip.Cancel(); PauseRun(); }
             else PanelText.RefreshLocale();
         }
 
@@ -511,6 +518,9 @@ namespace BlazeRush.Gameplay
         {
             switch (page)
             {
+                case Page.Revive:
+                    SkipRevive();
+                    break;
                 case Page.Running:
                 case Page.Countdown:
                     PauseRun();
@@ -532,7 +542,7 @@ namespace BlazeRush.Gameplay
         {
             musicSuspended=paused;
             if(paused && music && music.isPlaying) music.Pause();
-            if (paused) PauseRun();
+            if (paused) { runnerStrip.Cancel(); PauseRun(); }
             if (!paused && records!=null)
             {
                 records.Refresh(Today);
@@ -544,12 +554,18 @@ namespace BlazeRush.Gameplay
         {
             UpdateHudLayout();
             float dt=Mathf.Min(Time.unscaledDeltaTime,.05f);
+            if(page==Page.Characters) UpdateRunnerStrip(dt);
             if (Time.realtimeSinceStartup >= nextWeekCheck)
             {
                 nextWeekCheck=Time.realtimeSinceStartup+1;
                 records.Refresh(Today);
             }
             if (Splashing) lavaAge=Mathf.Min(SplashDuration,lavaAge+dt);
+            else if(page==Page.Revive && !musicSuspended && Application.isFocused)
+            {
+                rewards.Tick(dt);
+                if(!rewards.Offering) SkipRevive();
+            }
             PollBoard();
             _bannerTimer-=dt;
             if (page==Page.Countdown && (countdown-=dt)<=0)
@@ -564,8 +580,7 @@ namespace BlazeRush.Gameplay
                 if(_hitstopTimer>0) _hitstopTimer-=dt;
                 else
                 {
-                    bool guide=practice && !_engine.OnCord && _engine.VelU.y<0 && catches==0;
-                    _accumulator+=dt*(guide ? .25f : rescueSlow>0 ? .38f : 1f);
+                    _accumulator+=dt*(rescueSlow>0 ? .38f : 1f);
                     rescueSlow=Mathf.Max(0,rescueSlow-dt);
                     while(_accumulator>=BlazePhysicsEngine.FIXED_DT && _engine.State==RunState.Playing)
                     {
@@ -581,8 +596,8 @@ namespace BlazeRush.Gameplay
                     if(records.markers) Notice(friendGoal ? Copy.passedRival : Copy.newBest);
                     PlayChordTone(12,.85f);
                 }
-                if(_engine.State!=RunState.Playing || (practice && catches>=3)) Finish();
-                else if(_engine.FloorClearance<240 && (_heartbeatCooldown-=dt)<=0)
+                if(_engine.State!=RunState.Playing || _engine.Lesson==PracticeLesson.Complete) Finish();
+                else if(!practice && _engine.FloorClearance<240 && (_heartbeatCooldown-=dt)<=0)
                 {
                     _heartbeatCooldown=.65f;
                     iOSHapticsBridge.Play(HapticPreset.GuardianHeartbeat);
@@ -660,7 +675,7 @@ namespace BlazeRush.Gameplay
                 _kaneView.SyncFrame(ConfigLoader.LogicalToWorld(pos),_engine.VelU,_engine.ArmorPierceTimer>0,
                     _engine.IsInvincibleRush,(moving||home||Splashing)?dt:0,home,_engine.OnCord && !InLava,
                     _engine.CordLoad,_engine.WallInward,_engine.WallDistance,lifting ? _engine.Geyser.Path.Inward : 0,
-                    _engine.Vortex);
+                    _engine.Vortex,_engine.RocketStack,_engine.JetWingTimer>0);
             }
             UpdatePortrait(home,dt);
             if(moving) _kaneView.CaptureCoinBody(_engine.CoinBody);
@@ -669,30 +684,21 @@ namespace BlazeRush.Gameplay
             if (_isDragging && moving) UpdateStroke(out start,out tip);
             if(!InLava) band.Draw(_engine,moving?dt:0,Mathf.Clamp01(_accumulator/BlazePhysicsEngine.FIXED_DT),
                 _isDragging,start,tip);
-            arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,practice && catches==0 && moving,home,pos,
-                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf,practice);
+            bool menuBackdrop=home || page==Page.Shop || page==Page.Menu;
+            arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,moving && _engine.WaitingForStroke,menuBackdrop,pos,
+                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
         }
 
-        private void HandlePointerInput()
+        private static bool ReadPointer(out Vector2 screenPos,out bool pressed,out bool held,out bool released)
         {
-            if (_engine.State != RunState.Playing || _engine.OnCord || _engine.IsInvincibleRush)
-            {
-                _isDragging=false;
-                return;
-            }
-
-            bool pressed = false;
-            bool held = false;
-            bool released = false;
-            Vector2 screenPos = Vector2.zero;
+            pressed = false;
+            held = false;
+            released = false;
+            screenPos = Vector2.zero;
 
 #if ENABLE_INPUT_SYSTEM
             if (Touchscreen.current != null && Touchscreen.current.primaryTouch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
-            {
-                _isDragging = false;
-                boostTap = default;
-                return;
-            }
+                return false;
 #if UNITY_ANDROID && !UNITY_EDITOR
             if (Touchscreen.current != null && (Touchscreen.current.primaryTouch.press.isPressed || AndroidPlatform.TouchReleased))
             {
@@ -728,8 +734,25 @@ namespace BlazeRush.Gameplay
             held = Input.GetMouseButton(0);
             released = Input.GetMouseButtonUp(0);
 #endif
+            return true;
+        }
 
+        private void HandlePointerInput()
+        {
+            if (_engine.State != RunState.Playing || _engine.OnCord || _engine.IsInvincibleRush ||
+                (practice && !_engine.WaitingForStroke))
+            {
+                _isDragging=false;
+                return;
+            }
 
+            if(!ReadPointer(out var screenPos,out bool pressed,out bool held,out bool released))
+            {
+                if (_engine.WaitingForStroke) _engine.ClearCord();
+                _isDragging = false;
+                boostTap = default;
+                return;
+            }
             Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
             if (pressed && ((practice && SkipRect.Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos)))
             {
@@ -756,6 +779,13 @@ namespace BlazeRush.Gameplay
             if (_isDragging && (held || released))
             {
                 dragTip=screenPos;
+                if (practice && released)
+                {
+                    if (!_engine.TryPracticeStroke(ScreenToLogicalU(dragStart),ScreenToLogicalU(dragTip)))
+                        practiceRetryUntil=sceneClock+.45f;
+                    _isDragging=false;
+                    return;
+                }
                 if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,released && OnBoostMeter(gui)) && _engine.TryTriggerOverdrive())
                 {
                     _isDragging=false;
@@ -912,7 +942,6 @@ namespace BlazeRush.Gameplay
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
                 band.Release(_engine);
-                catches++;
                 _isDragging=false;
             }
 

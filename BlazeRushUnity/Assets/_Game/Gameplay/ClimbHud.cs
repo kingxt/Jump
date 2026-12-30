@@ -35,7 +35,7 @@ namespace BlazeRush.Gameplay
         private Rect HudRect(float x,float y,float w,float h) => new Rect(Mid+x*U,Top+y*U,w*U,h*U);
         private Rect HeaderNumber(float x,float w) => HudRect(x,HudHeaderTop+5,w,40);
         private static readonly Color Ivory=new Color32(255,245,222,255);
-        private Rect SkipRect => R(-142,Mathf.Min(223,(Bottom-Center)/U-115),284,46);
+        private Rect SkipRect => HudRect(-170,8,126,44);
         private static PanelText Copy => PanelText.Current;
         private GUIStyle textStyle;
         private readonly GUIContent labelContent = new GUIContent();
@@ -109,9 +109,14 @@ namespace BlazeRush.Gameplay
             // GUI.Button commits on release inside the control, once per accepted tap.
             if(!GUI.Button(rect,GUIContent.none,GUIStyle.none) || !interactable) return false;
 #endif
+            PlayButtonSound();
+            return true;
+        }
+
+        private void PlayButtonSound()
+        {
             if(_buttonSource && _buttonSource.clip)
                 _buttonSource.PlayOneShot(_buttonSource.clip,.78f);
-            return true;
         }
 
         private bool Button(Rect rect,string title,bool hot=false,bool interactable=true)
@@ -169,9 +174,12 @@ namespace BlazeRush.Gameplay
             switch(page)
             {
                 case Page.Home: DrawHome(); break;
+                case Page.Menu: DrawMenu(); break;
+                case Page.Shop: DrawShop(); break;
                 case Page.Characters: DrawCharacters(); break;
                 case Page.Board: DrawBoard(); break;
                 case Page.Running: DrawGame(); break;
+                case Page.Revive: DrawRevive(); break;
                 case Page.Results: DrawResults(); break;
                 case Page.Paused: DrawPaused(); break;
                 case Page.Countdown:
@@ -219,6 +227,7 @@ namespace BlazeRush.Gameplay
                     Label(HeaderNumber(-64,88),string.Format(Copy.stage,_engine.Level.id)+
                         (_engine.CheckpointReached?"   ½":""),13,Gold,true);
             }
+            if(practice && _engine.Lesson!=PracticeLesson.Perfect) return;
             float row=practice?54:89;
             PanelArt.Draw("Hud-Combo",HudRect(81,row,91,28));
             for(int i=0;i<_engine.RocketStack;i++)
@@ -239,9 +248,30 @@ namespace BlazeRush.Gameplay
             }
             if(practice)
             {
-                if(Button(SkipRect,Copy.skip,true)) StartRun();
+                if(Button(SkipRect,Copy.skip)) StartRun();
             }
             else if(repaint) { DrawNitro(); DrawRuneHud(); }
+        }
+
+        private string perfectHint;
+        private int lastPerfectStep=-1;
+        private string PracticeHint()
+        {
+            switch(_engine.Lesson)
+            {
+                case PracticeLesson.Catch: return Copy.practiceCatch;
+                case PracticeLesson.Short: return Copy.practiceShort;
+                case PracticeLesson.Tilt: return Copy.practiceTilt;
+                case PracticeLesson.Echo: return _engine.Echo.Returning ? Copy.echoActive : Copy.practiceEcho;
+                case PracticeLesson.Perfect:
+                    if(lastPerfectStep!=_engine.RocketStack)
+                    {
+                        lastPerfectStep=_engine.RocketStack;
+                        perfectHint=string.Format(Copy.practicePerfect,lastPerfectStep);
+                    }
+                    return perfectHint;
+                default: return Copy.wings;
+            }
         }
 
         private void DrawRunHint(int meters)
@@ -249,13 +279,26 @@ namespace BlazeRush.Gameplay
             bool danger=_engine.FloorClearance<(_engine.InFurnace?320:206);
             Color hintColor=danger?Red:Gold;
             string hint=null;
-            if(_engine.Vortex.Orbiting)
+            if(_engine.ReviveProtectionSeconds>0 && !_engine.Vortex.Orbiting)
+            {
+                hint=ShieldHint();
+                hintColor=Mint;
+            }
+            else if(_engine.Vortex.Orbiting)
             {
                 hint=_engine.Vortex.InGold ? Copy.vortexGold : Copy.vortexRelease;
                 hintColor=_engine.Vortex.InGold ? Gold : Mint;
             }
             else if(danger && _engine.InFurnace) hint=Copy.rising;
-            else if(practice) hint=string.Format(catches==0?Copy.swipe:Copy.aim,catches);
+            else if(practice)
+            {
+                hint=PracticeHint();
+                if(_engine.Lesson==PracticeLesson.Echo) hintColor=Lilac;
+                if(_engine.WaitingForStroke && sceneClock<practiceRetryUntil) hintColor=Red;
+                int step=Mathf.Min((int)_engine.Lesson,(int)PracticeLesson.Perfect);
+                for(int i=0;i<5;i++)
+                    Panel(HudRect(-67+i*28,115,22,4),i<step?hintColor:Tile,2);
+            }
             else if(_engine.Vortex.Released && _engine.Vortex.Perfect) hint=Copy.vortexPerfect;
             else if(_engine.WallRunning) hint=Copy.wallJump;
             else if(_engine.ShowWallApproach) hint=Copy.wallApproach;

@@ -84,7 +84,13 @@ namespace BlazeRush.Core
                 float bend = 13*Mathf.Sin(k*Mathf.PI/(CoinsPerTrail-1)) * (i%2==0 ? 1 : -1);
                 float x = (l+r)*.5f + lane*((r-l)*.5f-30) + bend;
                 if(safeLane!=0) x=Mathf.Lerp(l,r,.5f+.3f*safeLane)+bend*.3f;
-                if (IsFork(y)) x=264;
+                if (IsFork(y)) x=ClimbRoute.CoinLane(ClimbRoute.Meters(y,OffsetMeters))>0 ? 264 : 118;
+                else if(h>=16000 && h%ClimbRoute.CycleU==1900)
+                {
+                    // A string visible before the divider points to the reward.
+                    int side=ClimbRoute.CoinLane(OffsetMeters+h/10);
+                    x=Mathf.Lerp(l,r,.5f+side*(.10f+.045f*k));
+                }
                 if (alongWall) x=zone.Lane(l,r);
                 else if(zone.Contains(y))
                 {
@@ -100,8 +106,10 @@ namespace BlazeRush.Core
         private bool OmitShelf(int height)
         {
             float y=ClimbRoute.StartY+height;
-            // Leave a clear approach instead of launching from rivets into the hammer.
-            return height==FallingBoulder.FirstU || LavaGeyser.ReplacesGate(height) ||
+            // Give the magnet, vortex exit and first wind reversal room.
+            // Also leave a clear approach to each hammer without rivets.
+            return height==6500 || height==9500 || height==16500 || height==17500 ||
+                height==FallingBoulder.FirstU || LavaGeyser.ReplacesGate(height) ||
                 IsFork(y) || WallRunZone.At(y).Contains(y) ||
                 (height>=RockHammer.FirstU-500 && (height+500-RockHammer.FirstU)%ClimbRoute.CycleU==0) ||
                 (height >= 24000 && height % ClimbRoute.CycleU >= 6000);
@@ -177,7 +185,7 @@ namespace BlazeRush.Core
 
         public float WindAt(float y)
         {
-            if (Endless) return ClimbRoute.Wind(y);
+            if (Endless) return ClimbRoute.Wind(y,OffsetMeters);
             if (Level.windZones != null)
                 foreach (var w in Level.windZones)
                     if (y >= w.yStart && y < w.yEnd) return w.vxWind;

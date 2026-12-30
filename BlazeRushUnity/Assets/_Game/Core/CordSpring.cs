@@ -22,7 +22,7 @@ namespace BlazeRush.Core
 
         void CatchCord(CordHitResult hit, ref Vector2 candidate)
         {
-            if(Echo.Returning) hit.IsPerfect=false;
+            if(Echo.Returning || (Practicing && Lesson!=PracticeLesson.Perfect)) hit.IsPerfect=false;
             var band = ActiveCord;
             float span = Mathf.InverseLerp(Consts.minCordLengthU, Consts.defaultMaxCordLengthU, band.LengthU);
             float offCenter = Mathf.Clamp01(hit.DistFromMidU * 2 / band.LengthU);

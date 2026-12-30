@@ -19,7 +19,7 @@ namespace BlazeRush.Core
         {
             state=(uint)week+1;
             Meters=580;
-            Primary=RuneKind.Gold;
+            Primary=RuneKind.Magnet;
         }
 
         int Roll(int limit)
@@ -66,11 +66,14 @@ namespace BlazeRush.Core
                 if(Pocket(m) && Roll(++count)==0) Meters=m;
             index++;
             RuneKind next;
-            if(index==1) next=Roll(2)==0 ? RuneKind.Magnet : RuneKind.Guard;
-            else if(index==2) next=Primary==RuneKind.Magnet ? RuneKind.Guard : RuneKind.Magnet;
+            if(index==1) next=Roll(2)==0 ? RuneKind.Thunder : RuneKind.Guard;
+            else if(index==2) next=Primary==RuneKind.Thunder ? RuneKind.Guard : RuneKind.Thunder;
+            else if(index==3) next=RuneKind.Gold;
             else next=Choose(RuneKind.None);
+            // The third pocket can be a fork. Offer the familiar magnet there
+            // so neither lane preempts the gold introduction at pocket four.
             Alternate=Meters>=1600 && Meters%800==260
-                ? (index==2 ? RuneKind.Gold : Choose(next)) : RuneKind.None;
+                ? (index==2 ? RuneKind.Magnet : Choose(next)) : RuneKind.None;
             Primary=next;
         }
     }
@@ -164,16 +167,10 @@ namespace BlazeRush.Core
         {
             Guarded=false;
             GuardsUsed++;
-            OnCord=false;
-            CordLoad=0;
-            contact=default;
-            ClearCord();
-            chargedTarget=null;
-            _requiresCatch=false;
+            LaunchFromLava();
             // Clear the surface even if a low ceiling immediately deflects us.
             ChaserYU=PosU.y-LavaFootOffset-1;
             retreatTicks=RetreatSteps;
-            VelU=new Vector2(0,1250);
             Burst(RuneKind.Guard,PosU,true);
         }
 

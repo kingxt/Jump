@@ -164,8 +164,8 @@ namespace BlazeRush.Core
     public partial class BlazePhysicsEngine
     {
         public FallingBoulder Boulder { get; }=new FallingBoulder();
-        public bool ShowBoulderApproach => Boulder.Attached && !IsInvincibleRush &&
-            TimedRune!=RuneKind.Breaker && PosU.y<Boulder.Seat.y-Boulder.Radius;
+        public bool ShowBoulderApproach => Boulder.Attached && !BreaksObstacles &&
+            PosU.y<Boulder.Seat.y-Boulder.Radius;
 
         void StepBoulder(Vector2 candidate)
         {
@@ -184,7 +184,7 @@ namespace BlazeRush.Core
                 if(b.Phase==BoulderPhase.Detaching)
                     OnActionEvent?.Invoke(RunnerActionEvent.BoulderRelease,b.Seat,b.Side);
             }
-            bool smash=IsInvincibleRush || TimedRune==RuneKind.Breaker;
+            bool smash=BreaksObstacles;
             if(!b.Dangerous && !(smash && (b.Attached || b.Phase==BoulderPhase.Falling))) return;
             // Only the solid basalt core collides. The glow and chips are harmless.
             if(!CoinBody.Touches(previous-PosU,b.Center-candidate,1,b.Radius*.94f)) return;

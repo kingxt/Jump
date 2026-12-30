@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="624" viewBox="0 0 320 208">
+<title>灯里 · 金鱼灯</title>
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2=".16" y2="1">
+    <stop stop-color="#ffffcf"/><stop offset=".32" stop-color="#ffe372"/><stop offset=".68" stop-color="#fb9c29"/><stop offset="1" stop-color="#b74017"/>
+  </linearGradient>
+  <linearGradient id="silk" x2=".32" y2="1">
+    <stop stop-color="#fffef3"/><stop offset=".48" stop-color="#ffefd6"/><stop offset=".8" stop-color="#ff9787"/><stop offset="1" stop-color="#dc2740"/>
+  </linearGradient>
+  <radialGradient id="lacquer" cx=".43" cy=".24" r=".77">
+    <stop stop-color="#ffb444"/><stop offset=".32" stop-color="#ff5535"/><stop offset=".78" stop-color="#de1e32"/><stop offset="1" stop-color="#791033"/>
+  </radialGradient>
+  <g id="fin" stroke="#142039" stroke-width="6" stroke-linejoin="round">
+    <path fill="url(#silk)" d="M108 112Q81 78 47 75Q19 73 7 50C7 92 23 108 45 117Q32 119 21 113C33 135 55 146 72 142Q61 151 48 151Q82 169 111 132Z"/>
+    <path fill="#fffdf1" stroke="none" d="M17 74C38 89 48 75 77 97Q42 88 26 85ZM36 124Q58 131 75 124Q52 139 36 124Z"/>
+    <path fill="none" stroke="#ce6044" stroke-width="2.4" d="M42 116Q76 117 93 128M70 142Q87 138 98 130M24 87Q57 90 89 115"/>
+  </g>
+  <g id="rim">
+    <circle r="18" fill="url(#gold)" stroke="#6b1722" stroke-width="3"/>
+    <circle r="13" fill="#752038"/>
+  </g>
+  <g id="light">
+    <circle r="12.5" fill="#fffcbd" stroke="#fb972c" stroke-width="1.6"/>
+    <path d="M0 -10Q1 -1 9 0Q1 1 0 10Q-1 1 -9 0Q-1 -1 0 -10" fill="#fff"/>
+  </g>
+</defs>
+<use xlink:href="#fin"/><use xlink:href="#fin" transform="translate(320 0) scale(-1 1)"/>
+<g stroke="#142039" stroke-width="6">
+  <rect x="135" y="8" width="50" height="42" rx="13" fill="url(#gold)"/>
+  <rect x="146" y="19" width="28" height="24" rx="5" fill="#142039" stroke="none"/>
+  <rect x="119" y="32" width="82" height="29" rx="10" fill="url(#gold)"/>
+  <rect x="123" y="174" width="74" height="24" rx="10" fill="url(#gold)"/>
+  <rect x="80" y="47" width="160" height="136" rx="62" fill="url(#gold)"/>
+</g>
+<rect x="88" y="54" width="144" height="122" rx="55" fill="url(#lacquer)" stroke="#9b2320" stroke-width="3"/>
+<path d="M105 72Q160 65 215 72M94 90Q160 83 226 90M90 138Q160 145 230 138M100 155Q160 163 220 155" fill="none" stroke="#9a1932" stroke-width="3" opacity=".57"/>
+<path d="M108 78Q121 60 145 61Q127 65 122 76Z" fill="#fff6c0"/>
+<path d="M132 37H168" stroke="#fffee7" stroke-width="4" stroke-linecap="round"/>
+<use xlink:href="#rim" x="116" y="113"/><use xlink:href="#rim" x="160" y="113"/><use xlink:href="#rim" x="204" y="113"/>
+<use xlink:href="#light" x="116" y="113"/>
+<use xlink:href="#light" x="160" y="113"/>
+<use xlink:href="#light" x="204" y="113"/>
+</svg>

@@ -5,7 +5,8 @@ namespace BlazeRush.Core
     // All distances inside the simulation are in u. An 800 m cycle is exactly 8000 u.
     public static class ClimbRoute
     {
-        public const int Version = 12;
+        public const int Version = 13;
+        public const int LayerMeters = 3000;
         public const int StartY = 260;
         public const int CycleU = 8000;
         // Preserve the left/right wall sequence as the world origin shifts.
@@ -71,12 +72,13 @@ namespace BlazeRush.Core
         // first crosswind so that learning the reversal costs no extra speed.
         public static float ChaseSpeed(int meters)
         {
-            if (meters < 300) return 160f;
+            if (meters < 100) return Mathf.Lerp(120f, 140f, meters / 100f);
+            if (meters < 300) return Mathf.Lerp(140f, 160f, (meters - 100) / 200f);
             if (meters < 800) return Mathf.Lerp(160f, 190f, (meters - 300) / 500f);
-            if (meters < 1600) return Mathf.Lerp(190f, 230f, (meters - 800) / 800f);
-            if (meters < 1750) return 230f;
-            if (meters < 2400) return Mathf.Lerp(230f, 280f, (meters - 1750) / 650f);
-            if (meters < 3200) return Mathf.Lerp(280f, 310f, (meters - 2400) / 800f);
+            if (meters < 1600) return Mathf.Lerp(190f, 220f, (meters - 800) / 800f);
+            if (meters < 1750) return 220f;
+            if (meters < 2400) return Mathf.Lerp(220f, 270f, (meters - 1750) / 650f);
+            if (meters < 3200) return Mathf.Lerp(270f, 310f, (meters - 2400) / 800f);
             if (meters < 4800) return Mathf.Lerp(310f, 340f, (meters - 3200) / 1600f);
             return Mathf.Lerp(340f, 380f, (meters - 4800) / 3200f);
         }
@@ -133,11 +135,27 @@ namespace BlazeRush.Core
         public static bool Fork(float y) => y - StartY >= 16000 &&
             (y - StartY) % CycleU >= 2250 && (y - StartY) % CycleU < 3350;
 
-        public static float Wind(float y)
+        // The first forks reward the right lane. In the deeper regions the
+        // lead-in trail and all three fork trails change sides together.
+        public static int CoinLane(int meters) =>
+            meters < LayerMeters || (meters / (CycleU / 10)) % 2 == 1 ? 1 : -1;
+
+        public static float Wind(float y, int offsetMeters=0)
         {
             float h = y - StartY;
             if (h < 16000 || h % CycleU >= 1500) return 0;
-            return h % CycleU < 750 ? 350 : -350;
+            float phase = h % CycleU;
+            int meters = Meters(y,offsetMeters);
+            // In rock, leave a still pocket before reversing. Ocean currents
+            // change twice at lower strength, mirroring on the next climb.
+            if (meters >= LayerMeters*2)
+            {
+                int side = (meters / (CycleU/10)) % 2 == 0 ? 1 : -1;
+                return side * (phase >= 500 && phase < 1000 ? -300 : 300);
+            }
+            if (meters >= LayerMeters && phase >= 600 && phase < 900) return 0;
+            int strength = meters < LayerMeters ? 280 : 350;
+            return phase < 750 ? strength : -strength;
         }
     }
 }

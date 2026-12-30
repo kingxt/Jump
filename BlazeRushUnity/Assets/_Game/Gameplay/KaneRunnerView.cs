@@ -28,14 +28,13 @@ namespace BlazeRush.Gameplay
 
         public void SelectRunner(RunnerId runner)
         {
-            string prefabName;
-            switch (runner)
+            int index=RunnerRoster.IndexOf(runner);
+            if(index<0)
             {
-                case RunnerId.Dongdong: prefabName="DongdongCloudHopper"; break;
-                case RunnerId.Saku: prefabName="SakuMoonCrow"; break;
-                case RunnerId.Mio: prefabName="MioEchoBat"; break;
-                default: runner=RunnerId.Kane; prefabName="KaneFireSwallow"; break;
+                runner=RunnerId.Kane;
+                index=RunnerRoster.IndexOf(runner);
             }
+            string prefabName=RunnerRoster.At(index).Prefab;
             if (model && runner == Current) return;
             if (!model) originalAnimator = characterAnimator;
 
@@ -111,7 +110,7 @@ namespace BlazeRush.Gameplay
 
         public void SyncFrame(Vector3 worldPos, Vector2 velU, bool isArmorPiercing, bool isInvincibleRush, float dt,
             bool showcase = false, bool onCord = false, float load = 0, int wallInward = 0, float wallDistance = 0,
-            int jetInward = 0, GravityVortex vortex = null)
+            int jetInward = 0, GravityVortex vortex = null, int rocketStack = 0, bool jetWing = false)
         {
             transform.position = worldPos;
 
@@ -122,7 +121,7 @@ namespace BlazeRush.Gameplay
                 characterAnimator.SetBool(HashIsJetWing, isInvincibleRush);
             }
 
-            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load,wallInward,wallDistance,jetInward,vortex);
+            motion?.Sample(velU, isArmorPiercing, isInvincibleRush, dt, showcase, onCord, load,wallInward,wallDistance,jetInward,vortex,rocketStack,jetWing);
         }
     }
 }

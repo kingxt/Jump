@@ -89,26 +89,28 @@ namespace BlazeRush.Gameplay
             }
 
             bool hopper=_kaneView.Current==RunnerId.Dongdong;
+            bool lantern=_kaneView.Current==RunnerId.Akari;
             float top, bottom, width, scale, pelvis;
             if(selecting)
             {
                 selectionAge+=dt;
-                zoom=Mathf.MoveTowards(zoom,closeUp && selectionAge>.55f ? 1:0,dt*2.45f);
+                float zoomDelay=lantern ? FireSwallowMotion.LanternTurnEnd : .55f;
+                zoom=Mathf.MoveTowards(zoom,closeUp && selectionAge>zoomDelay ? 1:0,dt*2.45f);
                 float t=Mathf.SmoothStep(0,1,zoom);
                 top=CharacterTitleY+31;
-                bottom=CharacterTrayY+14;
+                bottom=CharacterTrayY+5;
                 width=360;
                 float full=(bottom-top-64)/1.1f;
-                float framing=hopper ? .68f : .435f;
+                float framing=hopper ? .68f : lantern ? .47f : .435f;
                 float bust=Mathf.Min(675,(bottom-top-16)/framing);
                 scale=Mathf.Lerp(full,bust,t);
-                pelvis=Mathf.Lerp(bottom-40-.51f*full,top+12+.59f*bust,t);
+                pelvis=Mathf.Lerp(bottom-40-.51f*full,top+12+(lantern ? .617f : .59f)*bust,t);
             }
             else
             {
                 float half=(Bottom-Top)/U*.5f;
                 top=Mathf.Max(-243,89-half)+94;
-                bottom=Mathf.Min(80,half-256)-6;
+                bottom=HomeTrayY-6;
                 width=272;
                 scale=Mathf.Min(199,(bottom-top-19)/(hopper ? 1.08f : .99f));
                 pelvis=(top+bottom)*.5f+(hopper ? .028f : .055f)*scale+Mathf.Sin(sceneClock*2)*4;
@@ -140,7 +142,7 @@ namespace BlazeRush.Gameplay
             if(ClickArea(portraitRect) || button)
             {
                 closeUp=!closeUp;
-                selectionAge=1;
+                selectionAge=FireSwallowMotion.LanternTurnEnd;
             }
             PanelArt.Draw("Button-Tile",At(x,y,44,46),Pressed(toggle));
             PanelArt.Draw("Icon-zoom",At(x,y,30,30));

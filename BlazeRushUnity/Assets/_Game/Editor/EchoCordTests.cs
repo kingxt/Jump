@@ -29,12 +29,15 @@ namespace BlazeRush.Tests
 
         // Reproduce the approved stroke in both directions. Only the initial
         // drop and the first drag are scripted. Both springs use real CCD.
-        [TestCase(1)]
-        [TestCase(-1)]
-        public void OneStrokeCompressesTwiceAndReturnsAcrossShaft(int side)
+        [TestCase(1,false)]
+        [TestCase(-1,false)]
+        [TestCase(1,true)]
+        public void OneStrokeCompressesTwiceAndReturnsAcrossShaft(int side,bool withVortex)
         {
             Vector2 P(float x,float y) => new Vector2(180+side*(x-180),y);
             var g=Drop(P(96,0).x);
+            // The higher return can now reach the first vortex before its apex.
+            if(!withVortex) g.Vortex.DisableForRun();
             int loaded=0,launched=0,walls=0;
             g.OnActionEvent+=(evt,p,n)=>{
                 if(evt==RunnerActionEvent.WallKickLeft || evt==RunnerActionEvent.WallKickRight) walls++;
@@ -50,8 +53,8 @@ namespace BlazeRush.Tests
                     launched++;
                 }
             };
-            float firstLoad=0,secondLoad=0;
-            for(int i=0;i<344;i++)
+            float firstLoad=0,secondLoad=0,firstRise=0,secondRise=0;
+            for(int i=0;i<420;i++)
             {
                 if(i>=13 && i<=47)
                 {
@@ -70,6 +73,12 @@ namespace BlazeRush.Tests
                 if(g.Echo.Returning) secondLoad=Mathf.Max(secondLoad,g.CordLoad);
                 else firstLoad=Mathf.Max(firstLoad,g.CordLoad);
                 if(previous!=launched) Assert.Greater(g.VelU.x*side*(launched==1?1:-1),100);
+                if(launched==1) firstRise=Mathf.Max(firstRise,g.PosU.y-g.Echo.FirstPoint.y);
+                if(launched==2)
+                {
+                    secondRise=Mathf.Max(secondRise,g.PosU.y-g.Echo.SecondPoint.y);
+                    if(g.VelU.y<=0) break;
+                }
             }
             Assert.AreEqual(2,loaded);
             Assert.AreEqual(2,launched);
@@ -77,8 +86,18 @@ namespace BlazeRush.Tests
             Assert.Greater(firstLoad,.9f);
             Assert.Greater(secondLoad,.9f);
             Assert.AreEqual(1.22f,g.Echo.SecondTime-g.Echo.FirstTime,.03f);
-            Assert.AreEqual(127,g.PeakMeters);
+            // Both cords have the same length and the manual catch is off-centre.
+            Assert.AreEqual(0,g.TotalPerfectCombo);
+            Assert.LessOrEqual(g.VelU.y,0);
             Assert.IsFalse(g.ActiveCord.IsActive || g.Echo.Active);
+            Assert.AreEqual(withVortex,g.Vortex.Orbiting);
+            if(withVortex)
+            {
+                Assert.AreEqual(GravityVortex.FirstMeters,g.Vortex.Meters);
+                Assert.IsTrue(g.TryReleaseVortex());
+                Assert.Greater(g.VelU.y,0);
+            }
+            else Assert.AreEqual(2f,secondRise/firstRise,.03f);
         }
 
         [TestCase(0)]

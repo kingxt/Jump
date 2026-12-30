@@ -24,6 +24,10 @@
 
 界面图来自 Mac 上运行的 Unity 独立预览，分辨率为 540 × 1170。动作视频使用游戏内骨骼驱动，时长 8.8 秒。
 
+下图是同一主页姿势的卷尾对比。左侧为上方截图和视频中的初版，右侧为当前游戏模型。
+
+![咚咚卷尾优化前后对比](08_TailComparison.png)
+
 | 时机 | 动作与反馈 |
 | --- | --- |
 | 选角 | 转身，侧头挥爪，后脚轻点，两耳错开摆动。 |
@@ -35,6 +39,8 @@
 ## 模型与贴图
 
 模型使用 25 根骨骼、一个蒙皮网格和项目共用的角色着色器。领巾结按设定图中的起跳和背面视角统一系在咚咚自身右侧。面部和卷毛使用原图正面的局部贴图，耳朵、背心、气压计和鞋底爪印由几何造型与顶点色表现。
+
+卷尾由 `sculpt.py` 中的 `cloud_tail()` 生成。内外轮廓分别用三次 B 样条控制，沿卷曲方向采样 46 圈，每圈 40 个顶点。调整弧度时同时检查内侧间距和尾尖收束，避免摆动时内圈折叠。骨骼仍为 `Tail` 和 `TailTip`。
 
 资源位于 `BlazeRushUnity/Assets/_Game/Resources` 下的 `DongdongCloudHopper.prefab`、`CloudHopper.asset`、`CloudHopper.mat`、`CloudHopperFace.asset` 和 `Panels/Portrait-Dongdong.png`。名称和称号来自 `Locales` 中的中英文配置。
 

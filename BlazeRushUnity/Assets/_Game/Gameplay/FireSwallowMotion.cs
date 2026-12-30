@@ -9,6 +9,7 @@ namespace BlazeRush.Gameplay
         readonly Transform hips, chest, head, compass;
         readonly RunnerId runner;
         readonly Transform sealFingers;
+        readonly Transform[] lamps;
         readonly Transform tail, tailTip, needle;
         bool Hopper => runner==RunnerId.Dongdong;
         readonly Transform[,] tails = new Transform[2,6];
@@ -37,6 +38,8 @@ namespace BlazeRush.Gameplay
             {
                 tail=Joint("Tail"); tailTip=Joint("TailTip"); needle=Joint("Needle");
             }
+            if(runner==RunnerId.Akari)
+                lamps=new[] { Joint("Lamp0"), Joint("Lamp1"), Joint("Lamp2") };
             if(runner==RunnerId.Saku) sealFingers=Joint("SealFingers");
             for (int i=0; i<2; i++)
             {
@@ -91,6 +94,7 @@ namespace BlazeRush.Gameplay
 
         public void Reset()
         {
+            if(lamps!=null) SetLights(0);
             if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68);
             trick=RunnerActionEvent.None;
             time=elapsed=duration=sail=descent=offset=lift=0;
@@ -152,8 +156,29 @@ namespace BlazeRush.Gameplay
             }
         }
 
+        void SetLights(int count)
+        {
+            for(int i=0;i<lamps.Length;i++)
+                lamps[i].localScale=Vector3.one*(i<count ? 1f : .001f);
+        }
+
+        // The sash fins hang along local -Y. Lift them away from the legs
+        // as the runner falls, with a travelling ripple from knot to tip.
+        void Swim(int i,float liftAngle,float spread,float follow)
+        {
+            int sign=i*2-1;
+            for(int j=0;j<6;j++)
+            {
+                float wave=Mathf.Sin(8*time-.88f*j+1.3f*i);
+                float pitch=j==0 ? -liftAngle : 4*wave;
+                float flare=j==0 ? sign*spread : sign*3*wave;
+                Rotate(tails[i,j],pitch,0,flare,follow);
+            }
+        }
+
         // The selection screen presents the same skin at rest. Reset all animated
         // joints when leaving, even if the following page has a frozen clock.
+        internal const float LanternTurnEnd=1.55f;
         public void Preview(float dt)
         {
             if (!previewing) { Reset(); previewing=true; }
@@ -161,6 +186,16 @@ namespace BlazeRush.Gameplay
             float wave=Mathf.Sin(time*2.4f);
             float turn=Ease(0,.76f,time);
             bool mio=runner==RunnerId.Mio;
+            float fan=0;
+            if(lamps!=null)
+            {
+                // Hold the back view long enough to see each window light up.
+                turn=.53f*Ease(0,.43f,time)+.47f*Ease(1.11f,LanternTurnEnd,time);
+                SetLights(time<.27f ? 0 : time<.46f ? 1 : time<.65f ? 2 : 3);
+                fan=Ease(.65f,.86f,time)*(1-Ease(1.04f,1.31f,time));
+                properties.SetFloat(Charge,.35f);
+                skin.SetPropertyBlock(properties);
+            }
             float greet=Hopper ? Ease(.72f,1.16f,time)*(1-Ease(2.3f,2.77f,time)) : 0;
             float seal=runner==RunnerId.Saku ? Ease(.56f,1.02f,time)*(1-Ease(2.4f,2.9f,time)) : 0;
             if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68*(1-seal));
@@ -169,6 +204,8 @@ namespace BlazeRush.Gameplay
             hips.localRotation=Quaternion.Euler(0,360*turn-16+wave*4,0);
             chest.localRotation=Quaternion.Euler(wave*1.6f,3,-2);
             head.localRotation=Quaternion.Euler((mio?2:6)+wave*2-5*seal,8,-3-10*listen+5*seal);
+            if(lamps!=null)
+                head.localRotation=Quaternion.Euler(1+wave*2,-6,-4+wave*2);
             if(Hopper)
             {
                 head.localRotation=Quaternion.Euler(wave*2,10,-6*greet);
@@ -193,6 +230,13 @@ namespace BlazeRush.Gameplay
                 limb.knee.localRotation=Quaternion.Euler(-5,0,0);
                 limb.foot.localRotation=Quaternion.Euler(0,-s*10,0);
                 limb.wing.localScale=Vector3.one*.001f;
+                if(lamps!=null)
+                {
+                    limb.wing.localScale=Vector3.one*Mathf.Max(.001f,fan);
+                    limb.wing.localRotation=Quaternion.Euler(0,0,s*wave*5);
+                    Swim(i,9+3*wave,4+5*wave+fan*14,1);
+                    continue;
+                }
                 if(Hopper)
                 {
                     float raise=i==1 ? greet : 0;
@@ -258,6 +302,7 @@ namespace BlazeRush.Gameplay
                 Rotate(limb.elbow,82+16*swing,0,-s*8,follow);
                 Rotate(limb.wrist,7,0,0,follow);
                 limb.wing.localScale=Vector3.one*.001f;
+                if(lamps!=null) { Swim(i,32,2,follow); continue; }
                 if(Hopper) continue;
                 for(int j=0;j<6;j++)
                 {
@@ -301,6 +346,7 @@ namespace BlazeRush.Gameplay
                 Rotate(limb.knee,lead?-45-69*curl:-12-99*curl,0,0,follow);
                 Rotate(limb.foot,12-25*reach,-s*7,0,follow);
                 limb.wing.localScale=Vector3.one*.001f;
+                if(lamps!=null) { Swim(i,52,6,follow); continue; }
                 if(Hopper) continue;
                 for(int j=0;j<6;j++)
                 {
@@ -315,12 +361,15 @@ namespace BlazeRush.Gameplay
         }
 
         public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load,
-            int wallInward=0,float wallDistance=0,int jetInward=0,GravityVortex vortex=null)
+            int wallInward=0,float wallDistance=0,int jetInward=0,GravityVortex vortex=null,int rocketStack=0,bool jetWing=false)
         {
             if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
             if (!fresh && dt<=0) return;
             float follow=fresh?1:1-Mathf.Exp(-21*dt);
+            // Third perfect clears RocketStack in the same physics step.
+            // Nitro shares the rush pose, but does not charge the lantern.
+            if(lamps!=null) SetLights(showcase || jetWing ? 3 : rocketStack);
             time+=dt;
             elapsed+=dt;
             lift=Mathf.Lerp(lift,jetInward!=0 ? 1 : 0,follow);
@@ -433,6 +482,12 @@ namespace BlazeRush.Gameplay
                 knee=Mathf.Lerp(knee,leading ? -15 : -109,lift);
                 legOut=Mathf.Lerp(legOut,leading ? 8 : 24,lift);
                 foot=Mathf.Lerp(foot,leading ? -15 : 16,lift);
+                if(lamps!=null && showcase && !leading)
+                {
+                    a=126+4*wave;
+                    elbow=34;
+                    spread=31;
+                }
                 if(Hopper)
                 {
                     // Sweep past the outer edge of the cheeks when raising a paw.
@@ -446,8 +501,14 @@ namespace BlazeRush.Gameplay
                 Rotate(limb.thigh,thigh,0,s*legOut,follow);
                 Rotate(limb.knee,knee,0,0,follow);
                 Rotate(limb.foot,foot,-s*7,0,follow);
-                limb.wing.localScale=Vector3.one*Mathf.Max(.001f,sail);
+                float wingScale=lamps!=null && !jetWing ? 0 : sail;
+                limb.wing.localScale=Vector3.one*Mathf.Max(.001f,wingScale);
                 limb.wing.localRotation=Quaternion.Euler(0,-s*13,s*(-64*(1-sail)+3*wave));
+                if(lamps!=null)
+                {
+                    Swim(i,showcase ? 54 : 18+76*descent+9*wave,5+15*sail,follow);
+                    continue;
+                }
                 if(Hopper) continue;
                 // Two flexible tails with delayed waves. Wind follows vertical speed.
                 for (int j=0;j<6;j++)

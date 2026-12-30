@@ -54,6 +54,54 @@ namespace BlazeRush.Gameplay
             Number(At(72,y+25,132,34),records.weekly+" m",26,Mint);
         }
 
+        private (PanelText copy,long balance,int lifetime,int earned) coinSummary;
+        private string medalText,balanceText,earnedText,medalHint;
+
+        private void DrawCoinResult(float y)
+        {
+            if(Event.current.type!=EventType.Repaint) return;
+            int tier=records.CoinMedalTier;
+            bool full=tier==HeightRecords.CoinMedalCount;
+            int earned=_engine.CrystalsCollected;
+            long balance=records.CoinBalance;
+            if(coinSummary!=(Copy,balance,records.totalCoins,earned))
+            {
+                coinSummary=(Copy,balance,records.totalCoins,earned);
+                medalText=tier+"/"+HeightRecords.CoinMedalCount;
+                balanceText=balance.ToString();
+                earnedText="+"+earned;
+                medalHint=full ? Copy.coinMedal+"  "+medalText :
+                    string.Format(Copy.nextMedal,records.NextCoinTarget-records.totalCoins);
+            }
+
+            Color tint=tier switch
+            {
+                0 => Fog,
+                1 => new Color32(247,144,85,255),
+                2 => new Color32(198,222,255,255),
+                3 => Gold,
+                _ => Mint
+            };
+            Panel(At(0,y,284,50),Ink,10);
+            Panel(At(-121,y,26,26),tint,13);
+            Panel(At(-121,y,23,23),Ink,12);
+            PanelArt.Draw("Icon-coin",At(-121,y,29,29));
+            Panel(At(-121,y+12,32,14),tint,5);
+            Number(At(-121,y+12,30,14),medalText,10,Ink);
+            if(tier>0 && records.totalCoins-earned<records.CurrentCoinTarget)
+                PanelArt.Draw("Spark",At(-128,y-10,31,13));
+
+            float caption=y-12;
+            Label(At(-45,caption,102,20),Copy.coinBalance,12,Fog,true,TextAnchor.MiddleLeft);
+            Number(At(41,caption,64,20),balanceText,16,Ivory);
+            Label(At(104,caption,56,20),earnedText,15,Gold,true,TextAnchor.MiddleRight);
+            Label(At(18,y+12,228,19),medalHint,12,full?Mint:Ivory,true);
+            float progress=records.CoinMedalProgress;
+            Panel(At(18,y,228,3),Tile,2);
+            float fill=228*progress;
+            if(fill>0) Panel(At(-96+fill*.5f,y,fill,3),progress>=1?Mint:Gold,2);
+        }
+
         private void PanelHeading(float y,string value)
         {
             PanelArt.Draw("Heading",At(0,y,230,12));
@@ -87,7 +135,11 @@ namespace BlazeRush.Gameplay
             if(tile)
             {
                 PanelArt.Draw("Button-Tile",At(x,y,73,78),down);
-                PanelArt.Draw(icon,At(x,y-11,38,38));
+                if(icon=="Icon-shop")
+                {
+                    if(Event.current.type==EventType.Repaint) ShopBag(x,y-11,1.25f);
+                }
+                else PanelArt.Draw(icon,At(x,y-11,38,38));
                 Label(At(x,y+19,59,22),title,12,Color.white,true);
             }
             else
@@ -98,6 +150,19 @@ namespace BlazeRush.Gameplay
             }
             return action;
         }
+
+        private void DrawShortcuts(float y,bool withShop)
+        {
+            float step=withShop?72:92;
+            float x=withShop?-step*.5f:0;
+            if(IconButton(x-step,y,"Icon-cup",BoardLabel,true)) { OpenBoard(); return; }
+            if(IconButton(x,y,"Icon-characters",Copy.characters,true)) { OpenCharacters(); return; }
+            if(IconButton(x+step,y,"Icon-pen",Copy.practice,true)) { StartRun(null,true); return; }
+            if(withShop && IconButton(x+2*step,y,"Icon-shop",Copy.shop,true)) page=Page.Shop;
+        }
+
+        [SerializeField] private bool showHomeMenu = false;
+        private float HomeTrayY => Mathf.Min(94,(Bottom-Top)/U*.5f-237);
 
         private void DrawHome()
         {
@@ -110,7 +175,8 @@ namespace BlazeRush.Gameplay
             DisplayText(At(0,logo+45,132,28),Copy.strapline,15,Gold);
             Label(At(0,logo+76,274,24),Copy.tagline,12,Color.white,true);
             float controlsY=Mathf.Max(logo-69,25-half);
-            MusicButton(At(140,controlsY,46,46));
+            MusicButton(At(showHomeMenu?89:140,controlsY,46,46));
+            if(showHomeMenu && MenuButton(controlsY)) { page=Page.Menu; return; }
 #if UNITY_IOS
             var policy=At(-105,controlsY,116,46);
             if(ClickArea(policy)) Application.OpenURL(PanelText.CurrentPrivacyUrl);
@@ -120,71 +186,11 @@ namespace BlazeRush.Gameplay
                 false,TextAnchor.MiddleLeft);
 #endif
 
-            float y=Mathf.Min(80,half-256);
-            PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
-            Stats(y+26);
-            if(Primary(y+109,Copy.start)) StartRun(null,!records.tutorialDone);
-            if(IconButton(-92,y+190,"Icon-cup",BoardLabel,true)) OpenBoard();
-            if(IconButton(0,y+190,"Icon-characters",Copy.characters,true)) page=Page.Characters;
-            if(IconButton(92,y+190,"Icon-pen",Copy.practice,true)) StartRun(null,true);
-        }
-
-        private void ChooseRunner(RunnerId id)
-        {
-            if(records.runner==id) return;
-            _kaneView.SelectRunner(id);
-            records.runner=_kaneView.Current;
-            Save();
-        }
-
-        private void RunnerCard(float x,float y,RunnerId id,string portrait,string name,string title)
-        {
-            var hit=At(x,y,67,100);
-            if(ClickArea(hit)) ChooseRunner(id);
-            bool selected=records.runner==id;
-            Color accent=id==RunnerId.Kane ? Gold : id==RunnerId.Mio ? Mint :
-                id==RunnerId.Saku ? new Color32(206,244,73,255) : new Color32(108,202,255,255);
-            if(Pressed(hit)) y+=1;
-            Panel(At(x,y,67,100),selected?accent:new Color32(75,83,112,255),10);
-            Panel(At(x,y,63,96),selected?Color.Lerp(Ink,accent,.13f):Tile,8);
-            PanelArt.Draw(portrait,At(x,y-19,54,54));
-            DisplayText(At(x,y+18,61,22),name,15,Color.white);
-            Label(At(x,y+37,61,16),title,11,selected?accent:Fog,true);
-            if(selected)
-            {
-                var badge=At(x+23,y-39,16,16);
-                Panel(badge,accent,8);
-                // Center the rotated tick's outline on the badge, including the pressed offset.
-                var center=badge.center;
-                float unit=badge.width/16;
-                Matrix4x4 saved=GUI.matrix;
-                GUIUtility.RotateAroundPivot(-45,center);
-                Panel(new Rect(center.x-3.5f*unit,center.y-.25f*unit,9*unit,2*unit),Ink,1);
-                Panel(new Rect(center.x-3.5f*unit,center.y-3.75f*unit,2*unit,5.5f*unit),Ink,1);
-                GUI.matrix=saved;
-            }
-        }
-
-        private float CharacterTitleY => Mathf.Max(-266,47-(Bottom-Top)/U*.5f);
-        private float CharacterTrayY => Mathf.Min(80,(Bottom-Top)/U*.5f-256);
-
-        private void DrawCharacters()
-        {
-            PanelArt.Draw("Fade",new Rect(0,0,Screen.width,Screen.height));
-            DrawPortrait(true);
-            float logo=CharacterTitleY;
-            PanelArt.Draw("LogoWings",At(0,logo+5,300,124));
-            DisplayText(At(0,logo,198,61),Copy.characters,36,Ivory,true);
-            float y=CharacterTrayY;
-            PanelArt.Draw("Frame-Home",R(-180,y-45,360,309));
-            RunnerCard(-108,y+62,RunnerId.Kane,"Portrait-Kane",Copy.kane,Copy.fireSwallow);
-            RunnerCard(-36,y+62,RunnerId.Mio,"Portrait-Mio",Copy.mio,Copy.echoBat);
-            RunnerCard(36,y+62,RunnerId.Saku,"Portrait-Saku",Copy.saku,Copy.moonCrow);
-            RunnerCard(108,y+62,RunnerId.Dongdong,"Portrait-Dongdong",Copy.dongdong,Copy.cloudHopper);
-            if(Primary(y+155,Copy.start)) StartRun(null,!records.tutorialDone);
-            var back=At(0,y+212,220,44);
-            if(ClickArea(back)) Home();
-            Label(back,Copy.home,15,Pressed(back)?Gold:Fog,true);
+            float y=HomeTrayY;
+            PanelArt.Draw("Frame-Home",R(-180,y-39,360,280));
+            Stats(y+22);
+            if(Primary(y+96,Copy.start)) { StartRun(null,!records.tutorialDone); return; }
+            DrawShortcuts(y+173,withShop:true);
         }
 
         private void DrawPaused()
@@ -228,18 +234,22 @@ namespace BlazeRush.Gameplay
                 :string.Format(Copy.streak,_engine.MaxComboInRun);
             Label(At(0,-59,276,27),detail,14,Mint,true);
             PanelArt.Draw("Divider",At(0,-36,270,6));
-            if(endless) Stats(-12);
+            if(endless)
+            {
+                Stats(-16);
+                DrawCoinResult(54);
+            }
             else
             {
                 Label(At(0,-12,260,22),won?Copy.height:Copy.bestStreak,12,Fog,true);
                 Number(At(0,13,260,34),won?score+" m":_engine.MaxComboInRun.ToString(),26,Gold);
             }
-            if(!practice)
+            if(!practice && !endless)
             {
                 PanelArt.Draw("Icon-coin",At(-19,55,32,32));
                 Number(At(42,55,92,30),_engine.CrystalsCollected.ToString(),20,Gold,TextAnchor.MiddleLeft);
             }
-            if(Primary(112,practice?Copy.ranked:next?Copy.next:checkpoint?Copy.checkpoint:Copy.retry,
+            if(Primary(endless?118:112,practice?Copy.ranked:next?Copy.next:checkpoint?Copy.checkpoint:Copy.retry,
                        !practice && !next && !checkpoint))
             {
                 StartRun(next?_config.levels[_engine.Level.id]:_engine.Level,false,checkpoint);
@@ -247,13 +257,15 @@ namespace BlazeRush.Gameplay
             }
             if(endless)
             {
-                if(IconButton(-73,177,"Icon-cup",BoardLabel,false)) OpenBoard();
-                if(startWeek==Today && score>0)
-                    Label(At(0,217,280,24),records.confirmed>=score?Copy.synced:Copy.local,11,Fog);
+                if(IconButton(-73,182,"Icon-cup",BoardLabel,false)) OpenBoard();
+                string status=startWeek==Today && score>0 ? (records.confirmed>=score?Copy.synced:Copy.local) : "";
+                if(_engine.ReviveUsed)
+                    status=Copy.reviveUsed+"  -"+BlazePhysicsEngine.ReviveCost+(status.Length>0?"   ·   "+status:"");
+                if(status.Length>0) Label(At(0,220,280,24),status,11,Fog);
             }
             else if(IconButton(-73,177,"Icon-peak",practice?Copy.practiceAgain:Copy.restart,false))
                 StartRun(_engine.Level,practice);
-            if(IconButton(73,177,"Icon-home",Copy.home,false)) Home();
+            if(IconButton(73,endless?182:177,"Icon-home",Copy.home,false)) Home();
         }
     }
 }

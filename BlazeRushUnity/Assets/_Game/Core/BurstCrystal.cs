@@ -70,7 +70,7 @@ namespace BlazeRush.Core
     {
         public BurstCrystal Crystal { get; }=new BurstCrystal();
         public bool ShowCrystalApproach => Crystal.Active && Crystal.Ticks<BurstCrystal.FuseTicks &&
-            !IsInvincibleRush && TimedRune!=RuneKind.Breaker &&
+            !BreaksObstacles &&
             Crystal.Center.y-PosU.y<560 && PosU.y<Crystal.Center.y+BurstCrystal.Radius;
 
         void StepCrystal(Vector2 candidate)
@@ -78,7 +78,7 @@ namespace BlazeRush.Core
             Crystal.Advance(candidate.y,OffsetMeters);
             if(!Crystal.Active || Crystal.Shattered || Crystal.Hit || Crystal.Ticks<0) return;
             var p=Crystal.Center;
-            bool protectedRun=IsInvincibleRush || TimedRune==RuneKind.Breaker;
+            bool protectedRun=BreaksObstacles;
             if(protectedRun && Crystal.Ticks<=BurstCrystal.FuseTicks &&
                 CoinBody.Touches(p-PosU,p-candidate,1,BurstCrystal.CoreRadius))
             {

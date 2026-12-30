@@ -18,8 +18,7 @@ namespace BlazeRush.Tests
             {
                 if(game.VelU.y<-70 && !game.ActiveCord.IsActive && !game.IsInvincibleRush)
                 {
-                    // Clear the 950 m shelf before aiming for the right face.
-                    // The run no longer loses a bounce at the old 750 m gate.
+                    // Aim for the wall once it is within one ordinary bounce.
                     bool aim=game.PeakMeters>=start-10;
                     var half=aim ? new Vector2(55,35*inward) : Vector2.right*53;
                     var mid=game.PosU+new Vector2(aim ? 0:22,-8);
@@ -121,6 +120,7 @@ namespace BlazeRush.Tests
         [TestCase(RunnerId.Mio)]
         [TestCase(RunnerId.Saku)]
         [TestCase(RunnerId.Dongdong)]
+        [TestCase(RunnerId.Akari)]
         public void WallPoseAlternatesFeetAndCollectsOnlyItsFiveCoins(RunnerId id)
         {
             var host=new GameObject("Wall stride test");

@@ -93,7 +93,17 @@ namespace BlazeRush.Gameplay
                     }
                 }
             }
-            if(game.Guarded)
+            if(game.ReviveProtectionSeconds>0)
+            {
+                float fraction=game.ReviveProtectionSeconds/BlazePhysicsEngine.ReviveProtectionDuration;
+                for(int i=0;i<3;i++)
+                {
+                    float start=i*2.0944f+time*1.7f;
+                    RuneArc(runner,45,1.6f,start,1.96f*fraction,0x77fff0,235);
+                    RuneArc(runner,47,3f,start,1.96f*fraction,0x34ccd6,80);
+                }
+            }
+            else if(game.Guarded)
             {
                 for(int i=0;i<3;i++)
                     RuneArc(runner,42,1.2f,i*2.0944f+time*.78f,1.63f,0x48ffc4,145);

@@ -67,6 +67,26 @@ namespace BlazeRush.Gameplay
             }
         }
 
+        void DrawDial(Rect rect,int percent,Color tint)
+        {
+            if(percent!=lastDial)
+            {
+                // The offer and the in-game rune HUD never draw together.
+                for(int i=0;i<ringPixels.Length;i++)
+                {
+                    byte value=(byte)(ringAngles[i]<percent?255:45);
+                    ringPixels[i].r=ringPixels[i].g=ringPixels[i].b=value;
+                }
+                runeRing.SetPixels32(ringPixels);
+                runeRing.Apply(false);
+                lastDial=percent;
+            }
+            Color saved=GUI.color;
+            GUI.color=tint;
+            GUI.DrawTexture(rect,runeRing);
+            GUI.color=saved;
+        }
+
         void DrawRuneHud()
         {
             if(!_engine.Endless || Event.current.type!=EventType.Repaint) return;
@@ -77,24 +97,11 @@ namespace BlazeRush.Gameplay
                 float left=_engine.RuneSeconds;
                 Color tint=ClimbArena.RuneColor(kind);
                 int percent=Mathf.CeilToInt(left*100/BlazePhysicsEngine.RuneDuration(kind));
-                if(percent!=lastDial)
-                {
-                    // Upload only on a one-percent change. The coverage mask is constant.
-                    for(int i=0;i<ringPixels.Length;i++)
-                    {
-                        byte value=(byte)(ringAngles[i]<percent?255:45);
-                        ringPixels[i].r=ringPixels[i].g=ringPixels[i].b=value;
-                    }
-                    runeRing.SetPixels32(ringPixels);
-                    runeRing.Apply(false);
-                    lastDial=percent;
-                }
                 Color saved=GUI.color;
                 float fade=Mathf.Clamp01(left*5);
                 if(left<3) tint.a=.7f+.3f*Mathf.Cos(left*13);
                 tint.a*=fade;
-                GUI.color=tint;
-                GUI.DrawTexture(HudRect(FlameX-23,top,46,46),runeRing);
+                DrawDial(HudRect(FlameX-23,top,46,46),percent,tint);
                 GUI.color=new Color(1,1,1,fade);
                 GUI.DrawTextureWithTexCoords(HudRect(FlameX-19,top+4,38,38),arena.RuneAtlas,ClimbArena.RuneUV(kind));
                 GUI.color=saved;

@@ -5,6 +5,9 @@ namespace BlazeRush.Core
 {
     public static class HeightChallenge
     {
+        // App Store Connect identifier. Course revisions share the same weekly board.
+        public const string LeaderboardID = "com.jzzz.blazerush.height.v12";
+
         // Keep opening-day v12 runs made before Game Center's first 09:00 UTC start.
         private static readonly DateTime FirstStartUtc = new DateTime(2026,12,28,9,0,0,DateTimeKind.Utc);
         public static int WeekOf(DateTime utc)
@@ -16,10 +19,10 @@ namespace BlazeRush.Core
     }
 
     // Numeric IDs are persisted. Keep them stable when changing the default.
-    public enum RunnerId { Kane = 0, Mio = 1, Saku = 2, Dongdong = 3 }
+    public enum RunnerId { Kane = 0, Mio = 1, Saku = 2, Dongdong = 3, Akari = 4 }
 
     [Serializable]
-    public class HeightRecords
+    public partial class HeightRecords
     {
         public const RunnerId DefaultRunner = RunnerId.Mio;
         public int best, week, weekly, confirmed;
@@ -35,6 +38,23 @@ namespace BlazeRush.Core
         public RunnerId runner = DefaultRunner;
         public bool tutorialDone;
         public bool markers = true;
+
+        // Lifetime coins from gameplay determine medals even after a purchase or spend.
+        public int totalCoins;
+        private static readonly int[] CoinThresholds = { 0, 100, 500, 1500, 5000 };
+        public static int CoinMedalCount => CoinThresholds.Length - 1;
+        public int CoinMedalTier
+        {
+            get
+            {
+                int tier = 0;
+                while (tier < CoinMedalCount && totalCoins >= CoinThresholds[tier + 1]) tier++;
+                return tier;
+            }
+        }
+        public int CurrentCoinTarget => CoinThresholds[CoinMedalTier];
+        public int NextCoinTarget => CoinThresholds[Math.Min(CoinMedalTier + 1, CoinMedalCount)];
+        public float CoinMedalProgress => Math.Min(1f, totalCoins / (float)NextCoinTarget);
 
         public void Refresh(int current)
         {

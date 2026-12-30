@@ -157,7 +157,7 @@ namespace BlazeRush.Gameplay
             var zone=WallRunZone.At(camera);
             if(zone.End<camera-half-60) zone=WallRunZone.At(camera+half+60);
             furnaceMaterial.SetVector("_WallFace",new Vector4(zone.Start,zone.End,
-                game.Endless ? zone.Inward : 0,game.WallRunning ? 1 : 0));
+                game.Endless && !game.Practicing ? zone.Inward : 0,game.WallRunning ? 1 : 0));
             furnaceMaterial.SetVector("_Strike",new Vector4(strike.y,inward,
                 Mathf.Clamp01(1-(clock-strikeTime)/.32f),0));
             float markerY=WallMarkerY(camera,game.OffsetMeters,markerSpacing);
