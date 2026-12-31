@@ -12,6 +12,10 @@ namespace BlazeRush.Gameplay
         public readonly Color Accent;
         public readonly Func<PanelText, (string name,string title)> Labels;
 
+        public AudioClip LoadCombo(int step) => Resources.Load<AudioClip>($"Combo/{Id}-{step}");
+        public AudioClip LoadWingRush() => Resources.Load<AudioClip>($"Wings/{Id}");
+        public AudioClip LoadNitro() => Resources.Load<AudioClip>($"Nitro/{Id}");
+
         internal RunnerEntry(RunnerId id,string prefab,Color32 accent,Func<PanelText,(string,string)> labels)
         {
             Id=id;

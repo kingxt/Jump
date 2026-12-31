@@ -42,7 +42,7 @@ namespace BlazeRush.Tests
             int echoes=0,perfects=0,wings=0;
             game.OnActionEvent+=(action,p,n)=>{
                 if(action==RunnerActionEvent.BounceGood && game.Echo.Returning) echoes++;
-                if(action==RunnerActionEvent.BouncePerfect) perfects++;
+                if(action==RunnerActionEvent.BouncePerfect) Assert.AreEqual(++perfects,n);
                 if(action==RunnerActionEvent.JetWingTriggered) wings++;
             };
             foreach(var lesson in new[]{PracticeLesson.Catch, PracticeLesson.Short,

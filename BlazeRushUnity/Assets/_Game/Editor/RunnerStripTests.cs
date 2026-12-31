@@ -9,6 +9,33 @@ namespace BlazeRush.Tests
     public class RunnerStripTests
     {
         [Test]
+        public void EveryRunnerHasThreeDistinctPreloadedComboImpacts()
+        {
+            var clips=new System.Collections.Generic.HashSet<AudioClip>();
+            for(int i=0;i<RunnerRoster.Count;i++)
+            {
+                var entry=RunnerRoster.At(i);
+                for(int step=1;step<=3;step++)
+                {
+                    var clip=entry.LoadCombo(step);
+                    Assert.IsNotNull(clip,$"{entry.Id} step {step}");
+                    Assert.IsTrue(clips.Add(clip),clip.name);
+                    Assert.IsTrue(clip.preloadAudioData,clip.name);
+                    Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType);
+                    Assert.AreEqual(1,clip.channels);
+                    Assert.That(clip.length,Is.InRange(.1f,.4f));
+                    var pcm=new float[clip.samples];
+                    Assert.IsTrue(clip.GetData(pcm,0),clip.name);
+                    Assert.Less(Mathf.Abs(pcm[0]),.001f);
+                    Assert.Less(Mathf.Abs(pcm[pcm.Length-1]),.001f);
+                    float peak=0;
+                    foreach(float sample in pcm) peak=Mathf.Max(peak,Mathf.Abs(sample));
+                    Assert.That(peak,Is.InRange(.35f,.9f),clip.name);
+                }
+            }
+        }
+
+        [Test]
         public void EverySavedIdHasOneLocalizedCardAndModel()
         {
             Assert.AreEqual(Enum.GetValues(typeof(RunnerId)).Length,RunnerRoster.Count);

@@ -37,10 +37,14 @@
 一轮 60 秒，128 BPM，4/4 拍，共 32 小节。开头用拨弦短句和低鼓呼应弹索起跳，中段留出空间，后半段加密打击乐，再回到第一拍。
 
 - 主菜单和暂停页右上角的音符按钮可以单独开关音乐，设置保存在本机。金币、弹索和碎岩音效独立播放。
+- [角色连击试听](Docs/Combo.wav) 每两秒换一位角色，依次为凯恩的火焰掠过、弥音的声呐回响、朔的金属破风声、咚咚的弹鼓和灯里的玻璃风铃与水滴。每组按 1、2、3 次完美接弹的顺序播放。游戏内第三次同时触发展翼。普通接弹、回声弹索的自动回弹和氮气冲刺不会播放角色连击音效。
+- 新角色在 [Combo](Assets/_Game/Resources/Combo) 中按 `角色枚举名-1.wav` 到 `角色枚举名-3.wav` 添加三段单声道短音效。现有音效由[离线合成脚本](Tools/render_combo.py)生成，音频文件随工程提供，正常构建无需运行脚本。
 - [按钮点击音](Assets/_Game/Resources/ButtonClick.wav) 为 82 毫秒的单声道短音。界面按钮通过 [ClickArea](Assets/_Game/Gameplay/ClimbHud.cs) 在有效松手时播放一次，滑出取消和禁用项保持安静。点击音使用独立音源，关闭配乐后仍能听到。
 - 菜单里音乐较轻，开局后逐渐打开高频。冲刺时略微提高音乐音量，重要提示响起时暂时压低。暂停会保留播放位置，再来一局时沿用同一段音乐。
 - [游戏音频](Assets/_Game/Resources/MagmaRise.ogg) 为 48 kHz 立体声，Unity 使用压缩内存模式。[播放与混音](Assets/_Game/Gameplay/ClimbMusic.cs) 由 ClimbSession 控制。试听文件和无损母带位于本机 Docs/Music，已从 Git 排除。
-- [氮气点火与喷射](Assets/_Game/Resources/NitroJet.wav) 持续 2.5 秒，[翼装展开与破风](Assets/_Game/Resources/WingRush.wav) 持续 1.8 秒。两种冲刺共用独立音源，吃金币和碎岩时音高不变。暂停和倒计时期间保留播放位置，结束或放弃本局时停止。
+- 满能量氮气冲刺按实际出场角色播放 [Nitro](Assets/_Game/Resources/Nitro) 中的 `角色枚举名.wav`。五位角色均使用第二版 2.5 秒立体声混音，已包含人声、点火和破风声。仅在缺少专属音效时使用[通用喷射声](Assets/_Game/Resources/NitroJet.wav)。
+- 连续三次完美接弹会触发[角色专属展翼声](Assets/_Game/Resources/Wings)，每段 1.8 秒。按 `角色枚举名.wav` 放入短喊和破风声，第三次接弹的打击声由游戏单独播放。缺少专属文件时使用[通用展翼声](Assets/_Game/Resources/WingRush.wav)。
+- 展翼和氮气均使用 48 kHz 立体声，按实际出场角色在开局时预载。两种冲刺共用独立音源，吃金币和碎岩时音高不变。暂停和倒计时期间保留播放位置，结束或放弃本局时停止。
 
 ## 闪电金币与氮气
 

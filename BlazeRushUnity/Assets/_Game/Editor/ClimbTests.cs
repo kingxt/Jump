@@ -9,6 +9,30 @@ namespace BlazeRush.Tests
 {
     public class ClimbTests : Phase1PhysicsVerificationTests
     {
+        [Test]
+        public void EachRunnerHasDistinctFullLengthWingAndNitroMixes()
+        {
+            var settings=ConfigLoader.Load().physicsConstants;
+            var clips=new System.Collections.Generic.HashSet<AudioClip>();
+            void CheckMix(AudioClip clip,string path,float duration)
+            {
+                Assert.IsNotNull(clip,path);
+                Assert.AreSame(Resources.Load<AudioClip>(path),clip,path);
+                Assert.IsTrue(clips.Add(clip),path);
+                Assert.AreEqual(duration,clip.length,.002f,path);
+                Assert.AreEqual(2,clip.channels,path);
+                Assert.AreEqual(48000,clip.frequency,path);
+                Assert.IsTrue(clip.preloadAudioData,path);
+                Assert.AreEqual(AudioClipLoadType.DecompressOnLoad,clip.loadType,path);
+            }
+            for(int i=0;i<Gameplay.RunnerRoster.Count;i++)
+            {
+                var runner=Gameplay.RunnerRoster.At(i);
+                CheckMix(runner.LoadWingRush(),$"Wings/{runner.Id}",settings.jetWingSupernovaDurationSec);
+                CheckMix(runner.LoadNitro(),$"Nitro/{runner.Id}",settings.overdriveDurationSec);
+            }
+        }
+
         [TestCase("NitroJet")]
         [TestCase("WingRush")]
         public void RushAudioMatchesConfiguredDuration(string name)

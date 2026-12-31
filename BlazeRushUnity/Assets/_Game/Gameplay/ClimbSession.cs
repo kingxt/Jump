@@ -57,6 +57,8 @@ namespace BlazeRush.Gameplay
         private AudioSource _rushSource;
         private AudioClip _nitroJet, _wingRush;
         private bool _rushPaused;
+        private RunnerId? audioRunner;
+        private readonly AudioClip[] comboClips=new AudioClip[3];
         private static readonly int[] ComboSemitones = { 0,4,7,12 };
 
         private void Awake()
@@ -366,8 +368,6 @@ namespace BlazeRush.Gameplay
             _rushSource.playOnAwake=false;
             _rushSource.loop=false;
             _rushSource.spatialBlend=0;
-            _nitroJet=Resources.Load<AudioClip>("NitroJet");
-            _wingRush=Resources.Load<AudioClip>("WingRush");
 
             // Generate a punchy 140ms synth pluck clip at C4 (261.63 Hz) in memory (zero external wav needed!)
             int sampleRate = 44100;
@@ -433,6 +433,7 @@ namespace BlazeRush.Gameplay
         private void StartRun(LevelConfig level=null, bool tutorial=false, bool checkpoint=false)
         {
             RestoreRunner();
+            PrepareRunnerAudio(_kaneView.Current);
             iOSHapticsBridge.Prepare();
             rescueSlow=0;
             traversalZoom=0;
@@ -1005,8 +1006,7 @@ namespace BlazeRush.Gameplay
                 case RunnerActionEvent.BouncePerfect:
                     _shakeTimer = 0.12f;
                     _shakeIntensity = 0.10f;
-                    int idx = Mathf.Clamp(param, 1, 3);
-                    PlayChordTone(ComboSemitones[idx], 0.95f);
+                    PlayCombo(param);
                     iOSHapticsBridge.Play(HapticPreset.PerfectArmorSmash);
                     _bannerPopup = "PERFECT   " + param + " / 3";
                     _bannerTimer = 1.0f;
@@ -1110,6 +1110,35 @@ namespace BlazeRush.Gameplay
                     PlayChordTone(12, 1.0f);
                     break;
             }
+        }
+
+        // Load after restoring the playable runner, never from a locked preview.
+        private void PrepareRunnerAudio(RunnerId runner)
+        {
+            if(audioRunner==runner) return;
+            var entry=RunnerRoster.At(RunnerRoster.IndexOf(runner));
+            for(int i=0;i<comboClips.Length;i++) comboClips[i]=entry.LoadCombo(i+1);
+            // The wing mix leaves the third Perfect impact to PlayCombo.
+            _wingRush=entry.LoadWingRush();
+            if(!_wingRush) _wingRush=Resources.Load<AudioClip>("WingRush");
+            _nitroJet=entry.LoadNitro();
+            if(!_nitroJet) _nitroJet=Resources.Load<AudioClip>("NitroJet");
+            audioRunner=runner;
+        }
+
+        private void PlayCombo(int step)
+        {
+            step=Mathf.Clamp(step,1,comboClips.Length);
+            var clip=comboClips[step-1];
+            if(!clip)
+            {
+                PlayChordTone(ComboSemitones[step],.95f);
+                return;
+            }
+            // Use the fixed-pitch source so pickups cannot bend the tail. The
+            // third impact shares its frame with the separate wing rush.
+            musicDuck=.24f;
+            wallAudio.PlayOneShot(clip,step==3 ? .5f : .56f);
         }
 
         private void PlayRush(AudioClip clip,float seconds)
