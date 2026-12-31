@@ -697,39 +697,28 @@ namespace BlazeRush.Gameplay
                 band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
         }
 
-        private static bool ReadPointer(out Vector2 screenPos,out bool pressed,out bool held,out bool released)
+        private static bool ReadPointer(out Vector2 screenPos,out Vector2 startPos,out bool pressed,out bool held,out bool released)
         {
             pressed = false;
             held = false;
             released = false;
-            screenPos = Vector2.zero;
+            startPos = screenPos = Vector2.zero;
 
 #if ENABLE_INPUT_SYSTEM
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
+            var touch=Touchscreen.current?.primaryTouch;
+            if (touch != null && touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
                 return false;
-#if UNITY_ANDROID && !UNITY_EDITOR
-            if (Touchscreen.current != null && (Touchscreen.current.primaryTouch.press.isPressed || AndroidPlatform.TouchReleased))
+            if (touch != null && (touch.press.isPressed || PrimaryTouchInput.Released))
             {
-                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
-                pressed = AndroidPlatform.TouchPressed;
-                held = Touchscreen.current.primaryTouch.press.isPressed;
-                released = AndroidPlatform.TouchReleased;
+                // A fast swipe can also begin and end in one frame.
+                startPos = touch.startPosition.ReadValue();
+                screenPos = touch.position.ReadValue();
+                pressed = PrimaryTouchInput.Pressed;
+                held = touch.press.isPressed;
+                released = !held && PrimaryTouchInput.Released;
+                return true;
             }
-#else
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
-            {
-                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
-                pressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
-                held = true;
-            }
-            else if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasReleasedThisFrame)
-            {
-                screenPos = Touchscreen.current.primaryTouch.position.ReadValue();
-                pressed = Touchscreen.current.primaryTouch.press.wasPressedThisFrame;
-                released = true;
-            }
-#endif
-            else if (Mouse.current != null)
+            if (Mouse.current != null)
             {
                 screenPos = Mouse.current.position.ReadValue();
                 pressed = Mouse.current.leftButton.wasPressedThisFrame;
@@ -742,6 +731,7 @@ namespace BlazeRush.Gameplay
             held = Input.GetMouseButton(0);
             released = Input.GetMouseButtonUp(0);
 #endif
+            startPos = screenPos;
             return true;
         }
 
@@ -754,15 +744,15 @@ namespace BlazeRush.Gameplay
                 return;
             }
 
-            if(!ReadPointer(out var screenPos,out bool pressed,out bool held,out bool released))
+            if(!ReadPointer(out var screenPos,out var startPos,out bool pressed,out bool held,out bool released))
             {
                 if (_engine.WaitingForStroke) _engine.ClearCord();
                 _isDragging = false;
                 boostTap = default;
                 return;
             }
-            Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
-            if (pressed && ((practice && SkipRect.Contains(gui)) || PauseRect.Contains(gui) || !_mainCam.pixelRect.Contains(screenPos)))
+            Vector2 startGui = new Vector2(startPos.x, Screen.height-startPos.y);
+            if (pressed && ((practice && SkipRect.Contains(startGui)) || PauseRect.Contains(startGui) || !_mainCam.pixelRect.Contains(startPos)))
             {
                 boostTap=default;
                 return;
@@ -779,9 +769,9 @@ namespace BlazeRush.Gameplay
                 // Only a fresh press can leave the wall. Finishing the stroke
                 // that launched us must never count as a jump or a nitro tap.
                 if(_engine.TryWallJump()) return;
-                if(!practice && _engine.CanBoost) boostTap.Begin(screenPos/U,Time.unscaledTime,OnBoostMeter(gui));
+                if(!practice && _engine.CanBoost) boostTap.Begin(startPos/U,Time.unscaledTime,OnBoostMeter(startGui));
                 _isDragging=true;
-                dragStart=dragTip=screenPos;
+                dragStart=dragTip=startPos;
                 drewValid=limitTick=false;
             }
             if (_isDragging && (held || released))
@@ -794,6 +784,7 @@ namespace BlazeRush.Gameplay
                     _isDragging=false;
                     return;
                 }
+                Vector2 gui = new Vector2(screenPos.x, Screen.height-screenPos.y);
                 if(boostTap.Sample(screenPos/U,Time.unscaledTime,released,released && OnBoostMeter(gui)) && _engine.TryTriggerOverdrive())
                 {
                     _isDragging=false;

@@ -27,7 +27,7 @@ namespace BlazeRush.Gameplay
 
         private void UpdateRunnerStrip(float dt)
         {
-            if(U<=0 || !ReadPointer(out Vector2 screen,out bool pressed,out bool held,out bool released))
+            if(U<=0 || !ReadPointer(out Vector2 screen,out _,out bool pressed,out bool held,out bool released))
             {
                 runnerStrip.Cancel();
                 return;

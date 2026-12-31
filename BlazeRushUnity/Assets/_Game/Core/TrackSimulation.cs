@@ -9,12 +9,10 @@ namespace BlazeRush.Core
         public int PeakMeters { get; private set; }
         public int OffsetMeters { get; private set; }
         public int CordLimit => Endless ? ClimbRoute.CordLimit(PeakMeters) : (int)Level.maxCordLengthU;
-        // Keep the full meter lit while the spring is compressing.
-        public bool BoostReady => State == RunState.Playing && !IsInvincibleRush &&
-            OverdriveGauge >= 100 && !_requiresCatch;
+        // A saved charge is available as soon as the wing rush ends.
+        public bool BoostReady => State == RunState.Playing && !IsInvincibleRush && OverdriveGauge >= 100;
         public bool CanBoost => BoostReady && !OnCord && !WallRunning && !Vortex.Orbiting;
         public bool CheckpointReached { get; private set; }
-        private bool _requiresCatch;
         private const int FirstGateU = 3500, GateSpacingU = 1000;
         private int _nextCluster, _nextPlate;
         private const int TrailSpacingU = 400, CoinSpacingU = 38, RivetClearanceU = 56;

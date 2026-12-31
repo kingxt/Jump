@@ -258,7 +258,7 @@
 - 在角色下方拖动鼠标或手指画线。短线弹得更高，压低右端向右弹，压低左端向左弹。每条线只接一次，连续三次落在金色中心才会自动展开翼装。落在两侧青色区域依然能弹起，连击归零。
 - 金色区沿弹索量取，从中点向两边各延伸线长的 8%，每侧最短 5、最长 10 个逻辑单位。画线时计算一次，显示和碰撞共用这个宽度。短线仍有可瞄准的中心，拉长弹索主要增加普通接弹范围。
 - [弹索演示，原速和四倍慢放](Docs/ElasticBand.mp4)。触点出现后横划至两端成形，松手即可。踩上去后不用再按，凯恩会屈膝压低弹索，随后自动弹起。靠近端点时压得浅，长索压得更深，短索回弹更快。弹出后残留的振动没有碰撞，不会阻挡下一次划线。
-- 氮气满后连续轻点两次游戏区，或轻点左上角氮气槽。无尽冲刺期间暂停充能，结束后先手动接弹一次才可再用氮气。轻点右下角暂停键后，可以关闭目标提示或放弃本局。
+- 氮气满后连续轻点两次游戏区，或轻点左上角氮气槽。冲刺期间暂停充能。翼装结束后若氮气已满，上升或下落时都能直接冲刺，无需再接弹索。轻点右下角暂停键后，可以关闭目标提示或放弃本局。
 - 主场景的 Level01SessionController 已绑定 KaneFireSwallow。默认启动 ClimbSession，勾选 Preview Level Only 可预览旧版第一关。角色位移由物理驱动，骨骼由 [FireSwallowMotion](Assets/_Game/Gameplay/FireSwallowMotion.cs) 驱动。替换为外部 Humanoid 时，保持模型原点在角色中心，Animator 沿用 IsFalling、SpeedY、FlipGood、SpinPerfect、WallKick、IsJetWing。
 - 无尽模式使用 [ClimbRoute](Assets/_Game/Core/ClimbRoute.cs) 与 [TrackSimulation](Assets/_Game/Core/TrackSimulation.cs)，循环复用场景中的金币与机关。赛道版本决定本地记录键，更新赛道时沿用原有的 Game Center 排行榜 ID。
 - 冒险读取 [24 关配置](Assets/_Game/Resources/level_config.json)。依次解锁关卡，第 9 关起支持中继重试。现阶段多种机关共用移动开口、挡板和破障逻辑，专属 Boss、完整角色养成、广告和商店尚未完成。

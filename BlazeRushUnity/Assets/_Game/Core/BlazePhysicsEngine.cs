@@ -190,7 +190,7 @@ namespace BlazeRush.Core
             ReviveUsed = false;
             reviveTicks = 0;
             OffsetMeters = PeakMeters = 0;
-            CheckpointReached = _requiresCatch = false;
+            CheckpointReached = false;
             State = RunState.Playing;
             ElapsedSec = 0f;
 
@@ -395,7 +395,6 @@ namespace BlazeRush.Core
 
             OverdriveGauge = 0f;
             OverdriveTimer = Consts.overdriveDurationSec;
-            _requiresCatch = Endless;
             ClearCord();
             chargedTarget = null;
             VelU = new Vector2(VelU.x * 0.25f, Consts.overdriveSpeedU);
@@ -676,7 +675,6 @@ namespace BlazeRush.Core
             // Consume active cord upon bounce
             PlasmaCordSegment cord = ActiveCord;
             ActiveCord.IsActive = false;
-            _requiresCatch = false;
 
             float kLen = 1.00f + Consts.shortLineMaxBonus * (Consts.defaultMaxCordLengthU - cord.LengthU)
                          / Mathf.Max(1f, Consts.defaultMaxCordLengthU - Consts.minCordLengthU);
@@ -713,7 +711,6 @@ namespace BlazeRush.Core
                 {
                     RocketStack = 0;
                     JetWingTimer = Consts.jetWingSupernovaDurationSec;
-                    _requiresCatch = Endless;
                     vyOut = Consts.jetWingSupernovaSpeedU;
                     OnActionEvent?.Invoke(RunnerActionEvent.JetWingTriggered, hit.HitPointU, TotalPerfectCombo);
                 }

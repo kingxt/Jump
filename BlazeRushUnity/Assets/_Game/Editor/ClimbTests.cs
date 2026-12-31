@@ -4,6 +4,11 @@ using BlazeRush.Core;
 using BlazeRush.Configs;
 using UnityEngine;
 using NUnit.Framework;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+#endif
 
 namespace BlazeRush.Tests
 {
@@ -509,6 +514,68 @@ namespace BlazeRush.Tests
             Assert.IsTrue(tap.Sample(p,.37f,true,true));
         }
 
+#if ENABLE_INPUT_SYSTEM
+        [Test]
+        public void FastDoubleTapDuringFreeFallBoostsButFastSwipeDoesNot()
+        {
+            var game=Start();
+            for(int i=0;i<50;i++) game.Crystals.Add(new FlameCrystalItem { PosU=game.PosU });
+            for(int i=0;i<180 && game.VelU.y>=0;i++) game.StepFixed();
+            Assert.Less(game.VelU.y,0);
+            Assert.IsTrue(game.CanBoost);
+
+            var host=new GameObject("Nitro input test");
+            var screen=InputSystem.AddDevice<Touchscreen>();
+            var original=InputSystem.settings;
+            var settings=UnityEngine.Object.Instantiate(original);
+            try
+            {
+                // Editor-only updates process touch positions but skip actions.
+                settings.SetInternalFeatureFlag("RUN_PLAYER_UPDATES_IN_EDIT_MODE",true);
+                InputSystem.settings=settings;
+                Gameplay.PrimaryTouchInput.Enable();
+                var session=host.AddComponent<Gameplay.ClimbSession>();
+                var camera=host.AddComponent<Camera>();
+                camera.orthographic=true;
+                camera.orthographicSize=6.4f;
+                camera.transform.position=Vector3.back*13;
+                camera.pixelRect=new Rect(0,0,360,640);
+                const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+                var type=session.GetType();
+                type.GetField("_engine",flags).SetValue(session,game);
+                type.GetField("_mainCam",flags).SetValue(session,camera);
+                type.GetField("U",flags).SetValue(session,1f);
+                var handle=type.GetMethod("HandlePointerInput",flags);
+                var point=new Vector2(180,320);
+                void Flick(int id,Vector2 start)
+                {
+                    InputSystem.QueueStateEvent(screen,new TouchState { touchId=id,phase=TouchPhase.Began,position=start });
+                    InputSystem.QueueStateEvent(screen,new TouchState { touchId=id,phase=TouchPhase.Ended,position=point });
+                    InputSystem.Update();
+                    handle.Invoke(session,null);
+                }
+                Flick(1,point);
+                Flick(2,point-Vector2.right*80);
+                Assert.IsTrue(game.ActiveCord.IsActive);
+                Flick(3,point);
+                Assert.IsFalse(game.IsInvincibleRush);
+                Flick(4,point);
+                Assert.Greater(game.OverdriveTimer,0);
+                Assert.Greater(game.VelU.y,0);
+                Assert.AreEqual(0,game.OverdriveGauge);
+                Assert.IsFalse(game.ActiveCord.IsActive);
+            }
+            finally
+            {
+                Gameplay.PrimaryTouchInput.Disable();
+                InputSystem.settings=original;
+                UnityEngine.Object.DestroyImmediate(settings);
+                InputSystem.RemoveDevice(screen);
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+#endif
+
         [Test]
         public void NearMissDoesNotMoveCoinOrAwardFuel()
         {
@@ -600,18 +667,27 @@ namespace BlazeRush.Tests
             Assert.IsTrue(game.CanBoost);
         }
 
-        [Test]
-        public void NoRefillDuringRushAndManualCatchRequired()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FullNitroWorksAfterWingsWithoutAnotherCatch(bool falling)
         {
             var game = Start();
-            for (int i=0; i<120*40 && !(game.IsInvincibleRush && game.OverdriveGauge >= 100); i++)
-                AutoPlay(game);
-            Assert.IsTrue(game.IsInvincibleRush);
+            for(int i=0;i<50;i++) game.Crystals.Add(new FlameCrystalItem { PosU=game.PosU });
+            for(int i=0;i<120*10 && !game.IsInvincibleRush;i++) AutoPlay(game);
+            Assert.Greater(game.JetWingTimer,0);
+            Assert.AreEqual(100,game.OverdriveGauge);
             Assert.IsFalse(game.TryTriggerOverdrive());
-            while (game.IsInvincibleRush) game.StepFixed();
-            Assert.IsFalse(game.TryTriggerOverdrive());
-            for(int i=0;i<240 && !game.CanBoost;i++) AutoPlay(game);
+            for(int i=0;i<360 && game.IsInvincibleRush;i++) game.StepFixed();
+            if(falling)
+            {
+                for(int i=0;i<120 && game.VelU.y>=0;i++) game.StepFixed();
+                Assert.Less(game.VelU.y,0);
+            }
+            else Assert.Greater(game.VelU.y,0);
+            Assert.AreEqual(100,game.OverdriveGauge);
+            Assert.IsTrue(game.CanBoost);
             Assert.IsTrue(game.TryTriggerOverdrive());
+            Assert.AreEqual(game.Consts.overdriveSpeedU,game.VelU.y);
             for(int i=0;i<290;i++) game.StepFixed();
             Assert.AreEqual(0, game.OverdriveGauge);
         }

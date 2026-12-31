@@ -41,7 +41,6 @@ namespace BlazeRush.Core
             contact = default;
             ClearCord();
             chargedTarget = null;
-            _requiresCatch = false;
             VelU = Vector2.up * 1250;
         }
     }

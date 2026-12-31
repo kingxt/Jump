@@ -9,17 +9,6 @@ namespace BlazeRush
     internal static class AndroidPlatform
     {
 #if ENABLE_INPUT_SYSTEM
-        // Input System 1.8 button controls compare frame snapshots. Actions
-        // also record a press and release that arrive in the same update.
-        private static readonly InputAction Touch = new InputAction(type: InputActionType.Button,
-            binding: "<Touchscreen>/primaryTouch/press");
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void EnableInput() => Touch.Enable();
-
-        public static bool TouchPressed => Touch.WasPressedThisFrame();
-        public static bool TouchReleased => Touch.WasReleasedThisFrame();
-
         // Input System alone doesn't send pointer events to IMGUI. Use the
         // primary touch for both drawing and buttons, in the same pixel space.
         private static int consumedFrame = -1;
@@ -31,7 +20,7 @@ namespace BlazeRush
             var touch = Touchscreen.current?.primaryTouch;
             if (touch == null || touch.phase.ReadValue() == UnityEngine.InputSystem.TouchPhase.Canceled)
                 return false;
-            if (release ? !TouchReleased : !touch.press.isPressed)
+            if (release ? !Gameplay.PrimaryTouchInput.Released : !touch.press.isPressed)
                 return false;
 
             var start = touch.startPosition.ReadValue();
