@@ -266,6 +266,7 @@ for s,side in [(-1,'R'),(1,'L')]:
     arm=bone('UpperArm'+side,spine,17*s,44.3,0)
     elbow=bone('Forearm'+side,arm,19.2*s,23,0)
     hand=bone('Hand'+side,elbow,20.5*s,5,0)
+    if s<0: sword_hand=hand
     def sleeve(p,i):return (arm,elbow,np.clip((28-p[1])/10,0,1))
     def limb(col,rows,b=None,n=14):
         body(col,[(y,w,d,z,x*s) for y,x,w,d,z in rows],n,b)
@@ -321,6 +322,22 @@ for s,side in [(-1,'R'),(1,'L')]:
 B=hips
 body(pants,[(-6,6.9,5.4),(-2,11.34,8.07),(1,13.55,9.33),(7,13.21,8.71)],22)
 body(navy,[(5.16,13.8,9),(6.25,14.16,9.45),(9.5,13.43,8.88),(10,13.22,8.71)],24)
+
+# Short blade through the closed right fist, pointing along local -Z.
+# Keep the grip, crescent guard and bevel on the existing hand bone.
+def dagger(c,rows,n=12):
+    loft([(np.array([-20.1,y-2,-length]),np.array([w,0,0]),np.array([0,h,0]))
+          for length,y,w,h in rows],c,n,sword_hand)
+dagger(navy,[(-9,0,1.6,1.6),(8,0,1.6,1.6)])
+dagger(gold,[(-10,0,1.4,1.4),(-9,0,2.6,2.6),(-7,0,2.3,2.3)])
+dagger(cyan,[(-11,0,.2,.2),(-10,0,1.6,1.6),(-9.4,0,1.7,1.7)],6)
+dagger(gold,[(5,0,2,4),(6,0,2.6,7.4),(7.6,0,2.6,7.4),(8,0,2,4)])
+dagger(jade,[(7.8,0,2.3,4.7),(10,0,2,4.3),(11,0,1.6,3.4)],8)
+edge=(207,255,252,155)
+steel=(86,160,193,56)
+dagger(lambda p,j,i: [steel,cyan,edge,cyan,steel,'394874',edge,'394874'][i],
+       [(10,0,1.6,3.9),(14,0,1.6,4.6),(40,.3,1.15,3.6),(48,.9,.8,2.9),(58,3,.04,.05)],8)
+
 def geometry():
     pos=np.array(V,dtype=float)*.006
     idx=np.array(F)

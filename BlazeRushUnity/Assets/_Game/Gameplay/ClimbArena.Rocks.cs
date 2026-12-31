@@ -5,6 +5,50 @@ namespace BlazeRush.Gameplay
 {
     public sealed partial class ClimbArena
     {
+        public readonly struct BladeArc
+        {
+            public readonly Vector2 center, radius;
+            public readonly float sweep, fade;
+
+            public BladeArc(Vector3 shoulder,Vector3 tip,float cut,float fade)
+            {
+                center=Configs.ConfigLoader.WorldToLogical(shoulder);
+                radius=Configs.ConfigLoader.WorldToLogical(tip)-center;
+                sweep=Mathf.Min(2.3f,cut*3.35f);
+                this.fade=fade;
+            }
+        }
+
+        // Taper the jade afterimage from the actual blade tip. Draw in the
+        // arena mesh so even back-to-back cuts need no new objects or materials.
+        void DrawSlash(BladeArc arc)
+        {
+            z=-48;
+            const int segments=18;
+            for(int i=0;i<=segments;i++)
+            {
+                float t=(float)i/segments;
+                float angle=t*arc.sweep;
+                var r=arc.radius;
+                var ray=r*Mathf.Cos(angle)+new Vector2(-r.y,r.x)*Mathf.Sin(angle);
+                var edge=arc.center+ray;
+                float width=Mathf.Sin(t*Mathf.PI)*arc.fade;
+                var glint=edge-ray*(.072f*width);
+                var inner=edge-ray*(.42f*width);
+                byte alpha=(byte)(250*arc.fade*(1-t*t));
+                int k=points.Count;
+                V(edge.x,edge.y,0xf3fff5,alpha);
+                V(glint.x,glint.y,0x65ffdb,alpha);
+                V(inner.x,inner.y,0x00d996,0);
+                if(i==0) continue;
+                for(int j=k;j<k+2;j++)
+                {
+                    indices.Add(j-3); indices.Add(j); indices.Add(j+1);
+                    indices.Add(j-3); indices.Add(j+1); indices.Add(j-2);
+                }
+            }
+        }
+
         // Neighbouring pieces share a broken cut. The same pieces become
         // falling debris after the final hit. No physics bodies are spawned.
         struct Cut

@@ -63,6 +63,7 @@ namespace BlazeRush.Gameplay
         // The bundled skins have one renderer on the root. External FBX rigs
         // keep their original layers and use the main camera as before.
         internal GameObject PreviewModel => motion != null ? model : null;
+        public ClimbArena.BladeArc Slash => motion?.Slash ?? default;
 
         public void Preview(Vector3 worldPos, float dt)
         {

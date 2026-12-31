@@ -7,6 +7,73 @@ namespace BlazeRush.Tests
 {
     public class FireSwallowTests
     {
+        [TestCase(RunnerActionEvent.BrittleRockBlocked)]
+        [TestCase(RunnerActionEvent.BrittleRockSmashed)]
+        [TestCase(RunnerActionEvent.BoulderHit)]
+        [TestCase(RunnerActionEvent.BoulderSmashed)]
+        [TestCase(RunnerActionEvent.HammerHit)]
+        [TestCase(RunnerActionEvent.HammerSmashed)]
+        [TestCase(RunnerActionEvent.CrystalHit)]
+        [TestCase(RunnerActionEvent.CrystalShattered)]
+        public void SakuSweepsBladeAcrossObstacleAndRecovers(RunnerActionEvent impact)
+        {
+            var host=new GameObject("Moon Crow cut");
+            try
+            {
+                var view=host.AddComponent<KaneRunnerView>();
+                view.SelectRunner(RunnerId.Saku);
+                var skin=host.GetComponentInChildren<SkinnedMeshRenderer>();
+                var hand=System.Array.Find(skin.bones,b=>b.name=="HandR");
+                void Frame(float dt)=>view.SyncFrame(Vector3.zero,Vector2.up*810,false,false,dt);
+                Frame(.02f);
+                var rest=hand.localRotation;
+                view.TriggerAction(impact);
+                Frame(.05f);
+                Assert.Greater(view.Slash.fade,.9f);
+                Assert.Less(view.Slash.radius.x,0);
+                var start=hand.rotation;
+                Frame(0);
+                Assert.AreEqual(start,hand.rotation);
+                Frame(.055f);
+                Assert.Greater(view.Slash.radius.x,0);
+                Assert.Greater(Quaternion.Angle(start,hand.rotation),90);
+                Frame(.4f);
+                Assert.Zero(view.Slash.fade);
+                Assert.Less(Quaternion.Angle(rest,hand.localRotation),.1f);
+                view.TriggerAction(impact);
+                Frame(.06f);
+                Assert.Greater(view.Slash.fade,0);
+                view.ResetPose();
+                Assert.Zero(view.Slash.fade);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
+        [Test]
+        public void BladeIgnoresWarningsAndDoesNotFollowRunnerSwitch()
+        {
+            var host=new GameObject("Moon Crow warnings");
+            try
+            {
+                var view=host.AddComponent<KaneRunnerView>();
+                void Check(RunnerActionEvent action)
+                {
+                    view.TriggerAction(action);
+                    view.SyncFrame(Vector3.zero,Vector2.up*810,false,false,.06f);
+                    Assert.Zero(view.Slash.fade);
+                }
+                view.SelectRunner(RunnerId.Saku);
+                Check(RunnerActionEvent.BoulderWarning);
+                Check(RunnerActionEvent.HammerWallImpact);
+                Check(RunnerActionEvent.CrystalBurst);
+                Check(RunnerActionEvent.BouncePerfect);
+                view.SelectRunner(RunnerId.Mio);
+                Check(RunnerActionEvent.BrittleRockSmashed);
+                Check(RunnerActionEvent.BoulderHit);
+            }
+            finally { Object.DestroyImmediate(host); }
+        }
+
         [Test]
         public void AkariLanternFollowsPerfectStepsWithoutCountingNitro()
         {

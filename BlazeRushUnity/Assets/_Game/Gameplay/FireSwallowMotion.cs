@@ -20,6 +20,8 @@ namespace BlazeRush.Gameplay
         RunnerActionEvent trick;
         Quaternion transitionFrom;
         float time, elapsed, duration, heading, sail, descent, air, offset, lift;
+        float slashAge;
+        public ClimbArena.BladeArc Slash { get; private set; }
         bool fresh, lastShowcase, previewing;
 
         sealed class Side
@@ -97,6 +99,8 @@ namespace BlazeRush.Gameplay
             if(lamps!=null) SetLights(0);
             if(sealFingers) sealFingers.localRotation=Quaternion.Euler(0,0,-68);
             trick=RunnerActionEvent.None;
+            slashAge=-1;
+            Slash=default;
             time=elapsed=duration=sail=descent=offset=lift=0;
             heading=1;
             air=-1;
@@ -106,6 +110,14 @@ namespace BlazeRush.Gameplay
 
         public void Trigger(RunnerActionEvent action)
         {
+            // The sword has its own clock so a strike can overlap a flip or recoil.
+            if(runner==RunnerId.Saku && action is RunnerActionEvent.BrittleRockBlocked
+                or RunnerActionEvent.BrittleRockSmashed or RunnerActionEvent.HammerHit
+                or RunnerActionEvent.HammerSmashed or RunnerActionEvent.BoulderHit
+                or RunnerActionEvent.BoulderSmashed or RunnerActionEvent.CrystalHit
+                or RunnerActionEvent.CrystalShattered)
+                slashAge=0;
+
             switch(action)
             {
                 case RunnerActionEvent.WallRunStarted:
@@ -120,7 +132,12 @@ namespace BlazeRush.Gameplay
                     transitionFrom=hips.localRotation;
                     duration=.12f;
                     break;
-                case RunnerActionEvent.HammerHit: duration=.36f; break;
+                case RunnerActionEvent.CrystalHit:
+                case RunnerActionEvent.BoulderHit:
+                case RunnerActionEvent.HammerHit:
+                    action=RunnerActionEvent.HammerHit;
+                    duration=.36f;
+                    break;
                 case RunnerActionEvent.BounceGood: duration=.53f; break;
                 case RunnerActionEvent.BouncePerfect: duration=.61f; break;
                 case RunnerActionEvent.WallKickLeft:
@@ -219,7 +236,8 @@ namespace BlazeRush.Gameplay
                 float lift=i==1 ? listen : 0;
                 limb.arm.localRotation=Quaternion.Euler(10+lift*101,0,s*(14+wave*2+lift*37));
                 limb.elbow.localRotation=Quaternion.Euler(12+lift*112,0,-s*(5+lift*19));
-                limb.wrist.localRotation=Quaternion.identity;
+                limb.wrist.localRotation=runner==RunnerId.Saku && i==0
+                    ? Quaternion.Euler(-38,44,0) : Quaternion.identity;
                 if(i==1 && seal>0)
                 {
                     Rotate(limb.arm,87,0,7,seal);
@@ -360,12 +378,37 @@ namespace BlazeRush.Gameplay
             fresh=false;
         }
 
+        void SlashBlade(float dt)
+        {
+            slashAge+=dt;
+            float cut=Ease(.012f,.126f,slashAge);
+            float weight=Ease(0,.032f,slashAge)*(1-Ease(.125f,.208f,slashAge));
+            if(weight<=0) { slashAge=-1; return; }
+
+            // Sweep across the screen even when the hips are spinning. The edge
+            // passes overhead during hit stop, then the elbow leads the recovery.
+            var limb=sides[0];
+            var blade=skin.transform.rotation*Quaternion.AngleAxis(182-192*cut,Vector3.forward)
+                *Quaternion.Euler(0,-90,180);
+            limb.arm.rotation=Quaternion.Slerp(limb.arm.rotation,blade*Quaternion.Euler(26,0,38),weight);
+            Rotate(limb.elbow,28,0,0,weight);
+            limb.wrist.rotation=Quaternion.Slerp(limb.wrist.rotation,blade,weight);
+
+            float fade=Ease(.022f,.048f,slashAge)*(1-Ease(.11f,.165f,slashAge));
+            if(fade<=0) return;
+            // Local tip relative to HandR in MoonCrow/sculpt.py.
+            var tip=limb.wrist.TransformPoint(.0024f,-.024f,-.348f);
+            Slash=new ClimbArena.BladeArc(limb.arm.position,tip,cut,fade);
+        }
+
         public void Sample(Vector2 velocity,bool armor,bool flying,float dt,bool showcase,bool onCord,float load,
             int wallInward=0,float wallDistance=0,int jetInward=0,GravityVortex vortex=null,int rocketStack=0,bool jetWing=false)
         {
             if (previewing || lastShowcase!=showcase) Reset();
             lastShowcase=showcase;
             if (!fresh && dt<=0) return;
+            Slash=default;
+            if(showcase || onCord || wallInward!=0 || (vortex!=null && vortex.Orbiting)) slashAge=-1;
             float follow=fresh?1:1-Mathf.Exp(-21*dt);
             // Third perfect clears RocketStack in the same physics step.
             // Nitro shares the rush pose, but does not charge the lantern.
@@ -497,7 +540,9 @@ namespace BlazeRush.Gameplay
                 }
                 Rotate(limb.arm,a,0,s*spread,follow);
                 Rotate(limb.elbow,elbow,0,-s*8,follow);
-                Rotate(limb.wrist,5,0,s*5,follow);
+                if(runner==RunnerId.Saku && i==0)
+                    Rotate(limb.wrist,-24-31*descent,showcase ? 96 : 44-86*descent,-8,follow);
+                else Rotate(limb.wrist,5,0,s*5,follow);
                 Rotate(limb.thigh,thigh,0,s*legOut,follow);
                 Rotate(limb.knee,knee,0,0,follow);
                 Rotate(limb.foot,foot,-s*7,0,follow);
@@ -520,6 +565,7 @@ namespace BlazeRush.Gameplay
                     Rotate(tails[i,j],0,sweep,pitch,follow);
                 }
             }
+            if(slashAge>=0) SlashBlade(dt);
             if(onCord)
             {
                 // Align the lowest shoe with the spring even as both knees compress.

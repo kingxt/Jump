@@ -694,7 +694,7 @@ namespace BlazeRush.Gameplay
                 _isDragging,start,tip);
             bool menuBackdrop=home || page==Page.Shop || page==Page.Menu;
             arena.Draw(_engine,cameraY,half,half*aspect,sceneClock,moving && _engine.WaitingForStroke,menuBackdrop,pos,
-                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf);
+                band.VisibleSpan,InLava ? lavaAge : -1,2*baseHalf,_kaneView.Slash);
         }
 
         private static bool ReadPointer(out Vector2 screenPos,out Vector2 startPos,out bool pressed,out bool held,out bool released)
@@ -935,9 +935,7 @@ namespace BlazeRush.Gameplay
                 }
                 return;
             }
-            // All airborne obstacle hits use the same recoil.
-            bool recoil=evt==RunnerActionEvent.CrystalHit || evt==RunnerActionEvent.BoulderHit;
-            _kaneView.TriggerAction(recoil ? RunnerActionEvent.HammerHit : evt);
+            _kaneView.TriggerAction(evt);
             if (evt==RunnerActionEvent.BounceGood || evt==RunnerActionEvent.BouncePerfect)
             {
                 band.Release(_engine);

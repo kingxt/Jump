@@ -162,7 +162,7 @@ namespace BlazeRush.Gameplay
         }
 
         public void Draw(BlazePhysicsEngine game,float cameraY,float halfHeight,float halfWidth,float time,bool guide,bool home,Vector2 runner,
-            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0)
+            ElasticBandView.Footprint span=default,float lavaAge=-1,float markerSpacing=0,BladeArc slash=default)
         {
             points.Clear();colors.Clear();indices.Clear();
             float lo=cameraY-halfHeight-80, hi=cameraY+halfHeight+80;
@@ -269,6 +269,7 @@ namespace BlazeRush.Gameplay
                 }
             }
             if(guide) DrawPracticeGuide(game,time);
+            if(!home && lavaAge<0 && slash.fade>0) DrawSlash(slash);
             mesh.Clear();
             mesh.SetVertices(points);mesh.SetColors(colors);
             mesh.subMeshCount=5;

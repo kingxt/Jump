@@ -24,6 +24,12 @@
 
 ## 游戏内效果
 
+[持刀挥斩](10_Saku_Blade.png) · [撞裂与击碎岩板的四分之一速演示](10_Saku_Blade.mp4)
+
+朔右手持短刃，左手保留结印。碰到横向岩板、落石、石锤或爆裂晶体时，他会自动向上挥刀，刀尖划出翡翠色弧光。穿过岩板缺口或只收到预警时不会出刀。短刃没有独立碰撞体，岩板仍按原有条件开裂或破碎。
+
+以下为加装短刃前的造型记录。
+
 [原稿与模型对照](05_Saku_Comparison.png) · [选角结印](06_Saku_Selection.png) · [全身](06_Saku_Full.png) · [英文选角](06_Saku_Selection_en.png) · [首页](07_Saku_Home.png) · [局内](08_Saku_Run.png) · [展翼](09_Saku_Wings.png) · [动作视频](09_Saku_Motion.mp4)
 
 三栏对照图从左到右为横版设定、Unity 正面、Unity 侧前方。截图由本机 Unity 独立播放器按 iPhone 默认画质档位渲染。选角卡使用 [3D 模型渲染的头像](../BlazeRushUnity/Assets/_Game/Resources/Panels/Portrait-Saku.png)，文字由中英文语言包提供。
@@ -36,7 +42,7 @@
 
 ## 模型维护
 
-[预制体](../BlazeRushUnity/Assets/_Game/Resources/SakuMoonCrow.prefab)共 23,611 个顶点、46,516 个三角面、31 根骨骼。除通用骨架之外，新增的 `SealFingers` 控制食指与中指。眉眼与面罩取自横版设定正脸，沿鼻梁与颧骨曲面映射到 128 × 128 贴图。UV0 第三维控制脸侧的混合权重。发束由两条独立曲线控制轮廓，配合深度、截面半径和顶点色塑造高马尾和刘海。
+[预制体](../BlazeRushUnity/Assets/_Game/Resources/SakuMoonCrow.prefab)共 23,801 个顶点、46,872 个三角面、31 根骨骼。短刃绑定到 `HandR`，调整刃长时需同步修改 `FireSwallowMotion.SlashBlade` 中的刀尖位置。`SealFingers` 控制左手食指与中指。眉眼与面罩取自横版设定正脸，沿鼻梁与颧骨曲面映射到 128 × 128 贴图。UV0 第三维控制脸侧的混合权重。发束由两条独立曲线控制轮廓，配合深度、截面半径和顶点色塑造高马尾和刘海。
 
 1. 在 Unity 6 工程副本中，将 `MoonCrow` 内两个 C# 文件复制到 `Assets/_Game/Editor`，把横版设定图复制为副本根目录的 `SakuConcept.png`，保留原始尺寸 1536 × 1024。
 2. 在本目录用安装了 NumPy 的 Python 3 执行 `python3 MoonCrow/sculpt.py <Unity副本根目录>`。在副本执行 Unity 的 `-executeMethod SakuStudio.Render`，保留图形设备。仅更新模型时可执行 `BakeMoonCrow.Bake`。
